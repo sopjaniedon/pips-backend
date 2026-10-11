@@ -255,7 +255,7 @@
           <a href="donors.html" class="small" style="margin-left:auto;color:var(--on-ink-muted)">${L("allDonors")} →</a>
         </div>
         <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a></span>
+          <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a> · <a href="admin/index.html">Staff login</a></span>
           <div class="lang" role="group" aria-label="Language">${["en", "sq", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
           <div class="socials">
             <a href="https://www.facebook.com/" aria-label="Facebook">${icon("facebook")}</a><a href="https://www.linkedin.com/" aria-label="LinkedIn">${icon("linkedin")}</a>

@@ -279,7 +279,7 @@
 </style>
 
 <script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
 <script src="assets/js/render.js?v=18"></script>
 <script>
 (function () {
@@ -487,6 +487,18 @@
       $("#done-name").textContent = d.name ? ", " + d.name : "";
       $("#done-email").textContent = d.email || "your email";
       $("#done-ref").textContent = "SOP-2027-" + String(Math.floor(1000 + Math.random() * 9000));
+      // Prototype: hand the submission to the admin prototype (admin/index.html → Applications).
+      try {
+        const sub = collect();
+        sub.ref = $("#done-ref").textContent; sub.at = new Date().toISOString().slice(0, 16);
+        sub.files = $$(".dropzone input[type=file]", form).map(fi => {
+          const out = fi.closest(".dropzone").nextElementSibling, pill = out && out.querySelector(".file-pill");
+          const lbl = fi.closest(".field") && fi.closest(".field").querySelector(".label");
+          return pill ? { kind: lbl ? lbl.textContent.replace("*", "").trim() : "Profile photo", name: pill.querySelector("b").textContent, size: (pill.querySelector("span") || {}).textContent || "" } : null;
+        }).filter(Boolean);
+        const all = JSON.parse(localStorage.getItem("pips-public-submissions") || "[]"); all.push(sub);
+        localStorage.setItem("pips-public-submissions", JSON.stringify(all));
+      } catch (e) {}
       form.hidden = true; $("#stepper").hidden = true;
       const done = $("#done"); done.hidden = false; done.focus();
       try { localStorage.removeItem(KEY); } catch (e) {}
