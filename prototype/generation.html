@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School of Politics — PIPS</title>
+<meta name="description" content="Participants of a School of Politics generation at PIPS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="generation" data-section="sop">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="page-header on-ink" aria-labelledby="gen-title">
+    <span data-arcs="11"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span class="sep"></span>
+        <a href="school-of-politics.html">School of Politics</a><span class="sep"></span>
+        <a href="school-of-politics.html#generations">Generations</a><span class="sep"></span>
+        <span id="crumb-year" class="num">2026</span>
+      </nav>
+      <h1 id="gen-title">School of Politics <span class="num" id="gen-year">2026</span></h1>
+      <p class="lede gen-sub"><span lang="sq" id="gen-sq">Shkolla Politike 2026 · Gjenerata 24</span></p>
+      <p class="gen-meta num" id="gen-stats"></p>
+    </div>
+  </section>
+
+  <nav class="year-rail" aria-label="Choose a generation">
+    <div class="container">
+      <span class="year-rail-label hide-mobile">Generation</span>
+      <button class="yr-btn" type="button" id="yr-prev" aria-label="Newer generations"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="year-scroll" id="year-scroll"></div>
+      <button class="yr-btn" type="button" id="yr-next" aria-label="Older generations"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </nav>
+
+  <section class="section" aria-labelledby="ppl-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 id="ppl-title">Participants</h2>
+          <p id="ppl-sub">The people around the table this year.</p>
+          <span class="proto-note mt-2" id="ppl-photo-note" hidden>Portraits to be provided by PIPS</span>
+        </div>
+        <div class="ppl-tools" id="ppl-tools">
+          <label class="sr-only" for="ppl-q">Filter participants by name or role</label>
+          <div class="ppl-search">
+            <span data-icon="search"></span>
+            <input id="ppl-q" class="input" type="search" placeholder="Filter by name, party or role">
+          </div>
+          <label class="sr-only" for="ppl-sort">Sort participants</label>
+          <select id="ppl-sort" class="select">
+            <option value="az">Name A–Z</option>
+            <option value="za">Name Z–A</option>
+            <option value="org">Organisation</option>
+          </select>
+        </div>
+      </div>
+      <div id="ppl-notice"></div>
+      <div class="grid grid-4 ppl-grid" id="ppl-grid"></div>
+      <p class="small mt-5" id="ppl-count" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="sem-title" id="sem-section">
+    <div class="container split">
+      <div>
+        <h2 id="sem-title">The year's seminars</h2>
+        <p class="text-slate" id="sem-sub">Modules, study visits and the closing in Strasbourg.</p>
+      </div>
+      <div class="timeline" id="sem-list"></div>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-label="Other generations">
+    <div class="container gen-pager" id="gen-pager"></div>
+  </section>
+
+  <section class="band-cta on-ink" aria-labelledby="cta-title">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <div>
+        <h2 id="cta-title">Take a seat at the table.</h2>
+        <p style="max-width:52ch">Applications for the next generation are made online, in eight short steps.</p>
+      </div>
+      <a class="btn btn-primary" href="apply.html">Apply to the School <span data-icon="arrow" class="i-arrow"></span></a>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .gen-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 20px 0 0; font-size: .9rem; color: var(--on-ink-muted); }
+  .gen-meta b { color: var(--on-ink); font-family: var(--font-display); font-weight: 800; }
+  .gen-sub { font-family: var(--font-display); font-weight: 600; letter-spacing: .01em; color: var(--on-ink-muted) !important; margin: 0; }
+  .ppl-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ppl-search { position: relative; }
+  .ppl-search .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--slate); width: 18px; height: 18px; }
+  .ppl-search .input { padding-left: 38px; width: 280px; }
+  .ppl-tools .select { width: auto; }
+  .ppl-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 20px; }
+  .ppl-grid .person { gap: 12px; }
+  .ppl-grid .person-photo { aspect-ratio: 1; border-radius: var(--r-m); }
+  .ppl-grid .monogram span { font-size: clamp(1.3rem, 1rem + 1vw, 1.8rem); }
+  .ppl-grid .person-name { font-size: 1rem; }
+  .ppl-grid .person-role { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 1200px) { .ppl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .ppl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .gen-tag { display: inline-flex; margin-top: 8px; }
+  .gen-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .gen-pager a { display: flex; flex-direction: column; gap: 4px; padding: 22px 24px; border: 1px solid var(--hairline); border-radius: var(--r-m); text-decoration: none; color: var(--ink); transition: border-color var(--t-fast), background var(--t-fast); }
+  .gen-pager a:hover { border-color: var(--ink); background: var(--paper); }
+  .gen-pager a.next { text-align: right; align-items: flex-end; }
+  .gen-pager small { color: var(--slate); font-size: .78rem; display: inline-flex; align-items: center; gap: 6px; }
+  .gen-pager b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; font-stretch: 110%; }
+  .gen-pager .spacer { visibility: hidden; }
+  @media (max-width: 640px) {
+    .ppl-tools, .ppl-search, .ppl-search .input { width: 100%; }
+    .ppl-tools .select { width: 100%; }
+    .ppl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .ppl-grid .person-name { font-size: .95rem; }
+    .gen-pager { grid-template-columns: 1fr; }
+    .gen-pager a.next { text-align: left; align-items: flex-start; }
+  }
+  .year-rail .container { gap: 10px; }
+  .year-scroll { flex: 1; scroll-behavior: smooth; mask-image: none; }
+  .yr-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--hairline-strong); background: var(--white); color: var(--ink); transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), opacity var(--t-fast); }
+  .yr-btn .i { width: 16px; height: 16px; }
+  .yr-btn:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .yr-btn:disabled { opacity: .35; cursor: default; }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const gens = (D.generations || []).slice().sort((a, b) => b.year - a.year);
+  const qs = new URLSearchParams(location.search);
+  let year = parseInt(qs.get("y"), 10);
+  if (!gens.some(g => g.year === year)) year = gens.length ? gens[0].year : 2026;
+  const g = gens.find(x => x.year === year) || { year, n: year - 2002, participants: [], seminars: [] };
+  const people = g.participants || [];
+  const sems = g.seminars || [];
+
+  document.title = `School of Politics ${g.year} · Generation ${g.n} — PIPS`;
+  document.getElementById("gen-year").textContent = g.year;
+  document.getElementById("crumb-year").textContent = g.year;
+  document.getElementById("gen-sq").textContent = `Shkolla Politike ${g.year} · Gjenerata ${g.n}`;
+
+  const stats = [[`Gen ${g.n}`, `${ordinal(g.n)} generation since 2003`]];
+  if (people.length) stats.push([people.length + (g.partial ? "+" : ""), g.partial ? "Participants listed so far" : "Participants"]);
+  if (sems.length) stats.push([sems.length, sems.length === 1 ? "Seminar / event" : "Seminars & events"]);
+  document.getElementById("gen-stats").innerHTML = stats.map(s => `<span><b>${esc(s[0])}</b> ${esc(s[1])}</span>`).join("");
+
+  // Year rail — all generations, newest first
+  const rail = document.getElementById("year-scroll");
+  rail.innerHTML = gens.map(x => `<a class="year-chip" href="generation.html?y=${x.year}" ${x.year === g.year ? 'aria-current="page"' : ""}><span class="num">${x.year}</span><small>Gen ${x.n}</small></a>`).join("");
+  const active = rail.querySelector('[aria-current="page"]');
+  if (active) {
+    const rr = rail.getBoundingClientRect(), ar = active.getBoundingClientRect();
+    rail.scrollLeft += (ar.left - rr.left) - rr.width / 2 + ar.width / 2;
+  }
+  // ‹ › buttons scroll the rail; each one dims at its end
+  const prevB = document.getElementById("yr-prev"), nextB = document.getElementById("yr-next");
+  const syncBtns = () => {
+    prevB.disabled = rail.scrollLeft <= 2;
+    nextB.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+  };
+  prevB.addEventListener("click", () => rail.scrollBy({ left: -rail.clientWidth * .7, behavior: "smooth" }));
+  nextB.addEventListener("click", () => rail.scrollBy({ left: rail.clientWidth * .7, behavior: "smooth" }));
+  rail.addEventListener("scroll", syncBtns, { passive: true }); window.addEventListener("resize", syncBtns); syncBtns();
+
+  // Participants
+  const grid = document.getElementById("ppl-grid");
+  const notice = document.getElementById("ppl-notice");
+  const count = document.getElementById("ppl-count");
+  const tools = document.getElementById("ppl-tools");
+  const q = document.getElementById("ppl-q"), sort = document.getElementById("ppl-sort");
+
+  if (!people.length) {
+    tools.hidden = true;
+    document.getElementById("ppl-sub").textContent = "";
+    grid.outerHTML = `<div class="empty-state"><div class="ring-stack"></div><h3>Participant list to be provided by PIPS</h3><p class="text-slate" style="max-width:48ch;margin:0 auto 20px">The ${ordinal(g.n)} generation of the School of Politics met in ${g.year}. Names will appear here once PIPS shares the list.</p><a class="link-arrow" href="generation.html?y=${gens[0].year}">See the current generation <span data-icon="arrow"></span></a></div>`;
+  } else {
+    if (!people.some(p => p.photo)) document.getElementById("ppl-photo-note").hidden = false;
+    if (g.partial) notice.innerHTML = `<div class="notice mb-5"><span data-icon="info"></span><p>${esc(g.note || "This list is incomplete. PIPS will add the remaining participants.")}</p></div>`;
+    const draw = () => {
+      const term = q.value.trim().toLowerCase();
+      let list = people.filter(p => !term || `${p.name} ${p.role || ""} ${p.org || ""}`.toLowerCase().includes(term));
+      const s = sort.value;
+      list = list.slice().sort((a, b) => s === "org" ? (a.org || "~").localeCompare(b.org || "~") || a.name.localeCompare(b.name) : (s === "za" ? -1 : 1) * a.name.localeCompare(b.name));
+      grid.innerHTML = list.length ? list.map((p, i) => R.personCard(p, { ink: i % 3 === 0 })).join("") : `<div class="empty-state" style="grid-column:1/-1"><div class="ring-stack"></div><p class="mb-0">Nobody matches “${esc(q.value)}”.</p></div>`;
+      count.textContent = term ? `${list.length} of ${people.length} participants` : `${people.length} participants${g.partial ? " listed" : ""}`;
+      P.hydrateIcons(grid); window.PIPS_observe(grid);
+    };
+    q.addEventListener("input", draw); sort.addEventListener("change", draw);
+    draw();
+  }
+
+  // Seminars timeline
+  const today = new Date("2026-10-11");
+  let nextMarked = false;
+  if (sems.length) {
+    document.getElementById("sem-list").innerHTML = sems.map(s => {
+      const d = new Date(s.iso || s.date);
+      const done = !isNaN(d) && d < today;
+      const next = !done && !nextMarked && !isNaN(d); if (next) nextMarked = true;
+      return `<div class="tl-item ${done ? "is-done" : next ? "is-next" : ""}"><div class="tl-when num">${esc(s.date || "")}</div><div class="tl-dot"></div><div class="tl-body"><h4>${esc(s.title)}</h4><p>${esc(s.place || "")}</p></div></div>`;
+    }).join("");
+  } else {
+    document.getElementById("sem-section").hidden = true;
+  }
+
+  // Prev / next generation
+  const idx = gens.findIndex(x => x.year === g.year);
+  const newer = gens[idx - 1], older = gens[idx + 1];
+  document.getElementById("gen-pager").innerHTML =
+    (older ? `<a class="prev" href="generation.html?y=${older.year}"><small><span data-icon="arrow-left"></span> Previous generation</small><b class="num">${older.year} · Gen ${older.n}</b></a>` : `<span class="spacer"></span>`) +
+    (newer ? `<a class="next" href="generation.html?y=${newer.year}"><small>Next generation <span data-icon="arrow"></span></small><b class="num">${newer.year} · Gen ${newer.n}</b></a>` : `<a class="next" href="school-of-politics.html#generations"><small>All generations <span data-icon="arrow"></span></small><b>Generations index</b></a>`);
+
+  P.hydrateIcons(); window.PIPS_observe();
+
+  function ordinal(n) { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+})();
+</script>
+</body>
+</html>

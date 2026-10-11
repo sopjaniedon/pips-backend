@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donors &amp; Partners — PIPS</title>
+<meta name="description" content="The donors and partners who support the work of PIPS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="donors" data-section="about">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header on-ink">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Donors &amp; Partners</span></nav>
+      <h1>Our Donors &amp; Partners</h1>
+      <p class="lede">Every generation of the School of Politics, every paper and every roundtable is possible because of them. Thank you.</p>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="cur-title">
+    <div class="container">
+      <div class="section-head"><div><h2 id="cur-title">Current donors</h2><p>Click a donor to visit their website. Links open in a new tab.</p></div></div>
+      <div class="donor-strip donor-strip--lg" id="current"></div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="past-title">
+    <div class="container">
+      <div class="section-head"><div><h2 id="past-title" style="font-size:1.25rem">Past donors &amp; partners</h2><p>Organisations that have supported PIPS programs over the years.</p></div></div>
+      <div class="donor-strip donor-strip--quiet" id="past"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="net-title">
+    <div class="container split">
+      <div><h2 id="net-title">Networks we belong to</h2><p class="text-slate">PIPS is part of these international networks.</p></div>
+      <ul class="net-list" id="networks"></ul>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .donor-strip--lg { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .donor-strip--lg .donor { min-height: 180px; padding: 24px; }
+  .donor-strip--lg .donor img { max-height: 64px; max-width: 80%; object-fit: contain; }
+  .donor-strip--quiet { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .donor-strip--quiet .donor img { max-height: 32px; opacity: .45; }
+  .net-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+  .net-list li { display: flex; align-items: center; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--hairline); font-family: var(--font-display); font-weight: 700; color: var(--ink); font-size: 1.05rem; }
+  .net-list li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--gold-dark); flex: none; }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R;
+  const donors = D.donors || [];
+  document.getElementById("current").innerHTML = donors.filter(d => d.current).map(d => R.donorTile(d)).join("");
+  const past = donors.filter(d => !d.current);
+  document.getElementById("past").innerHTML = past.length ? past.map(d => R.donorTile(d, true)).join("") : `<p class="small" style="padding:18px">No past donors listed yet.</p>`;
+  const nets = ["Council of Europe — Schools of Political Studies", "World Forum for Democracy", "Association of Schools of Political Studies", "Public Dialogue Initiative on Sustainable Use of Energy in SEE"];
+  document.getElementById("networks").innerHTML = nets.map(n => `<li>${P.esc(n)}</li>`).join("");
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

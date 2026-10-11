@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Careers — PIPS</title>
+<meta name="description" content="Open positions at PIPS and an open call for CVs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="careers" data-section="about">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header on-ink">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Careers</span></nav>
+      <h1>Careers at PIPS</h1>
+      <p class="lede">Work where Kosovo's next political generation is trained, and where the research behind the debate is written.</p>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="open-title">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="open-title">Open positions</h2><p class="num" id="open-count"></p></div>
+        <div class="tabs" role="group" aria-label="Preview state">
+          <button class="tab" type="button" aria-selected="true" data-state="open">With openings</button>
+          <button class="tab" type="button" aria-selected="false" data-state="empty">Empty state</button>
+        </div>
+      </div>
+      <div id="roles"></div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="form-title" id="apply-form">
+    <div class="container split">
+      <div>
+        <h2 id="form-title">Apply or send your CV</h2>
+        <p class="lede">Applying for a listed role? Pick it below. No fitting role right now? Choose “General / Open Call” and we'll reach out when something opens.</p>
+        <div class="notice mt-5"><span data-icon="lock"></span><p>Your CV is only seen by the PIPS team and kept for 12 months unless you ask us to delete it sooner.</p></div>
+        <span class="proto-note mt-4">Retention period to confirm with PIPS</span>
+      </div>
+      <form class="wizard-card" data-demo="Application received. We'll be in touch." novalidate>
+        <div class="field-row">
+          <div class="field"><label for="c-name">Full name<span class="req">*</span></label><input class="input" id="c-name" required autocomplete="name"><span class="help err">Please enter your name.</span></div>
+          <div class="field"><label for="c-email">Email<span class="req">*</span></label><input class="input" id="c-email" type="email" required autocomplete="email"><span class="help err">Enter a valid email, like name@example.com.</span></div>
+          <div class="field"><label for="c-phone">Phone</label><input class="input" id="c-phone" type="tel" autocomplete="tel" placeholder="+383"></div>
+          <div class="field"><label for="c-role">Role<span class="req">*</span></label><select class="select" id="c-role" required></select><span class="help err">Choose a role or the open call.</span></div>
+          <div class="field field-span"><span class="label">CV<span class="req">*</span></span>
+            <div class="dropzone" tabindex="0" role="button" aria-label="Upload CV"><span data-icon="upload" class="i-lg"></span><b>Drop your CV here, or click to browse</b><p class="small">PDF or Word, up to 10 MB</p><input type="file" accept=".pdf,.doc,.docx"></div>
+            <div class="file-out"></div>
+          </div>
+          <div class="field field-span"><label for="c-note">Cover note <span class="text-slate">(optional)</span></label><textarea class="textarea" id="c-note" placeholder="A few lines on why PIPS, and what you'd bring."></textarea></div>
+        </div>
+        <div class="wizard-nav"><span class="small">Fields marked * are required.</span><button class="btn btn-primary" type="submit">Send application <span data-icon="arrow" class="i-arrow"></span></button></div>
+        <div class="notice notice--success mt-4 form-success" hidden><span data-icon="check"></span><p>Thanks, your application is in. We reply to every candidate.</p></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .field .help.err { display: none; } .field.is-error .help.err { display: block; }
+  .form-success[hidden] { display: none; }
+  .role { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 28px 0; border-bottom: 1px solid var(--hairline); }
+  .role:first-child { border-top: 2px solid var(--ink); }
+  .role h3 { margin: 8px 0 6px; font-size: 1.4rem; font-stretch: 110%; }
+  .role p { margin: 0; color: var(--text); max-width: 64ch; }
+  .role .meta-row { margin-top: 10px; }
+  .role .deadline b { color: var(--ink); }
+  @media (max-width: 700px) { .role { grid-template-columns: 1fr; } }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const P = window.PIPS, esc = P.esc;
+  const ROLES = [
+    { id: "project-officer", title: "Project Officer", summary: "Coordinate School of Politics seminars and regional dialogue events, from logistics to reporting to donors.", deadline: "15 Nov 2026", type: "Full-time · Prishtina" }
+  ];
+  const sel = document.getElementById("c-role");
+  function fillSelect(roles) {
+    sel.innerHTML = `<option value="">Select…</option>` + roles.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join("") + `<option value="open-call">General / Open Call</option>`;
+  }
+  function render(state) {
+    const box = document.getElementById("roles");
+    const roles = state === "empty" ? [] : ROLES;
+    document.getElementById("open-count").textContent = roles.length ? `${roles.length} open position` : "";
+    fillSelect(roles);
+    if (!roles.length) {
+      box.innerHTML = `<div class="empty-state"><div class="ring-stack"></div><h3>No open positions right now</h3><p class="text-slate">Send us your CV below and we'll reach out when something opens.</p><a class="btn btn-secondary mt-4" href="#apply-form" data-role="open-call">Send your CV</a></div>`;
+    } else {
+      box.innerHTML = roles.map(r => `<article class="role reveal">
+        <div><span class="proto-note">Sample listing</span><h3>${esc(r.title)}</h3><p>${esc(r.summary)}</p>
+          <div class="meta-row"><span>${P.icon("clock")} ${esc(r.type)}</span><span class="deadline num">${P.icon("calendar")} Deadline <b>${esc(r.deadline)}</b></span></div></div>
+        <a class="btn btn-primary" href="#apply-form" data-role="${r.id}">Apply <span data-icon="arrow" class="i-arrow"></span></a></article>`).join("");
+    }
+    box.querySelectorAll("[data-role]").forEach(a => a.addEventListener("click", () => { sel.value = a.dataset.role; setTimeout(() => document.getElementById("c-name").focus({ preventScroll: true }), 600); }));
+    P.hydrateIcons(box); window.PIPS_observe(box);
+  }
+  document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-state]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    render(b.dataset.state);
+  }));
+  render("open");
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

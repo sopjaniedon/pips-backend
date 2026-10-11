@@ -1,0 +1,15 @@
+# Local tooling and working files
+.claude/
+.playwright/
+.impeccable/
+skills-lock.json
+*.zip
+.DS_Store
+
+# Client source material and research (kept local, not part of the design deliverable)
+pips-images/
+research/
+
+# Browser-test output
+.playwright-cli/
+**/.playwright-cli/

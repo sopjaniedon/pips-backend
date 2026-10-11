@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News &amp; Newsletter — PIPS</title>
+<meta name="description" content="Latest news from PIPS and the newsletter archive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="news" data-section="">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header page-header--paper" id="subscribe">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span aria-current="page">News</span></nav>
+      <h1>News</h1>
+      <p class="lede">What's happening at PIPS, and the newsletter that brings it to your inbox.</p>
+      <form class="subscribe mt-5" data-subscribe><label class="sr-only" for="n-email">Email address</label><input id="n-email" class="input" type="email" placeholder="name@example.com" required><button class="btn btn-primary" type="submit">Subscribe</button></form>
+      <p class="small mt-2">About once a month. Unsubscribe anytime.</p>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="feed-title">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="feed-title">Latest news</h2><p>Drawn from Programs &amp; Activities entries marked “Featured in News”.</p></div>
+        <a class="link-arrow" href="activities.html"><span data-icon="rss"></span> All activities</a>
+      </div>
+      <div class="grid grid-3" id="feed"></div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="arch-title">
+    <div class="container split">
+      <div><h2 id="arch-title">Newsletter archive</h2><p class="text-slate">Past issues, readable in the browser.</p><span class="proto-note">Issue list to come from the newsletter tool</span></div>
+      <div class="list-rows" id="archive"></div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R, esc = P.esc;
+  const acts = D.activities || [];
+  window.PIPS_loadMore(document.getElementById("feed"), acts, (a, i) => R.activityCard(a), 6);
+  const letters = (D.publications || []).filter(p => p.kind === "Newsletter");
+  const months = ["September 2026", "July 2026", "May 2026", "March 2026"];
+  const rows = letters.length
+    ? letters.map(l => ({ title: l.title, date: l.date || l.year, href: `item.html?type=publication&id=${encodeURIComponent(l.id)}` }))
+    : months.map(m => ({ title: `PIPS Newsletter — ${m}`, date: m, href: "#", sample: true }));
+  document.getElementById("archive").innerHTML = rows.map(r => `<a class="list-row" href="${r.href}"><div><h3>${esc(r.title)}</h3><p class="num">${esc(r.date)}${r.sample ? " · sample entry" : ""}</p></div>${P.icon("arrow")}</a>`).join("");
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

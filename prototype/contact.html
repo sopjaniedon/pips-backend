@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact — PIPS</title>
+<meta name="description" content="Contact the Prishtina Institute for Political Studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="contact" data-section="contact">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header page-header--paper">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span aria-current="page">Contact</span></nav>
+      <h1>Contact Us</h1>
+      <p class="lede">Questions about the School of Politics, our research or a partnership: write to us, or come by the office in Prishtina.</p>
+    </div>
+  </header>
+
+  <section class="section" aria-label="Contact form and details">
+    <div class="container split contact-split">
+      <form class="cf-card" data-demo="Message sent. We'll get back to you soon." novalidate>
+        <div class="cf-head">
+          <h2>Send a message</h2>
+          <p>Write to us and the right person at PIPS will get back to you.</p>
+        </div>
+        <div class="field-row cf-grid">
+          <div class="field"><label for="m-name">Name <span class="req">*</span></label><input class="input" id="m-name" required autocomplete="name" placeholder="Your full name"><span class="help err">Please enter your name.</span></div>
+          <div class="field"><label for="m-email">Email <span class="req">*</span></label><input class="input" id="m-email" type="email" required autocomplete="email" placeholder="you@example.com"><span class="help err">Enter a valid email, like you@example.com.</span></div>
+          <div class="field field-span"><label for="m-topic">Topic</label><select class="select" id="m-topic"><option>General question</option><option>School of Politics</option><option>Research &amp; publications</option><option>Media &amp; press</option><option>Partnerships</option></select></div>
+          <div class="field field-span"><label for="m-msg">Message <span class="req">*</span></label><textarea class="textarea" id="m-msg" required placeholder="How can we help?"></textarea><span class="help err">Please write a message.</span></div>
+        </div>
+        <div class="cf-foot">
+          <span class="cf-privacy"><span data-icon="lock"></span>We never share your details.</span>
+          <button class="btn btn-primary" type="submit">Send message <span data-icon="arrow" class="i-arrow"></span></button>
+        </div>
+        <div class="notice notice--success mt-4 form-success" hidden><span data-icon="check"></span><p>Thanks, your message is on its way to the PIPS team.</p></div>
+      </form>
+
+      <div class="contact-details" id="details"></div>
+    </div>
+  </section>
+
+  <section class="section section--tight" style="padding-top:0" aria-label="Map">
+    <div class="container">
+      <div class="map-frame">
+        <iframe title="Map of the PIPS office, Rexhep Luci 15/5, Prishtina" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=21.1540%2C42.6560%2C21.1700%2C42.6650&amp;layer=mapnik"></iframe>
+        <div class="map-pin"><b>PIPS · Rexhep Luci 15/5</b><i></i></div>
+      </div>
+      <p class="media-caption">Map pin position approximate in this prototype.</p>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  /* Contact form */
+  .cf-card { background: var(--white); border: 1px solid var(--hairline); border-radius: 18px; box-shadow: 0 1px 2px rgba(17,17,17,.04), 0 18px 40px rgba(17,17,17,.06); padding: clamp(24px, 4vw, 40px); }
+  .cf-head { margin-bottom: 28px; }
+  .cf-head h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem); font-stretch: 112%; letter-spacing: -0.03em; margin: 0 0 6px; }
+  .cf-head p { color: var(--slate); margin: 0; }
+  .cf-grid { gap: 20px; }
+  .cf-card .textarea { min-height: 168px; }
+  .cf-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+  .cf-privacy { display: inline-flex; align-items: center; gap: 8px; font-size: .8125rem; color: var(--slate); }
+  .cf-privacy .i { width: 16px; height: 16px; }
+  @media (max-width: 640px) { .cf-foot .btn { width: 100%; } }
+  .field .help.err { display: none; } .field.is-error .help.err { display: block; }
+  .form-success[hidden] { display: none; }
+  .contact-split { align-items: start; }
+  .contact-details { display: grid; gap: 0; border-top: 2px solid var(--ink); }
+  .c-row { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--hairline); align-items: start; }
+  .c-ico { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hairline); display: grid; place-items: center; color: var(--ink); }
+  .c-row h3 { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin: 0 0 4px; font-stretch: 100%; }
+  .c-row p, .c-row a { margin: 0; font-size: 1.05rem; color: var(--ink); font-weight: 500; }
+  .c-row a { text-decoration: none; display: block; }
+  .c-row a:hover { text-decoration: underline; text-decoration-color: var(--gold); }
+  .c-socials { display: flex; gap: 8px; margin-top: 6px; }
+  .c-socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hairline); display: grid !important; place-items: center; }
+  .c-socials a:hover { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .map-frame .map-pin { transform: translate(-50%, -100%); }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, P = window.PIPS, esc = P.esc;
+  const c = D.contact || {};
+  const emails = c.emails || ["info@pips-ks.org"];
+  const phone = c.phone || "+383 (0)38 224 577";
+  document.getElementById("details").innerHTML = `
+    <div class="c-row"><span class="c-ico">${P.icon("phone")}</span><div><h3>Phone</h3><a class="num" href="tel:${phone.replace(/[^+\d]/g, "")}">${esc(phone)}</a></div></div>
+    <div class="c-row"><span class="c-ico">${P.icon("mail")}</span><div><h3>Email</h3>${emails.map(e => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join("")}<p class="small mt-2">School of Politics questions: write to the second address.</p></div></div>
+    <div class="c-row"><span class="c-ico">${P.icon("pin")}</span><div><h3>Office</h3><p>${esc(c.address || "Str. Rexhep Luci 15/5, 10000 Prishtina, Kosovo")}</p></div></div>
+    <div class="c-row"><span class="c-ico">${P.icon("globe")}</span><div><h3>Follow</h3><div class="c-socials">
+      <a href="${esc(c.facebook || "https://www.facebook.com/")}" aria-label="Facebook">${P.icon("facebook")}</a>
+      <a href="https://www.linkedin.com/" aria-label="LinkedIn">${P.icon("linkedin")}</a>
+      <a href="https://www.instagram.com/" aria-label="Instagram">${P.icon("instagram")}</a>
+      <a href="${esc(c.twitter || "https://x.com/")}" aria-label="X">${P.icon("xsocial")}</a></div></div></div>`;
+
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

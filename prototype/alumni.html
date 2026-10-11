@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alumni — PIPS School of Politics</title>
+<meta name="description" content="800+ alumni across 24 generations of the PIPS School of Politics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="alumni" data-section="alumni">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="page-header on-ink" aria-labelledby="al-title">
+    <span data-arcs="12"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Alumni</span></nav>
+      <h1 id="al-title">Alumni</h1>
+      <p class="lede">Politicians, journalists, lawyers and activists who once sat at the same table, and still argue across it.</p>
+      <div class="header-stats">
+        <div><b class="num">800+</b><span>Alumni</span></div>
+        <div><b class="num">24</b><span>Generations since 2003</span></div>
+        <div><b class="num">30</b><span>Seats per generation</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="fs-title">
+    <div class="container">
+      <h2 id="fs-title" class="mb-6">Featured stories</h2>
+      <div class="grid grid-2 stories" id="stories"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dir-title">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="dir-title">Directory</h2><p>Find alumni by generation or background.</p></div>
+        <button class="btn btn-secondary btn-sm filters-toggle" type="button" data-filters-toggle aria-controls="al-filters" aria-expanded="false"><span data-icon="filter"></span> Filters</button>
+      </div>
+      <div class="with-sidebar">
+        <aside class="filters" id="al-filters" aria-label="Filter alumni">
+          <div class="filters-head"><h3 class="mb-0">Filters</h3><button class="icon-btn" type="button" data-filters-close aria-label="Close filters"><span data-icon="x"></span></button></div>
+          <div class="filter-group">
+            <h4><label for="al-q">Name</label></h4>
+            <input id="al-q" class="input" type="search" placeholder="Search by name">
+          </div>
+          <div class="filter-group">
+            <h4><label for="al-gen">Generation</label></h4>
+            <select id="al-gen" class="select"></select>
+          </div>
+          <div class="filter-group">
+            <h4>Background</h4>
+            <div class="chip-wrap" id="al-bg" role="group" aria-label="Background"></div>
+            <p class="small mt-4"><span class="proto-note">Proposed taxonomy</span><br><span style="display:block;margin-top:6px">Tags here are inferred from published bios for the prototype; PIPS confirms the final list.</span></p>
+          </div>
+          <button class="btn btn-secondary btn-sm btn-block" type="button" id="al-clear">Clear filters</button>
+        </aside>
+        <div>
+          <div class="results-bar"><p class="small mb-0" id="al-count" aria-live="polite"></p><div class="active-filters" id="al-active"></div></div>
+          <div class="notice notice--gold mb-5"><span data-icon="info"></span><p>The directory currently shows the generations whose names PIPS has published (2026 and part of 2025). Earlier generations will be added from PIPS records.</p></div>
+          <div class="grid grid-3 al-grid" id="al-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-cta on-ink" aria-labelledby="cta-title">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <div><h2 id="cta-title">Are you an alumna or alumnus?</h2><p style="max-width:52ch">Send us your current role and a photo, and we'll add you to your generation's page.</p></div>
+      <a class="btn btn-primary" href="contact.html">Update your profile <span data-icon="arrow" class="i-arrow"></span></a>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .stories .quote { background: var(--white); border-radius: var(--r-l); padding: 32px 32px 28px 60px; margin: 0; box-shadow: var(--shadow-card); }
+  .stories .quote::before { left: 28px; top: 40px; }
+  .stories .quote blockquote { font-size: clamp(1.02rem, .95rem + .4vw, 1.2rem); }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .alum { position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; padding: 18px; border-radius: var(--r-m); background: var(--white); border: 1px solid var(--hairline); transition: border-color var(--t-fast), box-shadow var(--t-base), transform var(--t-base) var(--ease-out); }
+  .alum:hover { border-color: var(--ink); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .alum .ph { position: relative; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; }
+  .alum .ph img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+  .alum .ph .monogram span { font-size: 1.15rem; }
+  .alum .ph .monogram::before { width: 120%; box-shadow: 0 0 0 8px var(--paper-2), 0 0 0 9px var(--hairline); }
+  .alum h3 { font-size: 1rem; margin: 0 0 4px; line-height: 1.3; }
+  .alum h3 a { color: inherit; text-decoration: none; }
+  .alum h3 a::after { content: ""; position: absolute; inset: 0; }
+  .alum p { margin: 0; font-size: .82rem; color: var(--slate); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .alum .tag-row { margin-top: 10px; }
+  .alum .tag { font-size: .75rem; padding: 5px 8px; }
+  @media (max-width: 1200px) { .al-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .al-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const gens = (D.generations || []).slice().sort((a, b) => b.year - a.year);
+
+  // Featured stories — real testimonials only
+  document.getElementById("stories").innerHTML = (D.testimonials || []).map(t => {
+    const q = t.quote.length > 300 ? t.quote.slice(0, t.quote.lastIndexOf(" ", 290)) + "…" : t.quote;
+    return `<figure class="quote reveal"><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(t.name)}</b>${esc(t.bio || "")}</figcaption></figure>`;
+  }).join("");
+
+  // Background inference (prototype only — PIPS confirms taxonomy)
+  const BG = {
+    Politics: /party|assembly|municipal|deput|minister|political|youth forum|councillor|council|aak|ldk|pdk|vetëvendosje|vetevendosje|nisma|akr|srpska/i,
+    Journalism: /journalis|reporter|editor/i,
+    Law: /\blaw\b|legal|lawyer|judge|jurist|prosecut/i,
+    Economics: /econom|finance|fiscal/i,
+    Business: /business|company|entrepreneur|private sector|ceo|manager/i,
+    "Civil Society": /ngo|non-governmental|civil society|activist|organization|organisation|foundation|network/i,
+    Media: /media|tv|television|communication|broadcast/i,
+    Academia: /universit|student|research|phd|professor|lecturer|academ|master/i
+  };
+  const people = [];
+  gens.forEach(g => (g.participants || []).forEach(p => {
+    const text = `${p.role || ""} ${p.org || ""} ${p.bio || ""}`;
+    const bgs = Object.keys(BG).filter(k => BG[k].test(text));
+    people.push(Object.assign({}, p, { gen: g.n, year: g.year, bgs }));
+  }));
+
+  // Controls
+  const sel = document.getElementById("al-gen");
+  sel.innerHTML = `<option value="">All generations</option>` + gens.map(g => `<option value="${g.n}">Gen ${g.n} · ${g.year}${(g.participants || []).length ? "" : " (list coming)"}</option>`).join("");
+  const bgWrap = document.getElementById("al-bg");
+  const chosen = new Set();
+  bgWrap.innerHTML = Object.keys(BG).map(k => `<button class="chip-filter" type="button" aria-pressed="false" data-bg="${esc(k)}">${esc(k)}</button>`).join("");
+  const q = document.getElementById("al-q");
+
+  const card = p => `<article class="alum reveal">
+      <div class="ph">${R.photo(p)}</div>
+      <div>
+        <h3><a href="generation.html?y=${p.year}">${esc(p.name)}</a></h3>
+        <p>${esc(p.role || "")}${p.org ? " · " + esc(p.org) : ""}</p>
+        <div class="tag-row"><span class="tag tag-ink num">Gen ${p.gen} · ${p.year}</span>${p.bgs.slice(0, 1).map(b => `<span class="tag tag-gray">${esc(b)}</span>`).join("")}</div>
+      </div>
+    </article>`;
+  const grid = document.getElementById("al-grid");
+  const lm = window.PIPS_loadMore(grid, people, card, 12);
+
+  function apply() {
+    const g = +sel.value || 0, term = q.value.trim().toLowerCase();
+    const list = people.filter(p => (!g || p.gen === g) && (!term || p.name.toLowerCase().includes(term)) && (!chosen.size || p.bgs.some(b => chosen.has(b))));
+    lm.update(list);
+    if (!list.length) {
+      const gg = gens.find(x => x.n === g);
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="ring-stack"></div><h3>No alumni match these filters</h3><p class="text-slate">${gg && !(gg.participants || []).length ? `The list for generation ${gg.n} (${gg.year}) is still to come from PIPS.` : "Try removing a filter."}</p></div>`;
+    }
+    document.getElementById("al-count").innerHTML = `<b class="num">${list.length}</b> of ${people.length} listed alumni`;
+    const act = [];
+    if (g) act.push([`Gen ${g}`, () => { sel.value = ""; apply(); }]);
+    chosen.forEach(b => act.push([b, () => { chosen.delete(b); syncChips(); apply(); }]));
+    if (term) act.push([`“${q.value.trim()}”`, () => { q.value = ""; apply(); }]);
+    const box = document.getElementById("al-active");
+    box.innerHTML = act.map((a, i) => `<button type="button" data-i="${i}">${esc(a[0])} ${P.icon("x", "i-sm")}</button>`).join("");
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", act[+b.dataset.i][1]));
+  }
+  function syncChips() { bgWrap.querySelectorAll("[data-bg]").forEach(b => b.setAttribute("aria-pressed", String(chosen.has(b.dataset.bg)))); }
+  bgWrap.addEventListener("click", e => { const b = e.target.closest("[data-bg]"); if (!b) return; chosen.has(b.dataset.bg) ? chosen.delete(b.dataset.bg) : chosen.add(b.dataset.bg); syncChips(); apply(); });
+  sel.addEventListener("change", apply);
+  q.addEventListener("input", apply);
+  document.getElementById("al-clear").addEventListener("click", () => { sel.value = ""; q.value = ""; chosen.clear(); syncChips(); apply(); });
+
+  apply();
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

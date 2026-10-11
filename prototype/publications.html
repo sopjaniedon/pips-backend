@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publications — PIPS</title>
+<meta name="description" content="Annual reports, brochures, strategy documents, newsletters and open calls from the Prishtina Institute for Political Studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<style>
+  .pub-feature { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; padding: clamp(24px, 4vw, 48px); background: var(--white); border-radius: var(--r-l); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
+  .pub-feature .doc-cover { box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 24px 48px rgba(17,17,17,.22); transform: rotate(-1.5deg); transition: transform 600ms var(--ease-out); }
+  .pub-feature:hover .doc-cover { transform: rotate(0) translateY(-4px); }
+  .pub-feature h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.1; margin: 14px 0 14px; }
+  .pub-feature .lede { margin-bottom: 24px; }
+  .pub-feature .latest { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 600; color: var(--slate); }
+  .pub-feature .latest::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--gold); }
+  @media (max-width: 760px) { .pub-feature { grid-template-columns: 1fr; } .pub-feature .doc-cover { max-width: 220px; } .pub-feature .latest { position: static; order: -1; } }
+  .type-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .type-row .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .type-row .select { width: auto; min-height: 38px; font-size: .85rem; padding-top: 6px; padding-bottom: 6px; }
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
+  @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .book { position: relative; display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: inherit; }
+  .book .doc-cover { transition: transform 500ms var(--ease-out), box-shadow 500ms var(--ease-out); }
+  .book:hover .doc-cover { transform: translateY(-6px); box-shadow: 0 2px 4px rgba(0,0,0,.1), 0 22px 40px rgba(17,17,17,.2); }
+  .book .card-title { font-size: 1rem; }
+  .book .card-title a::after { content: ""; position: absolute; inset: 0; }
+  .book .tag { align-self: flex-start; position: relative; z-index: 1; }
+  .shelf-note { margin-top: 40px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: 24px; border-top: 1px solid var(--hairline); }
+</style>
+</head>
+<body data-page="publications" data-section="publications">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header on-ink">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Publications</span></nav>
+      <h1>Publications</h1>
+      <p class="lede">The institute's own record: annual reports, programme brochures, our strategy, newsletters and open calls. Looking for policy analysis? <a href="research.html" style="color:var(--gold)">Go to Research</a>.</p>
+    </div>
+  </header>
+
+  <section class="section section--paper" style="padding-bottom:0">
+    <div class="container" id="feature"></div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <div class="type-row">
+        <div class="chips" id="types" role="group" aria-label="Publication type"></div>
+        <label class="row" style="gap:8px;font-size:.85rem;color:var(--slate)"><span>Year</span><select class="select" id="year"></select></label>
+      </div>
+      <div class="grid shelf" id="shelf"></div>
+      <div class="load-more"></div>
+      <div class="empty-state" id="empty" hidden>
+        <div class="ring-stack"></div>
+        <h3>No publications of this type yet</h3>
+        <p class="text-slate">Pick another type or year.</p>
+        <button class="btn btn-secondary btn-sm" type="button" data-clear>Show all publications</button>
+      </div>
+      <div class="shelf-note">
+        <p class="small mb-0">Publications open in the page with the built-in reader. Download is always optional.</p>
+        <button class="btn btn-secondary btn-sm" type="button" data-open-search><span data-icon="search"></span> Search all publications</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
+  const esc = P.esc, icon = P.icon;
+  const all = (D.publications || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
+  const TYPES = ["Annual Report", "Brochure", "Strategy", "Newsletter", "Open Call"];
+  const years = [...new Set(all.map(p => p.year))].sort((a, b) => b - a);
+  const href = p => `item.html?type=publication&id=${encodeURIComponent(p.id)}`;
+  const qs = new URLSearchParams(location.search);
+  const state = { type: qs.get("type") || "", year: qs.get("year") || "" };
+
+  const f = all[0];
+  if (f) {
+    document.getElementById("feature").innerHTML = `
+      <article class="pub-feature reveal">
+        <span class="latest">Latest publication</span>
+        ${R.coverBox(f, true)}
+        <div>
+          <div class="tag-row"><span class="tag tag-ink">${esc(f.kind)}</span><span class="tag tag-outline num">${esc(f.date || f.year)}</span></div>
+          <h2>${esc(f.title)}</h2>
+          <p class="lede">${esc(f.summary || "")}</p>
+          <div class="row" style="gap:20px">
+            <a class="btn btn-primary" href="${href(f)}">Read in the page ${icon("arrow", "i-arrow")}</a>
+            ${f.pdf ? `<a class="link-arrow" href="${esc(f.pdf)}" target="_blank" rel="noopener">${icon("download")} Download PDF</a>` : ""}
+          </div>
+        </div>
+      </article>`;
+  }
+
+  const book = p => `<article class="book reveal">
+      ${R.coverBox(p)}
+      <span class="tag tag-ink">${esc(p.kind)}</span>
+      <h3 class="card-title"><a href="${href(p)}">${esc(p.title)}</a></h3>
+      <span class="small num">${esc(p.date || p.year)}</span>
+    </article>`;
+  const shelf = document.getElementById("shelf");
+  const loader = window.PIPS_loadMore(shelf, [], book, 12);
+  const yearSel = document.getElementById("year");
+  yearSel.innerHTML = `<option value="">All years</option>` + years.map(y => `<option ${String(y) === state.year ? "selected" : ""}>${y}</option>`).join("");
+
+  function update() {
+    const base = all.filter(p => !state.year || String(p.year) === state.year);
+    const res = base.filter(p => (!state.type || p.kind === state.type) && !(p === f && !state.type && !state.year));
+    loader.update(res);
+    document.getElementById("empty").hidden = res.length > 0;
+    document.getElementById("types").innerHTML =
+      `<button class="chip-filter" type="button" data-type="" aria-pressed="${!state.type}">All <span class="num" style="opacity:.6">${base.length}</span></button>` +
+      TYPES.map(t => `<button class="chip-filter" type="button" data-type="${esc(t)}" aria-pressed="${state.type === t}">${esc(t)} <span class="num" style="opacity:.6">${base.filter(p => p.kind === t).length}</span></button>`).join("");
+    const u = new URLSearchParams();
+    if (state.type) u.set("type", state.type);
+    if (state.year) u.set("year", state.year);
+    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
+  }
+  document.getElementById("types").addEventListener("click", e => {
+    const b = e.target.closest("[data-type]"); if (!b) return;
+    state.type = b.dataset.type; update();
+  });
+  yearSel.addEventListener("change", () => { state.year = yearSel.value; update(); });
+  document.querySelector("[data-clear]").addEventListener("click", () => { state.type = ""; state.year = ""; yearSel.value = ""; update(); });
+
+  update();
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

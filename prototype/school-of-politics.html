@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School of Politics — PIPS</title>
+<meta name="description" content="The PIPS School of Politics: since 2003, up to 30 young leaders a year from every party, media and civil society.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="sop" data-section="sop">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero on-ink" aria-labelledby="sop-title">
+    <div class="container hero-grid">
+      <div>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>School of Politics</span></nav>
+        <h1 id="sop-title" class="display">School of Politics</h1>
+        <p class="sop-gen"><span class="ring-mark ring-mark--gold"></span><span class="num" id="hero-gen">Generation 24</span> · active since 2003</p>
+        <p class="lede" id="hero-lede">Up to 30 young leaders a year, from rival parties, media and civil society, at one table.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a>
+          <a class="link-arrow" href="#generations">Browse all generations <span data-icon="arrow"></span></a>
+        </div>
+        <p class="small" id="apply-status" style="color:var(--on-ink-muted)"></p>
+      </div>
+      <div class="table-wrap sop-table" data-gen-table></div>
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <section class="section" aria-labelledby="ov-title">
+    <div class="container split">
+      <div>
+        <h2 id="ov-title">A year of political education, across party lines</h2>
+        <div class="prose" id="ov-body"></div>
+      </div>
+      <aside class="ov-facts" aria-label="Program at a glance">
+        <dl>
+          <div><dt>Format</dt><dd>Five thematic seminars across the year, plus a study visit</dd></div>
+          <div><dt>Who it is for</dt><dd>Young members of political parties, journalists and civil-society activists</dd></div>
+          <div><dt>Seats</dt><dd class="num">Up to <span id="f-seats">30</span> per generation</dd></div>
+          <div><dt>Network</dt><dd>Council of Europe Schools of Political Studies</dd></div>
+          <div><dt>Closing</dt><dd>World Forum for Democracy, Strasbourg</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- The year at a glance -->
+  <section class="section section--paper" aria-labelledby="yr-title">
+    <div class="container split">
+      <div>
+        <h2 id="yr-title">The year at a glance</h2>
+        <p class="text-slate" style="max-width:44ch">Generation <span class="num" id="yr-gen">24</span>'s modules for 2026. The page is updated each year by PIPS.</p>
+        <div class="wfd mt-6 on-ink">
+          <span class="wfd-ring" aria-hidden="true"></span>
+          <div>
+            <h3>World Forum for Democracy</h3>
+            <p id="wfd-text">Each generation closes its year in Strasbourg at the Council of Europe's World Forum for Democracy, alongside the other Schools of Political Studies in the network.</p>
+            <a class="link-arrow" href="activity.html?id=" id="wfd-link">Generation 23 in Strasbourg <span data-icon="arrow"></span></a>
+          </div>
+        </div>
+      </div>
+      <div class="timeline" id="year-list"></div>
+    </div>
+  </section>
+
+  <!-- Generations index -->
+  <section class="section" id="generations" aria-labelledby="gx-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 id="gx-title">Every generation, since 2003</h2>
+          <p>Each year has its own page. Open a year to see who sat at the table.</p>
+        </div>
+        <div class="gx-legend small"><span><i class="lg lg-on"></i>Participant list online</span><span><i class="lg"></i>List coming from PIPS</span></div>
+      </div>
+      <ol class="gx-grid" id="gx-grid" role="list"></ol>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section section--ink on-ink" aria-labelledby="tm-title">
+    <div class="container">
+      <h2 id="tm-title" class="mb-6">In their words</h2>
+      <div class="grid grid-2 tm-grid" id="tm-grid"></div>
+    </div>
+  </section>
+
+  <!-- Founder + board -->
+  <section class="section" aria-labelledby="fd-title">
+    <div class="container split--even split">
+      <div class="founder">
+        <div class="founder-photo"><div class="monogram"><span>?</span></div></div>
+        <div>
+          <span class="proto-note">Founder story pending from PIPS</span>
+          <h2 id="fd-title" class="mt-4">About the founder</h2>
+          <p class="text-slate">Why the School was created, and by whom. This section will carry the founder's photo and story once PIPS provides them.</p>
+        </div>
+      </div>
+      <div class="board-teaser">
+        <h2>Meet the Board</h2>
+        <p class="text-slate">The School is guided by the PIPS Board. Their profiles live under About Us.</p>
+        <div class="board-strip" id="board-strip"></div>
+        <a class="link-arrow mt-5" href="board.html">Meet the full Board <span data-icon="arrow"></span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Supported by -->
+  <section class="section section--tight" aria-labelledby="sp-title" style="padding-top:0">
+    <div class="container">
+      <div class="section-head" style="margin-bottom:20px">
+        <h2 id="sp-title" style="font-size:1.1rem;font-stretch:100%">This year's School is supported by</h2>
+        <a class="link-arrow" href="donors.html">All donors &amp; partners <span data-icon="arrow"></span></a>
+      </div>
+      <div class="donor-strip" id="sop-donors"></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="band-cta on-ink" aria-labelledby="cta-title">
+    <span data-arcs="10"></span>
+    <div class="container">
+      <div>
+        <h2 id="cta-title">The next generation starts with your application.</h2>
+        <p style="max-width:52ch">Eight short steps, saved as you go. You can stop and come back.</p>
+      </div>
+      <a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .sop-gen { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; color: var(--on-ink); letter-spacing: .02em; margin: -4px 0 18px; }
+  .sop-table { max-width: 520px; }
+  .ov-facts { background: var(--paper); border-radius: var(--r-l); padding: 8px 28px; }
+  .ov-facts dl { margin: 0; }
+  .ov-facts dl > div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+  .ov-facts dl > div:last-child { border-bottom: 0; }
+  .ov-facts dt { font-family: var(--font-display); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); padding-top: 2px; }
+  .ov-facts dd { margin: 0; color: var(--ink); font-weight: 500; }
+
+  .wfd { display: grid; grid-template-columns: 56px 1fr; gap: 18px; background: var(--ink); color: var(--on-ink-muted); border-radius: var(--r-l); padding: 24px; max-width: 480px; }
+  .wfd h3 { color: var(--on-ink); margin-bottom: 6px; }
+  .wfd p { font-size: .92rem; }
+  .wfd-ring { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 7px var(--ink), 0 0 0 8px #3a3a37, 0 0 0 15px var(--ink), 0 0 0 16px #2c2c2a; margin: 8px; }
+
+  .gx-legend { display: flex; gap: 18px; flex-wrap: wrap; }
+  .gx-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .lg { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); display: inline-block; }
+  .lg-on { border: 3px solid var(--gold); background: var(--ink); }
+
+  .gx-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .gx { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; padding: 16px; border-radius: var(--r-m); border: 1px solid var(--hairline); background: var(--white); text-decoration: none; color: var(--ink); overflow: hidden; transition: border-color var(--t-fast), transform var(--t-base) var(--ease-out), box-shadow var(--t-base); }
+  .gx:hover { border-color: var(--ink); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .gx .gx-year { font-family: var(--font-display); font-weight: 800; font-stretch: 118%; font-size: 1.6rem; line-height: 1; letter-spacing: -0.02em; }
+  .gx .gx-n { font-size: .75rem; color: var(--slate); margin-top: 6px; }
+  .gx .gx-status { font-size: .72rem; color: var(--slate); display: flex; align-items: center; gap: 6px; }
+  .gx .gx-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); }
+  .gx::after { content: ""; position: absolute; right: -38px; top: -38px; width: 96px; height: 96px; border-radius: 50%; border: 1px solid var(--hairline); box-shadow: 0 0 0 10px var(--white), 0 0 0 11px var(--hairline); transition: border-color var(--t-base); }
+  .gx.has-list { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+  .gx.has-list .gx-n, .gx.has-list .gx-status { color: var(--on-ink-muted); }
+  .gx.has-list .gx-status::before { border: 2px solid var(--gold); background: var(--gold); }
+  .gx.has-list::after { border-color: #3a3a37; box-shadow: 0 0 0 10px var(--ink), 0 0 0 11px #2c2c2a; }
+  .gx.is-current { grid-column: span 2; }
+  .gx.is-current::after { border: 2px solid var(--gold); width: 150px; height: 150px; right: -50px; top: -50px; }
+  .gx.is-current .gx-year { font-size: 2.4rem; }
+  @media (max-width: 1024px) { .gx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .gx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gx { min-height: 104px; padding: 12px; } .gx .gx-year { font-size: 1.2rem; } .gx.is-current { grid-column: span 3; } .gx .gx-status { font-size: .75rem; } }
+
+  .tm-grid { gap: 48px; }
+  .tm-grid .quote blockquote { font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem); }
+  .tm-grid .quote figcaption { color: var(--on-ink-muted); }
+  .tm-grid .quote figcaption b { color: var(--on-ink); }
+
+  .founder { display: grid; grid-template-columns: 160px 1fr; gap: 28px; align-items: start; }
+  .founder-photo { position: relative; aspect-ratio: 1; border-radius: var(--r-m); overflow: hidden; }
+  .board-strip { display: flex; margin-top: 20px; }
+  .board-strip a { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; position: relative; border: 3px solid var(--white); margin-left: -14px; background: var(--paper-2); transition: transform var(--t-base) var(--ease-out); }
+  .board-strip a:first-child { margin-left: 0; }
+  .board-strip a:hover { transform: translateY(-4px); z-index: 1; }
+  .board-strip img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+  .board-strip .monogram span { font-size: 1.1rem; }
+  .board-strip .more { display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-family: var(--font-display); font-weight: 800; font-size: .9rem; text-decoration: none; }
+  .board-teaser .link-arrow { display: inline-flex; }
+  @media (max-width: 640px) { .founder { grid-template-columns: 1fr; } .founder-photo { width: 120px; } }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const sop = D.sop || {};
+  const gens = (D.generations || []).slice().sort((a, b) => b.year - a.year);
+  const cur = gens[0] || { n: 24, year: 2026, seminars: [] };
+
+  document.getElementById("hero-gen").textContent = `Generation ${cur.n}`;
+  document.getElementById("yr-gen").textContent = cur.n;
+  if (sop.perGeneration) document.getElementById("f-seats").textContent = sop.perGeneration;
+  if (sop.apply && sop.apply.status) document.getElementById("apply-status").textContent = sop.apply.status;
+  if (sop.wfd) document.getElementById("wfd-text").textContent = sop.wfd;
+
+  const desc = Array.isArray(sop.description) ? sop.description : sop.description ? [sop.description] : [];
+  document.getElementById("ov-body").innerHTML = desc.map(p => `<p>${esc(p)}</p>`).join("") + (sop.network ? `<p>${esc(sop.network)}</p>` : "");
+
+  // WFD activity link
+  const wfdAct = (D.activities || []).find(a => /strasbourg|world forum/i.test(a.title));
+  const wl = document.getElementById("wfd-link");
+  if (wfdAct) { wl.href = `activity.html?id=${encodeURIComponent(wfdAct.id)}`; wl.firstChild.textContent = wfdAct.title.length > 48 ? "Read about the latest Strasbourg visit " : wfdAct.title + " "; }
+  else wl.remove();
+
+  // Year at a glance
+  const today = new Date("2026-10-11");
+  let nextMarked = false;
+  document.getElementById("year-list").innerHTML = (cur.seminars || []).map(s => {
+    const d = new Date(s.iso || s.date);
+    const done = !isNaN(d) && d < today;
+    const next = !done && !nextMarked && !isNaN(d); if (next) nextMarked = true;
+    return `<div class="tl-item ${done ? "is-done" : next ? "is-next" : ""}"><div class="tl-when num">${esc(s.date || "")}</div><div class="tl-dot"></div><div class="tl-body"><h4>${esc(s.title)}</h4><p>${esc(s.place || "")}${done ? "" : next ? " · up next" : ""}</p></div></div>`;
+  }).join("");
+
+  // Generations index
+  document.getElementById("gx-grid").innerHTML = gens.map((g, i) => {
+    const n = (g.participants || []).length;
+    const has = n > 0;
+    return `<li style="display:contents"><a class="gx${has ? " has-list" : ""}${i === 0 ? " is-current" : ""}" href="generation.html?y=${g.year}" aria-label="School of Politics ${g.year}, generation ${g.n}${has ? `, ${n} participants listed` : ", list coming"}">
+      <span><span class="gx-year num">${g.year}</span><span class="gx-n num" style="display:block">Gen ${g.n}${i === 0 ? " · now" : ""}</span></span>
+      <span class="gx-status num">${has ? `${n}${g.partial ? "+" : ""} participants` : "List coming"}</span></a></li>`;
+  }).join("");
+
+  // Testimonials
+  document.getElementById("tm-grid").innerHTML = (D.testimonials || []).slice(0, 4).map(t => {
+    const q = t.quote.length > 340 ? t.quote.slice(0, t.quote.lastIndexOf(" ", 330)) + "…" : t.quote;
+    return `<figure class="quote reveal" style="margin:0"><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(t.name)}</b>${esc(t.bio || "School of Politics alumna/alumnus")}</figcaption></figure>`;
+  }).join("");
+
+  // Board strip
+  const board = (D.board || []).slice(0, 4);
+  document.getElementById("board-strip").innerHTML = board.map(b => `<a href="board.html" title="${esc(b.name)}">${R.photo(b)}</a>`).join("") +
+    ((D.board || []).length > 4 ? `<a class="more num" href="board.html" aria-label="See all board members">+${D.board.length - 4}</a>` : "");
+
+  // Supported by: Council of Europe first, then current donors
+  const ds = (D.donors || []).filter(d => d.current || /council of europe/i.test(d.name));
+  ds.sort((a, b) => (/council of europe/i.test(b.name) ? 1 : 0) - (/council of europe/i.test(a.name) ? 1 : 0));
+  document.getElementById("sop-donors").innerHTML = ds.slice(0, 6).map(d => R.donorTile(d)).join("");
+
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>
