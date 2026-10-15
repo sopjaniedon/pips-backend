@@ -10,12 +10,17 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@prisma/client": "6.19.3",
+    "he": "^1.2.0",
     "mssql": "^11.0.1",
+    "sanitize-html": "^2.18.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/he": "^1.2.3",
     "@types/mssql": "^9.1.7",
     "@types/node": "^22.13.10",
+    "@types/sanitize-html": "^2.16.2",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.0.8"
