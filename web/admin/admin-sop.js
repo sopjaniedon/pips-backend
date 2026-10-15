@@ -4,6 +4,7 @@
   const { $, $$, esc, icon, pill, avatar, field, input, select, toggle, formData, empty, pageHead, locked, toast, drawer, modal, confirmBox, menu, sortable, route, setQuery, fmtD, fmtDT, ago, daysTo, nowISO, toD, STAGE_LABEL, STAGE_KIND, uid } = A;
   const S = () => A.state;
   const STAGES = ["new", "review", "shortlist", "interview", "accepted", "waitlist", "rejected"];
+  const hasGen = () => S().apps.some(a => a.gen != null);
   const fullName = a => `${a.f.name || ""} ${a.f.surname || ""}`.trim() || "(no name)";
   const age = a => { if (!a.f.dob) return "—"; const d = toD(a.f.dob); return Math.floor((A.TODAY - d) / 31557600000); };
   const avgOf = r => { const v = Object.values(r.scores); return v.reduce((x, y) => x + y, 0) / v.length; };
@@ -66,8 +67,11 @@
   /* ---------- Applications list ---------- */
   route(/^\/applications$/, (v, _, q) => {
     if (!A.can("Applications — read")) { v.innerHTML = locked("applications"); return; }
-    const apps = S().apps, view = q.view || "table", isRev = A.role() === "Reviewer";
-    const counts = Object.fromEntries(STAGES.map(s => [s, apps.filter(a => a.stage === s).length]));
+    const gens = hasGen() ? [...new Set(S().apps.map(a => a.gen))].sort((a, b) => b - a) : [];
+    const genSel = q.gen === "all" ? "all" : String(q.gen || S().cycle.generation);
+    const apps = S().apps.filter(a => !gens.length || genSel === "all" || String(a.gen) === genSel), view = q.view || "table", isRev = A.role() === "Reviewer";
+    const stageKeys = STAGES.concat(apps.some(a => a.stage === "archived") ? ["archived"] : []);
+    const counts = Object.fromEntries(stageKeys.map(s => [s, apps.filter(a => a.stage === s).length]));
     const sel = new Set();
     let list = apps.filter(a => {
       if (q.stage && a.stage !== q.stage) return false;
@@ -86,17 +90,19 @@
     const sectors = [...new Set(apps.map(a => a.sector))].sort();
     const th = (k, l) => `<th><button type="button" data-sort="${k}">${l}${sort.replace("-", "") === k ? icon(sort[0] === "-" ? "chevd" : "chevd", "i-sm") : ""}</button></th>`;
 
-    v.innerHTML = `${pageHead(`Applications <span class="muted" style="font-weight:600;font-size:1rem">· Generation ${S().cycle.generation}</span>`, `${apps.length} received · call ${S().cycle.status.toLowerCase()} until ${fmtD(S().cycle.closes)}. ${isRev ? "You see applications for scoring only; ID fields are hidden for reviewers." : "Passport and ID fields are encrypted and every reveal is logged."}`,
+    v.innerHTML = `${pageHead(`Applications <span class="muted" style="font-weight:600;font-size:1rem">· ${genSel === "all" ? "all generations" : "Generation " + genSel}</span>`, `${apps.length} ${genSel === "all" || String(S().cycle.generation) === genSel ? `received${genSel === "all" ? "" : ` · call ${S().cycle.status.toLowerCase()} ${S().cycle.status === "Open" ? "until" : "on"} ${fmtD(S().cycle.closes)}`}` : "received in this call"}.${S().source === "live" ? " <b>Live data from pips-ks.org</b> — DigForm stores no decisions, so only people on published participant lists are marked Accepted." : ""} ${isRev ? "You see applications for scoring only; ID fields are hidden for reviewers." : "Passport and ID fields are encrypted and every reveal is logged."}`,
       `<div class="seg" role="group" aria-label="View"><button type="button" data-view="table" aria-pressed="${view === "table"}">${icon("list", "i-sm")} Table</button><button type="button" data-view="board" aria-pressed="${view === "board"}">${icon("kanban", "i-sm")} Board</button></div>
        ${A.can("Applications — export", "F") ? `<button class="btn btn-secondary" id="export">${icon("download", "i-sm")} Export</button>` : ""}`)}
       <div class="card-a">
-        <div class="atabs" role="tablist">${[["", "All", apps.length]].concat(STAGES.map(s => [s, STAGE_LABEL[s], counts[s]])).map(([k, l, n]) => `<button role="tab" type="button" data-stage="${k}" aria-selected="${(q.stage || "") === k}">${l}<span class="n">${n}</span></button>`).join("")}</div>
+        <div class="atabs" role="tablist">${[["", "All", apps.length]].concat(stageKeys.map(s => [s, STAGE_LABEL[s], counts[s]])).map(([k, l, n]) => `<button role="tab" type="button" data-stage="${k}" aria-selected="${(q.stage || "") === k}">${l}<span class="n">${n}</span></button>`).join("")}</div>
         <div class="toolbar">
           <div class="search">${icon("search", "i-sm")}<input class="input" id="q" placeholder="Search name, ref, email, city…" value="${esc(q.q || "")}"></div>
+          ${gens.length ? A.select("gen", [["all", "All generations"]].concat(gens.map(g => [String(g), "Generation " + g + " · " + (2002 + g)])), genSel, 'data-f="gen"') : ""}
           ${A.select("sector", [["", "All sectors"]].concat(sectors), q.sector || "", 'data-f="sector"')}
           ${A.select("gender", [["", "Any gender"], "Female", "Male"], q.gender || "", 'data-f="gender"')}
           ${A.select("rev", [["", "Any reviewer"], ["me", "Assigned to me"], ["none", "Unassigned"]], q.rev || "", 'data-f="rev"')}
           <button class="btn btn-ghost btn-sm" type="button" id="star" aria-pressed="${!!q.star}">${icon("star", "i-sm")} ${q.star ? "Starred only" : "Starred"}</button>
+          ${apps.some(a => a.tags.includes("Duplicate submission")) && q.tag !== "Duplicate submission" ? `<a class="btn btn-ghost btn-sm" href="#/applications?${genSel ? "gen=" + genSel + "&" : ""}tag=Duplicate%20submission">${icon("copy", "i-sm")} Duplicates · ${apps.filter(a => a.tags.includes("Duplicate submission")).length}</a>` : ""}
           ${q.tag ? `<span class="chip">${esc(q.tag)}<button type="button" id="clear-tag" aria-label="Remove filter">${icon("x", "i-sm")}</button></span>` : ""}
           <span class="muted" style="margin-left:auto;font-size:.75rem">${list.length} shown</span>
         </div>
@@ -127,8 +133,8 @@
       $$("[data-sort]", body).forEach(b => b.onclick = () => { const k = b.dataset.sort; setQuery({ sort: sort === "-" + k ? k : "-" + k }); });
     }
     function drawBoard() {
-      const cols = q.stage ? [q.stage] : STAGES;
-      body.innerHTML = `<div style="padding:14px"><div class="kanban">${cols.map(st => { const items = list.filter(a => a.stage === st); return `<div class="kcol" data-col="${st}"><div class="kcol-h"><span class="sw" style="background:${{ new: "var(--gold)", review: "var(--navy)", shortlist: "#3A4F7A", interview: "var(--ink)", accepted: "var(--ok)", waitlist: "var(--warn)", rejected: "var(--bad)" }[st]}"></span>${STAGE_LABEL[st]}<span class="n">${items.length}</span></div>
+      const cols = q.stage ? [q.stage] : stageKeys;
+      body.innerHTML = `<div style="padding:14px"><div class="kanban">${cols.map(st => { const items = list.filter(a => a.stage === st); return `<div class="kcol" data-col="${st}"><div class="kcol-h"><span class="sw" style="background:${{ new: "var(--gold)", review: "var(--navy)", shortlist: "#3A4F7A", interview: "var(--ink)", accepted: "var(--ok)", waitlist: "var(--warn)", rejected: "var(--bad)", archived: "var(--hairline-strong)" }[st]}"></span>${STAGE_LABEL[st]}<span class="n">${items.length}</span></div>
         ${items.length ? items.map(a => `<div class="kcard" draggable="true" data-id="${a.id}"><b>${esc(fullName(a))}</b><div class="meta">${esc(a.sector)} · ${esc(a.f.city || "—")}</div><div class="foot">${scoreHTML(avgScore(a))}<span class="muted" style="margin-left:auto;font-size:.6875rem">${a.reviews.length}/2</span>${a.assigned ? avatar(A.userName(a.assigned), "gray") : ""}</div></div>`).join("") : `<div class="kcol-empty">Drop here</div>`}</div>`; }).join("")}</div>
         <p class="small" style="margin:10px 2px 0">Drag a card to change its stage. Decision stages offer to send the matching email.</p></div>`;
       let drag = null;
@@ -223,7 +229,7 @@
         <h3 style="margin:22px 0 4px">Work experience</h3>${a.work.length ? a.work.map(w => `<div class="entry"><b>${esc(w.position || "")}</b>${esc(w.org || "")}<div class="muted">${esc(w.period || "")}${w.years ? " · " + esc(w.years) + " years" : ""}</div></div>`).join("") : '<p class="muted">Not provided</p>'}
         <h3 style="margin:22px 0 4px">Political & civic activities</h3>${a.activities.length ? a.activities.map(w => `<div class="entry"><b>${esc(w.org || "")}</b>${esc(w.role || "")}<div class="muted">${esc(w.period || "")}</div></div>`).join("") : '<p class="muted">None listed</p>'}`,
       motivation: S().cycle.questions.map((qq, i) => { const t = a.answers[i] || ""; const words = (t.match(/\S+/g) || []).length; return `<div class="answer"><h4>${i + 1}. ${esc(qq.q)}</h4>${t ? `<p>${esc(t)}</p><div class="wc">${words} words · ${t.length} / ${qq.limit} characters</div>` : '<p class="muted">No answer</p>'}</div>`; }).join(""),
-      documents: a.documents.map((d, i) => `<div class="doc-tile"><span class="ext">${esc((d.name.split(".").pop() || "PDF").toUpperCase())}</span><div><b>${esc(d.kind)}</b><small>${esc(d.name)} · ${esc(d.size)}${d.missing ? ' · <span style="color:var(--bad);font-weight:600">Unreadable / needs re-upload</span>' : ""}</small></div><div class="actions"><button class="btn btn-ghost btn-sm" data-doc="${i}">${icon("eye", "i-sm")} Preview</button><button class="btn btn-ghost btn-sm" data-dl="${i}" aria-label="Download">${icon("download", "i-sm")}</button></div></div>`).join("") + (a.documents.length ? "" : '<p class="muted">No documents uploaded.</p>') + `<p class="small" style="margin-top:14px">Files are virus-scanned on upload and served through expiring links. Downloads are logged.</p>`,
+      documents: a.documents.map((d, i) => `<div class="doc-tile"><span class="ext">${esc((d.name.split(".").pop() || "PDF").toUpperCase())}</span><div><b>${esc(d.kind)}</b><small>${esc(d.name)} · ${esc(d.size)}${d.missing ? ` · <span style="color:var(--bad);font-weight:600">${d.name === "Not uploaded" ? "Not uploaded" : "Unreadable / needs re-upload"}</span>` : ""}</small></div><div class="actions"><button class="btn btn-ghost btn-sm" data-doc="${i}">${icon("eye", "i-sm")} Preview</button><button class="btn btn-ghost btn-sm" data-dl="${i}" aria-label="Download">${icon("download", "i-sm")}</button></div></div>`).join("") + (a.documents.length ? "" : '<p class="muted">No documents uploaded.</p>') + `<p class="small" style="margin-top:14px">Files are virus-scanned on upload and served through expiring links. Downloads are logged.</p>`,
       activity: `<ul class="feed">${a.timeline.slice().reverse().map(t => `<li><span class="fi ${t.type === "note" ? "gold" : t.type === "email" ? "ink" : ""}">${icon({ submitted: "file", stage: "chev", email: "mail", note: "edit", assign: "user", score: "star", pii: "lock" }[t.type] || "dot")}</span><div><p>${t.type === "note" ? `<b>${esc(A.userName(t.by))}</b> added a note` : esc(t.text)}${t.type !== "note" && t.by ? ` <span class="muted">· ${esc(A.userName(t.by))}</span>` : ""}</p>${t.type === "note" ? `<div class="note">${esc(t.text)}</div>` : ""}<small>${fmtDT(t.at)}</small></div></li>`).join("")}</ul>
         <div class="composer"><textarea class="textarea" id="note" placeholder="Add an internal note — visible to the selection team only. Use @ to mention."></textarea><button class="btn btn-ink" id="add-note">Add note</button></div>`
     };
@@ -325,7 +331,8 @@
           <h3 style="margin:20px 0 8px">Languages asked</h3><div class="chips">${c.languages.map(l => `<span class="chip">${esc(l)}</span>`).join("")}<span class="chip" style="border-style:dashed">+ “Add other language” always shown</span></div></div></div>`,
       rubric: `<p class="muted" style="margin-top:0">Reviewers score each criterion 1–5. The average across reviewers sorts the list. Two reviews are required before shortlisting.</p><div class="rep" id="rublist">${c.rubric.map((r, i) => `<div class="rep-item" data-id="${i}"><span class="handle">${icon("drag", "i-sm")}</span><div class="g g-2" style="gap:8px"><input class="input" data-rk="name" data-i="${i}" value="${esc(r.name)}"><input class="input" data-rk="hint" data-i="${i}" value="${esc(r.hint)}"></div><button class="icon-btn" type="button" data-delr="${i}" aria-label="Remove">${icon("x", "i-sm")}</button></div>`).join("")}<button class="rep-add" type="button" id="addr">${icon("plus", "i-sm")} Add criterion</button></div>`,
       emails: `<div class="g" style="grid-template-columns:220px minmax(0,1fr)"><div class="seg" style="flex-direction:column;align-items:stretch" id="tpl-pick">${S().templates.map((t, i) => `<button type="button" data-t="${i}" aria-pressed="${i === (+q.t || 0)}" style="justify-content:flex-start">${esc(t.name)}${t.auto ? ' <span class="pill pill-ok no-dot" style="margin-left:auto">Auto</span>' : ""}</button>`).join("")}</div>
-        <div>${(() => { const t = S().templates[+q.t || 0]; return `${field("Subject", `<input class="input" data-tk="subject" value="${esc(t.subject)}">`)}<div style="margin-top:12px">${field("Body", `<textarea class="textarea" data-tk="body" rows="12">${esc(t.body)}</textarea>`, { help: "Placeholders: {name} {ref} {gen} {closes} {decisions} {start} {slot}" })}</div>
+        <div>${(() => { const t = S().templates[+q.t || 0]; const nt = S().cycle.notifyTeam || (S().cycle.notifyTeam = { on: true, to: S().settings.email }); return `<div class="callout gold" style="margin-bottom:14px;flex-wrap:wrap">${icon("bell", "i-sm")}<span style="flex:1;min-width:200px"><b>Team notification</b> — email a summary of every new application to the team (the current site sends one to info@pips-ks.org).</span><label class="toggle"><input type="checkbox" id="nt-on" ${nt.on ? "checked" : ""}><span>On</span></label><input class="input" id="nt-to" value="${esc(nt.to)}" style="max-width:260px;min-height:34px" aria-label="Notification recipients"></div>
+          ${field("Subject", `<input class="input" data-tk="subject" value="${esc(t.subject)}">`)}<div style="margin-top:12px">${field("Body", `<textarea class="textarea" data-tk="body" rows="12">${esc(t.body)}</textarea>`, { help: "Placeholders: {name} {ref} {gen} {closes} {decisions} {start} {slot}" })}</div>
           ${t.key === "received" ? `<div style="margin-top:12px">${toggle("tplauto", t.auto, "Send automatically when an application is submitted")}</div>` : ""}
           <h3 style="margin:18px 0 8px">Preview</h3><div class="email-preview"><header><b>${esc(fillTpl(t.subject, S().apps[0]))}</b><br>To: ${esc(S().apps[0].f.email)} · From: ${esc(S().settings.sopEmail)}</header><div class="body">${esc(fillTpl(t.body, S().apps[0]))}</div></div>`; })()}</div></div>`,
       privacy: `<div class="setting-row"><div class="txt"><b>Keep applicant data for</b><small>Rejected and waitlisted applications are erased automatically after this period. Accepted applicants move to the generation record.</small></div><div class="ctl">${A.select("retention", [["12", "12 months"], ["24", "24 months"], ["36", "36 months"]], String(S().settings.retention))}</div></div>
@@ -356,6 +363,8 @@
     $$("[data-rk]", f).forEach(x => x.onchange = () => { c.rubric[+x.dataset.i][x.dataset.rk] = x.value; });
     $$("[data-tk]", f).forEach(x => x.onchange = () => { S().templates[+q.t || 0][x.dataset.tk] = x.value; });
     const tauto = $("[name=tplauto]", f); if (tauto) tauto.onchange = () => S().templates[+q.t || 0].auto = tauto.checked;
+    const ntOn = $("#nt-on", f), ntTo = $("#nt-to", f);
+    if (ntOn) { ntOn.onchange = () => { S().cycle.notifyTeam.on = ntOn.checked; A.save(); }; ntTo.onchange = () => { S().cycle.notifyTeam.to = ntTo.value; A.save(); }; }
     const add = (id, fn) => { const b = $("#" + id, f); if (b) b.onclick = () => { fn(); A.save(); A.render(); }; };
     add("addq", () => c.questions.push({ q: "New question", sq: "", limit: 1500, required: false }));
     add("adddoc", () => c.documents.push({ name: "New document", required: false }));
@@ -381,7 +390,7 @@
   route(/^\/generations$/, (v) => {
     if (!A.can("Generations & alumni")) { v.innerHTML = locked("generations"); return; }
     const gens = S().generations.slice().sort((a, b) => b.n - a.n), edit = A.can("Generations & alumni", "F");
-    const accepted = S().apps.filter(a => a.stage === "accepted").length;
+    const accepted = S().apps.filter(a => a.stage === "accepted" && (a.gen == null || a.gen === S().cycle.generation)).length;
     v.innerHTML = `${pageHead("Generations", "Each generation's participants and seminars feed the public School of Politics page, the Generations table on the homepage and the Alumni directory.", edit ? `<button class="btn btn-primary" id="newgen">${icon("plus", "i-sm")} New generation</button>` : "")}
       <div class="g g-4">
         <div class="card-a kpi"><div class="lbl">Generations</div><div class="val">${gens.length}</div><div class="delta">since 2003</div></div>
@@ -389,9 +398,9 @@
         <div class="card-a kpi"><div class="lbl">Active generation</div><div class="val">24</div><div class="delta">${(gens.find(g => g.n === 24) || { participants: [] }).participants.length} participants · 2026</div></div>
         <div class="card-a kpi kpi-accent"><div class="lbl">Accepted for Gen ${S().cycle.generation}</div><div class="val">${accepted}<span style="font-size:1rem;color:var(--on-ink-muted)"> / ${S().cycle.seats}</span></div><div class="delta">from the current call</div></div>
       </div>
-      <div class="card-a" style="margin-top:16px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Generation</th><th>Year</th><th>Participants</th><th>Seminars</th><th>Status</th><th>Data</th><th></th></tr></thead><tbody>
-        <tr class="is-click" data-new="1"><td><b class="t-title">Generation ${S().cycle.generation}</b><span class="t-sub">Being recruited — ${accepted} accepted so far</span></td><td>${S().cycle.year}</td><td>${accepted} / ${S().cycle.seats}</td><td>—</td><td>${pill("Recruiting", "gold")}</td><td><span class="muted">From applications</span></td><td class="right"><a class="btn btn-ghost btn-sm" href="#/applications?stage=accepted">Accepted ${icon("chev", "i-sm")}</a></td></tr>
-        ${gens.map(g => `<tr class="is-click" data-g="${g.n}"><td><b class="t-title">Generation ${g.n}</b></td><td>${g.year}</td><td>${g.participants.length || '<span class="muted">—</span>'}</td><td>${g.seminars.length || '<span class="muted">—</span>'}</td><td>${A.statusPill(g.status)}</td><td>${g.partial ? pill("Partial list", "warn") : g.participants.length ? pill("Complete", "ok") : pill("Missing", "gray")}</td><td class="right">${icon("chev", "i-sm muted")}</td></tr>`).join("")}
+      <div class="card-a" style="margin-top:16px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Generation</th><th>Year</th>${hasGen() ? "<th>Applications</th>" : ""}<th>Participants</th><th>Seminars</th><th>Status</th><th>Data</th><th></th></tr></thead><tbody>
+${S().source === "live" ? "" : `<tr class="is-click" data-new="1"><td><b class="t-title">Generation ${S().cycle.generation}</b><span class="t-sub">Being recruited — ${accepted} accepted so far</span></td><td>${S().cycle.year}</td><td>${accepted} / ${S().cycle.seats}</td><td>—</td><td>${pill("Recruiting", "gold")}</td><td><span class="muted">From applications</span></td><td class="right"><a class="btn btn-ghost btn-sm" href="#/applications?stage=accepted">Accepted ${icon("chev", "i-sm")}</a></td></tr>`}
+        ${gens.map(g => `<tr class="is-click" data-g="${g.n}"><td><b class="t-title">Generation ${g.n}</b></td><td>${g.year}</td>${hasGen() ? `<td>${(n => n ? `<a href="#/applications?gen=${g.n}" onclick="event.stopPropagation()">${n}</a>` : '<span class="muted">—</span>')(S().apps.filter(a => a.gen === g.n).length)}</td>` : ""}<td>${g.participants.length || '<span class="muted">—</span>'}</td><td>${g.seminars.length || '<span class="muted">—</span>'}</td><td>${A.statusPill(g.status)}</td><td>${g.partial ? pill("Partial list", "warn") : g.participants.length ? pill("Complete", "ok") : pill("Missing", "gray")}</td><td class="right">${icon("chev", "i-sm muted")}</td></tr>`).join("")}
       </tbody></table></div></div>`;
     $$("[data-g]", v).forEach(tr => tr.onclick = () => genDrawer(S().generations.find(g => g.n === +tr.dataset.g)));
     const ng = $("#newgen", v); if (ng) ng.onclick = () => toast(`Generation ${S().cycle.generation} is created automatically from accepted applicants when the cycle closes.`);

@@ -123,7 +123,7 @@
     });
   }
 
-  function initialState() {
+  function initialState(source) {
     const acts = D.activities.map((a, i) => meta(a, i, "activities"));
     // two drafts / scheduled to show states
     acts.unshift(Object.assign(meta({
@@ -182,6 +182,7 @@
         careersAutoArchive: true, newsSource: "flag", retention: 24, maintenance: false, require2fa: true, sessionHours: 8
       }
     };
+    s.source = "demo";
     return s;
   }
 
@@ -191,8 +192,14 @@
     if (!state || state.v !== 1) state = initialState();
     importPublicSubmissions();
   }
-  let saveT;
-  function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }, 120); }
+  let saveT, warned = false;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (e) { if (!warned) { warned = true; toast("Couldn't save changes in this browser (storage full)"); } }
+    }, 120);
+  }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) {} state = initialState(); save(); }
 
   /* Applications submitted on the public prototype (apply.html) land here. */
@@ -548,9 +555,9 @@
     const u = me();
     const m = menu(anchor, `<div class="lbl">${esc(u.email)}</div><a href="#/users?me=1">${icon("user", "i-sm")} My profile & 2FA</a><hr>
       <div class="lbl">Demo: view as role</div>${Object.keys(ROLE_COL).map(r => `<button type="button" data-r="${r}">${r === role() ? icon("check", "i-sm") : `<span style="width:15px"></span>`} ${r}</button>`).join("")}
-      <hr><button type="button" id="reset">${icon("refresh", "i-sm")} Reset demo data</button><button type="button" class="danger" id="out">${icon("logout", "i-sm")} Sign out</button>`);
+      <hr><button type="button" id="reset">${icon("refresh", "i-sm")} Reset ${state.source === "live" ? "my changes to live data" : "demo data"}</button><button type="button" class="danger" id="out">${icon("logout", "i-sm")} Sign out</button>`);
     $$("[data-r]", m).forEach(b => b.onclick = () => { session.role = b.dataset.r; try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (e) {} renderShell(); render(); toast("Now viewing as " + b.dataset.r); });
-    $("#reset", m).onclick = () => confirmBox({ title: "Reset demo data?", text: "Everything you changed in this prototype (applications, content, settings) goes back to the original demo data. Applications sent from the public form are re-imported.", ok: "Reset", danger: true, onOk() { reset(); importPublicSubmissions(); renderShell(); render(); toast("Demo data reset"); } });
+    $("#reset", m).onclick = () => confirmBox({ title: state.source === "live" ? "Reset your changes to live data?" : "Reset demo data?", text: state.source === "live" ? "Stages, scores, notes and tags you added in this browser are removed. The live records themselves come from the local extract and are untouched." : "Everything you changed in this prototype (applications, content, settings) goes back to the original demo data. Applications sent from the public form are re-imported.", ok: "Reset", danger: true, onOk() { reset(); importPublicSubmissions(); renderShell(); render(); toast("Reset done"); } });
     $("#out", m).onclick = signOut;
   }
 
@@ -614,11 +621,13 @@
   }
 
   /* ---------- Dashboard ---------- */
-  const STAGE_LABEL = { new: "New", review: "In review", shortlist: "Shortlisted", interview: "Interview", accepted: "Accepted", waitlist: "Waitlist", rejected: "Not selected" };
-  const STAGE_KIND = { new: "gold", review: "info", shortlist: "info", interview: "ink", accepted: "ok", waitlist: "warn", rejected: "bad" };
+  const STAGE_LABEL = { new: "New", review: "In review", shortlist: "Shortlisted", interview: "Interview", accepted: "Accepted", waitlist: "Waitlist", rejected: "Not selected", archived: "No decision recorded" };
+  const STAGE_KIND = { new: "gold", review: "info", shortlist: "info", interview: "ink", accepted: "ok", waitlist: "warn", rejected: "bad", archived: "gray" };
+  // Applications of the cycle shown on the dashboard (live data spans several generations).
+  const cycleApps = () => state.apps.filter(a => a.gen == null || a.gen === state.cycle.generation);
 
   route(/^\/$/, (v) => {
-    const u = me(), c = state.cycle, apps = state.apps;
+    const u = me(), c = state.cycle, apps = cycleApps();
     const hr = TODAY.getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
     const sop = can("Applications — read"), cms = can("Activities, research, publications"), inbox = can("Inbox & subscribers");
     const left = daysTo(c.closes), elapsed = Math.max(0, Math.min(100, Math.round((TODAY - toD(c.opens)) / (toD(c.closes) - toD(c.opens)) * 100)));
@@ -632,13 +641,15 @@
     const openJob = state.positions.find(p => p.status === "Open");
 
     // per-day series (last 27 days)
-    const days = 27, series = Array.from({ length: days }, (_, i) => { const d = new Date(TODAY); d.setDate(d.getDate() - (days - 1 - i)); const k = d.toISOString().slice(0, 10); return { d, n: apps.filter(a => a.submitted.slice(0, 10) === k).length }; });
+    const endD = state.source === "live" ? toD(c.closes) : TODAY;
+    const days = state.source === "live" ? Math.min(150, Math.max(14, Math.round((toD(c.closes) - toD(c.opens)) / 86400000) + 1)) : 27;
+    const series = Array.from({ length: days }, (_, i) => { const d = new Date(endD); d.setDate(d.getDate() - (days - 1 - i)); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return { d, n: apps.filter(a => a.submitted.slice(0, 10) === k).length }; });
     const maxN = Math.max(3, ...series.map(s => s.n));
-    const bw = 600 / days;
+    const bw = 600 / days, gap = Math.min(6, bw * 0.3);
     const spark = `<svg class="spark" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Applications per day over the last ${days} days">
       ${[0, .5, 1].map(f => `<line class="grid" x1="0" x2="600" y1="${10 + 110 * f}" y2="${10 + 110 * f}"/>`).join("")}
-      ${series.map((s, i) => `<rect class="bar ${i === days - 1 ? "today" : ""}" x="${i * bw + 3}" y="${120 - (s.n / maxN) * 110}" width="${bw - 6}" height="${Math.max(1, (s.n / maxN) * 110)}" rx="3"><title>${fmtD(s.d)}: ${s.n}</title></rect>`).join("")}
-      ${series.map((s, i) => i % 6 === 0 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="142" text-anchor="middle">${s.d.getDate()} ${MON[s.d.getMonth()]}</text>` : "").join("")}
+      ${series.map((s, i) => `<rect class="bar ${i === days - 1 ? "today" : ""}" x="${i * bw + gap / 2}" y="${120 - (s.n / maxN) * 110}" width="${Math.max(1, bw - gap)}" height="${Math.max(1, (s.n / maxN) * 110)}" rx="3"><title>${fmtD(s.d)}: ${s.n}</title></rect>`).join("")}
+      ${series.map((s, i) => i % Math.max(6, Math.ceil(days / 9)) === 0 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="142" text-anchor="middle">${s.d.getDate()} ${MON[s.d.getMonth()]}</text>` : "").join("")}
     </svg>`;
     const funnel = [["Received", apps.length], ["Reviewed", apps.filter(a => a.reviews.length).length], ["Shortlisted", cnt("shortlist") + cnt("interview") + cnt("accepted")], ["Interview", cnt("interview") + cnt("accepted")], ["Accepted", cnt("accepted")]];
     const sectors = {}; apps.forEach(a => sectors[a.sector] = (sectors[a.sector] || 0) + 1);

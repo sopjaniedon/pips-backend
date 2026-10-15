@@ -1,0 +1,17 @@
+// PIPS database schema. Full content/forms/auth models are added in phase P1 (see docs/backend-plan.md).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Feature flags: prototype extras beyond DNN parity are off by default.
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String?
+  updatedAt   DateTime @updatedAt
+}
