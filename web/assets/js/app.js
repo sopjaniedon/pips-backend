@@ -335,6 +335,8 @@
   const PIPS_ICON_CHECK = icon("check");
   $$("[data-subscribe]").forEach(f => f.addEventListener("submit", e => {
     e.preventDefault();
+    // Real site: the old site had no newsletter sign-up, so this form stays off until PIPS chooses a newsletter tool.
+    if (PAGE) { toast("Newsletter sign-up is not available yet. Follow PIPS on Facebook for news."); return; }
     const inp = f.querySelector("input[type=email]");
     const btn = f.querySelector("button");
     const label = btn.innerHTML;
@@ -591,7 +593,7 @@
     const show = f => {
       if (!out) return;
       const ext = (f.name.split(".").pop() || "").toUpperCase().slice(0, 4);
-      out.innerHTML = `<div class="file-pill"><span class="file-ico">${ext}</span><div><b>${esc(f.name)}</b><span>${(f.size / 1024 / 1024).toFixed(2)} MB · uploaded</span></div><button class="icon-btn" type="button" aria-label="Remove file">${icon("x")}</button></div>`;
+      out.innerHTML = `<div class="file-pill"><span class="file-ico">${ext}</span><div><b>${esc(f.name)}</b><span class="num">${(f.size / 1024 / 1024).toFixed(2)} MB</span></div><button class="icon-btn" type="button" aria-label="Remove file">${icon("x")}</button></div>`;
       dz.hidden = true;
       out.querySelector("button").addEventListener("click", () => { out.innerHTML = ""; dz.hidden = false; input.value = ""; });
     };
@@ -600,13 +602,20 @@
     input.addEventListener("change", () => input.files[0] && show(input.files[0]));
     ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("is-over"); }));
     ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("is-over"); }));
-    dz.addEventListener("drop", e => e.dataTransfer.files[0] && show(e.dataTransfer.files[0]));
+    dz.addEventListener("drop", e => {
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      try { input.files = e.dataTransfer.files; } catch (err) { /* older browsers: use the file picker */ }
+      show(f); input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
   };
   $$(".dropzone").forEach(window.PIPS_dropzone);
 
   /* ---------------- Generic demo forms ---------------- */
   $$("form[data-demo]").forEach(f => f.addEventListener("submit", e => {
     e.preventDefault();
+    // Real site: forms without a backend in DNN (careers) are off; people write to info@ instead.
+    if (PAGE) { toast("This form is not active yet. Please write to info@pips-ks.org."); return; }
     let ok = true;
     $$("[required]", f).forEach(inp => { const fld = inp.closest(".field"); const bad = !inp.value.trim() || (inp.type === "email" && !/^\S+@\S+\.\S+$/.test(inp.value)); if (fld) fld.classList.toggle("is-error", bad); if (bad) ok = false; });
     if (!ok) { const first = f.querySelector(".is-error input, .is-error textarea, .is-error select"); first && first.focus(); return; }

@@ -37,6 +37,17 @@ const NOTICE: Partial<Record<Lang, string>> = {
   sr: "PIPS prikuplja ove podatke isključivo radi izbora učesnika Političke škole i organizacije studijske posete Strazburu. Podaci iz pasoša čuvaju se šifrovani i vidljivi su samo ovlašćenim osobama PIPS-a. U svakom trenutku možete zatražiti brisanje svojih podataka na info@pips-ks.org.",
 };
 
+// The prototype's 8-step wizard expressed over DigForm's own headings (identical in the sq and sr forms).
+const WIZARD_STEPS = [
+  ["Personal_Info", "Pasaporta", "Kontaktet"],
+  ["Info_shkollimi", "St_post_uni", "Studimet_post_uni_ma", "Studimet_bachelor"],
+  ["Punesimi_aktual"],
+  ["Angazhimet_tjera"],
+  ["Njohuri_gjuhe"],
+  ["Letër_motivimi"],
+  ["Dokumentet"],
+];
+
 export const formsStep: Step = {
   id: "15",
   name: "forms: fields, options, settings, result columns, email actions (imported DISABLED), consent notices",
@@ -66,6 +77,8 @@ export const formsStep: Step = {
         viewResultsRole: s("ViewResultsRole") ?? null,
         requiredText: s("RequiredText") ?? "*",
         legacyViewCount: Number(s("ViewCount") ?? 0),
+        // Wizard steps for the new site (lists of HEADING codes); editable later in the form builder.
+        steps: WIZARD_STEPS,
       };
       const form = await db.form.upsert({
         where: { legacyModuleId: moduleId },

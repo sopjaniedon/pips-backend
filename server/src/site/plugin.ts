@@ -1,5 +1,4 @@
 // Public website: pages, article detail, files, documents, search, RSS, sitemap and legacy (DNN) URL handling.
-import { resolve } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { Prisma } from "@prisma/client";
@@ -8,16 +7,15 @@ import { siteData, articleDetail, docUrl, fmtDate, CAT } from "./data.js";
 import { renderPage, template } from "./render.js";
 import { clientScript, translateHtml } from "./i18n.js";
 import { BOT_UA, legacyKey, normPath } from "../lib/legacy.js";
+import { pageForms } from "../forms/plugin.js";
+import { paths } from "../lib/paths.js";
 
 const isBot = (req: FastifyRequest) => BOT_UA.test(req.headers["user-agent"] ?? "");
 const textOf = (html: string | null | undefined) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 export async function sitePlugin(app: FastifyInstance) {
   const { config, db } = app;
-  // Relative paths in .env are relative to the repository root (the server runs from server/ in development).
-  const repoRoot = process.cwd().endsWith("/server") ? resolve(process.cwd(), "..") : process.cwd();
-  const webDir = resolve(repoRoot, config.WEB_DIR);
-  const storageDir = resolve(repoRoot, config.STORAGE_DIR);
+  const { webDir, storageDir } = paths(config);
   const dev = config.NODE_ENV !== "production";
 
   // Static assets of the site and the admin SPA. Page templates (*.html at the root) are only served through routes.
@@ -74,7 +72,7 @@ export async function sitePlugin(app: FastifyInstance) {
           title: meta && p.key !== "home" ? (/PIPS/.test(meta.title) ? meta.title : `${meta.title} — PIPS`) : site,
           description: meta?.description, canonical: path,
           alternates: { sq: p.sq, ...(p.en ? { en: p.en } : {}) },
-          page: { key: p.key, lang, query: req.query },
+          page: { key: p.key, lang, query: req.query, ...(await pageForms(app, p.key, lang)) },
         });
       });
     }

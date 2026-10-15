@@ -479,7 +479,33 @@
     "Your CV is only seen by the PIPS team and kept for 12 months unless you ask us to delete it sooner.": "CV-ja juaj shihet vetëm nga ekipi i PIPS dhe ruhet për 12 muaj, përveç nëse kërkoni ta fshijmë më herët.",
     "Source:": "Burimi:",
     "original article on pips-ks.org": "artikulli origjinal në pips-ks.org",
-    "Open photo": "Hap foton"
+    "Open photo": "Hap foton",
+    "Applications are closed at the moment.": "Aplikimet janë të mbyllura për momentin.",
+    "Eight short steps. Fields marked * are required.": "Tetë hapa të shkurtër. Fushat me * janë të detyrueshme.",
+    "Stored encrypted.": "Ruhet e enkriptuar.",
+    "Drop the file here or click to browse": "Lëshoni skedarin këtu ose klikoni për ta zgjedhur",
+    "JPG, PNG or HEIC, up to 10 MB": "JPG, PNG ose HEIC, deri në 10 MB",
+    "This field is required.": "Kjo fushë është e detyrueshme.",
+    "Enter a valid date.": "Shkruani një datë të vlefshme.",
+    "Choose one of the options.": "Zgjidhni një nga opsionet.",
+    "This answer is too long.": "Kjo përgjigje është shumë e gjatë.",
+    "Check the format of this answer.": "Kontrolloni formatin e kësaj përgjigjeje.",
+    "This file type is not accepted.": "Ky lloj skedari nuk pranohet.",
+    "The file is larger than 10 MB.": "Skedari është më i madh se 10 MB.",
+    "Submit application": "Dërgo aplikimin",
+    "Sending": "Duke dërguar",
+    "Please wait a moment and submit again.": "Ju lutemi prisni pak dhe dërgojeni sërish.",
+    "This page has expired. Please reload it and submit again.": "Kjo faqe ka skaduar. Ju lutemi rifreskojeni dhe dërgojeni sërish.",
+    "Something went wrong with the upload. Please try again.": "Diçka shkoi keq me ngarkimin. Ju lutemi provoni sërish.",
+    "The application could not be sent. Check your connection and try again.": "Aplikimi nuk u dërgua. Kontrolloni lidhjen dhe provoni sërish.",
+    "Too many attempts. Please try again in an hour.": "Shumë përpjekje. Ju lutemi provoni sërish pas një ore.",
+    "Reference number:": "Numri i referencës:",
+    "Subject": "Tema",
+    "The message could not be sent. Check your connection and try again.": "Mesazhi nuk u dërgua. Kontrolloni lidhjen dhe provoni sërish.",
+    "This page has expired. Please reload it and send again.": "Kjo faqe ka skaduar. Ju lutemi rifreskojeni dhe dërgojeni sërish.",
+    "The message could not be sent. Please try again or write to info@pips-ks.org.": "Mesazhi nuk u dërgua. Provoni sërish ose shkruani në info@pips-ks.org.",
+    "Newsletter sign-up is not available yet. Follow PIPS on Facebook for news.": "Abonimi në buletin nuk është ende në dispozicion. Ndiqni PIPS në Facebook për lajme.",
+    "This form is not active yet. Please write to info@pips-ks.org.": "Ky formular nuk është ende aktiv. Ju lutemi shkruani në info@pips-ks.org."
   },
   "patterns": [
     [
@@ -633,6 +659,10 @@
     [
       "^(.+), photo (\\d+)$",
       "$1, foto $2"
+    ],
+    [
+      "^Step (\\d+) of (\\d+)$",
+      "Hapi $1 nga $2"
     ]
   ]
 }

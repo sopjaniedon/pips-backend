@@ -25,21 +25,18 @@
 
   <section class="section" aria-label="Contact form and details">
     <div class="container split contact-split">
-      <form class="cf-card" data-demo="Message sent. We'll get back to you soon." novalidate>
+      <form class="cf-card" id="contact-form" novalidate>
         <div class="cf-head">
           <h2>Send a message</h2>
           <p>Write to us and the right person at PIPS will get back to you.</p>
         </div>
-        <div class="field-row cf-grid">
-          <div class="field"><label for="m-name">Name <span class="req">*</span></label><input class="input" id="m-name" required autocomplete="name" placeholder="Your full name"><span class="help err">Please enter your name.</span></div>
-          <div class="field"><label for="m-email">Email <span class="req">*</span></label><input class="input" id="m-email" type="email" required autocomplete="email" placeholder="you@example.com"><span class="help err">Enter a valid email, like you@example.com.</span></div>
-          <div class="field field-span"><label for="m-topic">Topic</label><select class="select" id="m-topic"><option>General question</option><option>School of Politics</option><option>Research &amp; publications</option><option>Media &amp; press</option><option>Partnerships</option></select></div>
-          <div class="field field-span"><label for="m-msg">Message <span class="req">*</span></label><textarea class="textarea" id="m-msg" required placeholder="How can we help?"></textarea><span class="help err">Please write a message.</span></div>
-        </div>
+        <div class="field-row cf-grid" id="cf-fields"></div>
+        <div class="hp" aria-hidden="true"><label for="cf-website">Website</label><input id="cf-website" name="website" tabindex="-1" autocomplete="off"></div>
         <div class="cf-foot">
           <span class="cf-privacy"><span data-icon="lock"></span>We never share your details.</span>
           <button class="btn btn-primary" type="submit">Send message <span data-icon="arrow" class="i-arrow"></span></button>
         </div>
+        <p class="notice notice--error mt-4" id="cf-error" role="alert" hidden></p>
         <div class="notice notice--success mt-4 form-success" hidden><span data-icon="check"></span><p>Thanks, your message is on its way to the PIPS team.</p></div>
       </form>
 
@@ -74,6 +71,8 @@
   @media (max-width: 640px) { .cf-foot .btn { width: 100%; } }
   .field .help.err { display: none; } .field.is-error .help.err { display: block; }
   .form-success[hidden] { display: none; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .notice--error { background: #FDF3F2; color: var(--ink); }
   .contact-split { align-items: start; }
   .contact-details { display: grid; gap: 0; border-top: 2px solid var(--ink); }
   .c-row { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--hairline); align-items: start; }
@@ -106,6 +105,62 @@
       <a href="https://www.linkedin.com/" aria-label="LinkedIn">${P.icon("linkedin")}</a>
       <a href="https://www.instagram.com/" aria-label="Instagram">${P.icon("instagram")}</a>
       <a href="${esc(c.twitter || "https://x.com/")}" aria-label="X">${P.icon("xsocial")}</a></div></div></div>`;
+
+  /* Contact form: the fields and rules of the DNN Feedback module (PIPS_PAGE.contact). */
+  const PG = window.PIPS_PAGE || {};
+  const C = PG.contact || { fields: { name: "required", email: "required", telephone: "optional", street: "optional", subject: "optional", message: "required" }, maxMessage: 1000 };
+  const DEF = {
+    name: ["Name", "text", "name", "Your full name", "Please enter your name."],
+    email: ["Email", "email", "email", "you@example.com", "Enter a valid email, like you@example.com."],
+    telephone: ["Phone", "tel", "tel", "", "Please enter a phone number."],
+    street: ["Address", "text", "street-address", "", "This field is required."],
+    subject: ["Subject", "text", "off", "", "This field is required."],
+    message: ["Message", "textarea", "off", "How can we help?", "Please write a message."],
+  };
+  const order = ["name", "email", "telephone", "street", "subject", "message"].filter(k => C.fields[k] && C.fields[k] !== "hidden");
+  document.getElementById("cf-fields").innerHTML = order.map(k => {
+    const [label, type, ac, ph, err] = DEF[k], r = C.fields[k] === "required";
+    const id = "m-" + k, attrs = `id="${id}" name="${k}"${r ? " required" : ""}${ph ? ` placeholder="${esc(ph)}"` : ""}`;
+    const input = type === "textarea"
+      ? `<textarea class="textarea" ${attrs} maxlength="${C.maxMessage}"></textarea><span class="small num cf-count" style="justify-self:end">0 / ${C.maxMessage}</span>`
+      : `<input class="input" type="${type}" ${attrs} autocomplete="${ac}" maxlength="${k === "email" ? 254 : 200}">`;
+    return `<div class="field${k === "message" || k === "subject" || k === "street" ? " field-span" : ""}"><label for="${id}">${label}${r ? ' <span class="req">*</span>' : ""}</label>${input}<span class="help err">${err}</span></div>`;
+  }).join("");
+  const form = document.getElementById("contact-form"), msg = form.querySelector("textarea");
+  if (msg) msg.addEventListener("input", () => { form.querySelector(".cf-count").textContent = `${msg.value.length} / ${C.maxMessage}`; });
+  form.addEventListener("input", e => { const f = e.target.closest(".field"); if (f) f.classList.remove("is-error"); });
+  const bad = el => !el.value.trim() ? el.required : el.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim());
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const els = [...form.querySelectorAll("#cf-fields input, #cf-fields textarea")];
+    els.forEach(el => el.closest(".field").classList.toggle("is-error", bad(el)));
+    const first = els.find(bad);
+    if (first) { first.focus(); return; }
+    const btn = form.querySelector("[type=submit]"), label = btn.innerHTML, errBox = document.getElementById("cf-error");
+    btn.disabled = true; errBox.hidden = true;
+    btn.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> <span>Sending</span>';
+    const body = { lang: PG.lang || "sq", website: document.getElementById("cf-website").value, _t: PG.formToken };
+    els.forEach(el => body[el.name] = el.value);
+    let r = null;
+    try {
+      const post = () => fetch("/api/public/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      r = await post();
+      if (r.status === 400) { const j = await r.clone().json(); if (j.error === "tooFast") { await new Promise(res => setTimeout(res, 3000)); r = await post(); } }
+    } catch (err) { r = null; }
+    btn.disabled = false; btn.innerHTML = label;
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok && j.ok) {
+      form.reset(); if (msg) msg.dispatchEvent(new Event("input"));
+      const ok = form.querySelector(".form-success"); ok.hidden = false; ok.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if (r && r.status === 422 && j.errors) { Object.keys(j.errors).forEach(k => { const el = form.querySelector(`[name="${k}"]`); el && el.closest(".field").classList.add("is-error"); }); return; }
+    errBox.textContent = !r ? "The message could not be sent. Check your connection and try again."
+      : r.status === 429 ? "Too many attempts. Please try again in an hour."
+      : j.error === "expired" ? "This page has expired. Please reload it and send again."
+      : "The message could not be sent. Please try again or write to info@pips-ks.org.";
+    errBox.hidden = false;
+  });
 
   P.hydrateIcons(); window.PIPS_observe();
 })();

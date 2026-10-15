@@ -19,7 +19,7 @@
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="school-of-politics.html">School of Politics</a><span class="sep"></span><span>Apply</span></nav>
       <h1 id="ap-title">Apply to the School of Politics</h1>
-      <p class="lede">Eight short steps. Your answers are saved on this device as you go, so you can stop and come back.</p>
+      <p class="lede">Eight short steps. Fields marked * are required.</p>
     </div>
   </section>
 
@@ -28,152 +28,23 @@
       <div class="apply-main">
         <div class="stepper" id="stepper" role="list" aria-label="Application steps"></div>
 
+        <div class="notice mt-5" id="closed" hidden><span data-icon="lock"></span><p>Applications are closed at the moment.</p></div>
+
         <form class="wizard-card mt-5" id="wizard" novalidate>
-          <!-- Step 1 -->
-          <fieldset class="wstep" data-step="1" data-title="Personal info">
-            <legend class="wstep-title">Personal information</legend>
-            <div class="photo-row">
-              <div class="dropzone photo-drop" tabindex="0" role="button" aria-label="Upload profile photo">
-                <span data-icon="user" class="i-lg"></span><b>Profile photo</b><p class="small">JPG or PNG, square, at least 600px</p>
-                <input type="file" name="photo" accept="image/*">
-              </div>
-              <div class="file-out"></div>
-              <p class="small" style="max-width:34ch">A clear, recent photo. It is used only for your application and, if you are selected, your generation page.</p>
-            </div>
-            <div class="field-row mt-5">
-              <div class="field"><label for="f-name">Name<span class="req">*</span></label><input class="input" id="f-name" name="name" required autocomplete="given-name"><span class="help" hidden>Please enter your name.</span></div>
-              <div class="field"><label for="f-surname">Surname<span class="req">*</span></label><input class="input" id="f-surname" name="surname" required autocomplete="family-name"><span class="help" hidden>Please enter your surname.</span></div>
-              <div class="field"><label for="f-dob">Date of birth<span class="req">*</span></label><input class="input" id="f-dob" name="dob" type="date" required><span class="help" hidden>Please enter your date of birth.</span></div>
-              <div class="field"><label for="f-pob">Place of birth</label><input class="input" id="f-pob" name="pob"></div>
-              <div class="field"><label for="f-nat">Nationality<span class="req">*</span></label><input class="input" id="f-nat" name="nationality" required><span class="help" hidden>Please enter your nationality.</span></div>
-              <div class="field"><label for="f-gender">Gender</label><select class="select" id="f-gender" name="gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select></div>
-            </div>
-            <h3 class="sub-h">Passport</h3>
-            <div class="field-row">
-              <div class="field"><label for="f-pp">Passport number</label><input class="input" id="f-pp" name="passport" autocomplete="off"></div>
-              <div class="field"><label for="f-ppa">Issuing authority</label><input class="input" id="f-ppa" name="passport_authority"></div>
-              <div class="field"><label for="f-ppi">Issue date</label><input class="input" id="f-ppi" name="passport_issue" type="date"></div>
-              <div class="field"><label for="f-ppe">Expiry date</label><input class="input" id="f-ppe" name="passport_expiry" type="date"><span class="help">Needed for the study visit to Strasbourg.</span></div>
-            </div>
-            <h3 class="sub-h">Contact</h3>
-            <div class="field-row">
-              <div class="field field-span"><label for="f-addr">Address</label><input class="input" id="f-addr" name="address" autocomplete="street-address"></div>
-              <div class="field"><label for="f-city">City</label><input class="input" id="f-city" name="city" autocomplete="address-level2"></div>
-              <div class="field"><label for="f-state">State</label><input class="input" id="f-state" name="state" value="" placeholder="e.g. Kosovo"></div>
-              <div class="field"><label for="f-phone">Phone<span class="req">*</span></label><input class="input" id="f-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+383 …"><span class="help" hidden>Please enter a phone number.</span></div>
-              <div class="field"><label for="f-email">Email<span class="req">*</span></label><input class="input" id="f-email" name="email" type="email" required autocomplete="email"><span class="help" hidden>Please enter a valid email, like name@example.com.</span></div>
-            </div>
-          </fieldset>
-
-          <!-- Step 2 -->
-          <fieldset class="wstep" data-step="2" data-title="Education" hidden>
-            <legend class="wstep-title">Education</legend>
-            <p class="text-slate">Most recent first. Add only the levels you have completed or are studying.</p>
-            <div class="edu-block" data-repeat="edu_bachelor" data-min="1" data-label="Bachelor's"><h3 class="sub-h">Bachelor's<span class="req">*</span></h3><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add another Bachelor's</button></div>
-            <div class="edu-block" data-repeat="edu_post" data-min="0" data-label="Postgraduate"><h3 class="sub-h">Postgraduate</h3><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add a postgraduate degree</button></div>
-            <div class="edu-block" data-repeat="edu_phd" data-min="0" data-label="PhD"><h3 class="sub-h">PhD</h3><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add a PhD</button></div>
-            <template id="tpl-edu">
-              <div class="field-row">
-                <div class="field field-span"><label>Institution</label><input class="input" data-f="institution"></div>
-                <div class="field"><label>Field of study</label><input class="input" data-f="field"></div>
-                <div class="field"><label>Title earned</label><input class="input" data-f="title" placeholder="e.g. BA Political Science"></div>
-                <div class="field"><label>Start</label><input class="input" type="month" data-f="start"></div>
-                <div class="field"><label>End</label><input class="input" type="month" data-f="end"><span class="help">Leave empty if ongoing.</span></div>
-              </div>
-            </template>
-          </fieldset>
-
-          <!-- Step 3 -->
-          <fieldset class="wstep" data-step="3" data-title="Work experience" hidden>
-            <legend class="wstep-title">Work experience</legend>
-            <p class="text-slate">Paid or voluntary, most recent first.</p>
-            <div data-repeat="work" data-min="1" data-label="Position"><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add another position</button></div>
-            <template id="tpl-work">
-              <div class="field-row">
-                <div class="field"><label>Place of work</label><input class="input" data-f="place"></div>
-                <div class="field"><label>Position</label><input class="input" data-f="position"></div>
-                <div class="field"><label>Duration (years)</label><input class="input" type="number" min="0" step="0.5" data-f="years"></div>
-                <div class="field"><label>Period</label><div class="period"><input class="input" type="month" data-f="start" aria-label="Start"><span>–</span><input class="input" type="month" data-f="end" aria-label="End"></div></div>
-              </div>
-            </template>
-          </fieldset>
-
-          <!-- Step 4 -->
-          <fieldset class="wstep" data-step="4" data-title="Activities" hidden>
-            <legend class="wstep-title">Political and civic activities</legend>
-            <p class="text-slate">Political parties, youth forums, NGOs, student or media organisations.</p>
-            <div data-repeat="act" data-min="1" data-label="Engagement"><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add another engagement</button></div>
-            <template id="tpl-act">
-              <div class="field-row">
-                <div class="field field-span"><label>Political party / organisation</label><input class="input" data-f="org"></div>
-                <div class="field"><label>Role</label><input class="input" data-f="role"></div>
-                <div class="field"><label>Period of engagement</label><input class="input" data-f="period" placeholder="e.g. 2021 – present"></div>
-              </div>
-            </template>
-          </fieldset>
-
-          <!-- Step 5 -->
-          <fieldset class="wstep" data-step="5" data-title="Languages" hidden>
-            <legend class="wstep-title">Languages</legend>
-            <p class="text-slate">Seminars run in Albanian, Serbian and English. Choose your level for each.</p>
-            <div class="langs" id="langs"></div>
-            <h3 class="sub-h">Other languages</h3>
-            <div data-repeat="lang_other" data-min="0" data-label="Language"><div class="repeat-list"></div><button class="add-btn" type="button" data-add><span data-icon="plus"></span> Add other language</button></div>
-            <template id="tpl-lang_other">
-              <div class="field-row">
-                <div class="field"><label>Language</label><input class="input" data-f="language"></div>
-                <div class="field"><label>Level</label><select class="select" data-f="level"><option value="">Choose…</option><option>Basic</option><option>Intermediate</option><option>Advanced</option><option>Native</option></select></div>
-              </div>
-            </template>
-          </fieldset>
-
-          <!-- Step 6 -->
-          <fieldset class="wstep" data-step="6" data-title="Motivation" hidden>
-            <legend class="wstep-title">Motivational letter</legend>
-            <p class="text-slate">Answer in Albanian, Serbian or English. The counter is a guide, not a limit.</p>
-            <div id="questions"></div>
-          </fieldset>
-
-          <!-- Step 7 -->
-          <fieldset class="wstep" data-step="7" data-title="Documents" hidden>
-            <legend class="wstep-title">Documents</legend>
-            <div class="docs">
-              <div class="field doc-field" data-file-required="cv">
-                <span class="label">CV<span class="req">*</span></span>
-                <div class="dropzone" tabindex="0" role="button" aria-label="Upload CV"><span data-icon="upload" class="i-lg"></span><b>Drop your CV here or click to browse</b><p class="small">PDF or DOC, up to 10 MB</p><input type="file" name="cv" accept=".pdf,.doc,.docx"></div>
-                <div class="file-out"></div>
-                <span class="help" hidden>Please add your CV.</span>
-              </div>
-              <div class="field doc-field">
-                <span class="label">Recommendation letter</span>
-                <div class="dropzone" tabindex="0" role="button" aria-label="Upload recommendation letter"><span data-icon="upload" class="i-lg"></span><b>Drop the letter here or click to browse</b><p class="small">PDF, up to 10 MB</p><input type="file" name="recommendation" accept=".pdf,.doc,.docx"></div>
-                <div class="file-out"></div>
-              </div>
-              <div class="field doc-field">
-                <span class="label">Scanned diploma</span>
-                <div class="dropzone" tabindex="0" role="button" aria-label="Upload scanned diploma"><span data-icon="upload" class="i-lg"></span><b>Drop the scan here or click to browse</b><p class="small">PDF or image, up to 10 MB</p><input type="file" name="diploma" accept=".pdf,image/*"></div>
-                <div class="file-out"></div>
-              </div>
-              <div class="field">
-                <label for="f-heard">How did you hear about the programme?<span class="req">*</span></label>
-                <select class="select" id="f-heard" name="heard" required><option value="">Choose one…</option><option>Social Media</option><option>Alumni</option><option>Partner Organization</option><option>PIPS Website</option><option>Other</option></select>
-                <span class="help" hidden>Please choose one option.</span>
-              </div>
-            </div>
-          </fieldset>
-
-          <!-- Step 8 -->
-          <fieldset class="wstep" data-step="8" data-title="Review & submit" hidden>
+          <div id="steps"></div>
+          <fieldset class="wstep" data-review hidden>
             <legend class="wstep-title">Review and submit</legend>
             <p class="text-slate">Check your answers. Use Edit to go back to any step; nothing is lost.</p>
             <div id="review"></div>
-            <div class="notice mt-6"><span data-icon="lock"></span><p><b>How we handle your data.</b> We collect your personal, passport and education details only to assess your application and, if you are selected, to arrange travel to seminars and Strasbourg. Data is sent over an encrypted connection, stored encrypted, seen only by the PIPS selection team, and deleted 24 months after the selection unless you join the School.</p></div>
-            <label class="check consent mt-4"><input type="checkbox" id="consent" name="consent"> <span>I agree that PIPS processes my data for this application, as described above.</span></label>
+            <div class="notice mt-6" id="notice-box" hidden><span data-icon="lock"></span><p data-no-i18n id="notice-text"></p></div>
+            <label class="check consent mt-4" id="consent-row" hidden><input type="checkbox" id="consent"> <span>I agree that PIPS processes my data for this application, as described above.</span></label>
             <p class="help consent-help" hidden style="color:var(--red);font-size:.8rem;margin:4px 0 0">Please confirm the data-processing consent to submit.</p>
           </fieldset>
+          <div class="hp" aria-hidden="true"><label for="hp-website">Website</label><input id="hp-website" name="website" tabindex="-1" autocomplete="off"></div>
+          <p class="notice notice--error mt-4" id="form-error" role="alert" hidden></p>
 
           <div class="wizard-nav">
-            <span class="autosave" id="autosave" aria-live="polite"><i></i><span>Saved on this device</span></span>
+            <span class="autosave" aria-live="polite"><span id="step-of"></span></span>
             <div class="row">
               <button class="btn btn-secondary" type="button" id="back"><span data-icon="arrow-left"></span> Back</button>
               <button class="btn btn-primary" type="button" id="next">Continue <span data-icon="arrow" class="i-arrow"></span></button>
@@ -184,13 +55,9 @@
         <div class="wizard-card mt-5 done-card" id="done" hidden tabindex="-1">
           <div class="done-ring" aria-hidden="true"></div>
           <h2>Application received</h2>
-          <p class="lede">Thank you<span id="done-name"></span>. Your reference number is <b class="num" id="done-ref"></b>. We've sent a copy to <b id="done-email"></b>.</p>
-          <div class="timeline mt-6">
-            <div class="tl-item is-done"><div class="tl-when">Today</div><div class="tl-dot"></div><div class="tl-body"><h4>Application submitted</h4><p>Saved securely with PIPS.</p></div></div>
-            <div class="tl-item is-next"><div class="tl-when">Next weeks</div><div class="tl-dot"></div><div class="tl-body"><h4>Selection panel review</h4><p>Shortlisted applicants are invited to a short interview.</p></div></div>
-            <div class="tl-item"><div class="tl-when">Spring</div><div class="tl-dot"></div><div class="tl-body"><h4>First meeting of the new generation</h4><p>Up to 30 participants take their seats.</p></div></div>
-          </div>
-          <div class="row mt-5" style="gap:20px"><a class="btn btn-secondary" href="school-of-politics.html">Back to the School</a><button class="link-arrow" type="button" id="restart" style="background:none;border:0;cursor:pointer">Start a new application <span data-icon="arrow"></span></button></div>
+          <div class="prose" id="done-text" data-no-i18n></div>
+          <p class="mt-4" id="done-ref-row" hidden><span>Reference number:</span> <b class="num" id="done-ref"></b></p>
+          <div class="row mt-5" style="gap:20px"><a class="btn btn-secondary" href="school-of-politics.html">Back to the School</a></div>
         </div>
       </div>
 
@@ -263,6 +130,14 @@
   .review-block .muted { color: var(--slate); font-style: italic; }
   .review-block dd { overflow-wrap: anywhere; }
   .consent { align-items: flex-start; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .section-info { color: var(--slate); margin: -4px 0 16px; }
+  .field .enc { display: inline-flex; gap: 6px; align-items: center; font-size: .75rem; color: var(--slate); margin-top: 4px; }
+  .field .enc .i { width: 14px; height: 14px; }
+  .field .err-msg { color: var(--red); font-size: .8rem; margin-top: 4px; }
+  .field .err-msg[hidden] { display: none; }
+  .doc-field .file-out:empty { display: none; }
+  .notice--error { background: #FDF3F2; border-color: var(--red); color: var(--ink); padding: 12px 16px; border-radius: var(--r-m); }
   .consent input { margin-top: 3px; }
   .wizard-nav .row { margin-left: auto; }
   .done-card { text-align: left; }
@@ -281,237 +156,6 @@
 <script src="assets/js/data.js?v=18"></script>
 <script src="assets/js/app.js?v=19"></script>
 <script src="assets/js/render.js?v=18"></script>
-<script>
-(function () {
-  const P = window.PIPS, esc = P.esc, icon = P.icon;
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const KEY = "pips-apply-v1";
-  const form = $("#wizard");
-  const steps = $$(".wstep", form);
-  const TOTAL = steps.length;
-  let cur = 1;
-
-  /* ---------- Languages ---------- */
-  const LEVELS = ["Basic", "Intermediate", "Advanced", "Native"];
-  $("#langs").innerHTML = ["Albanian", "Serbian", "English", "Turkish"].map(l => {
-    const k = "lang_" + l.toLowerCase();
-    return `<div class="level-row" role="radiogroup" aria-label="${l} level"><b style="color:var(--ink)">${l}</b><div class="levels">${LEVELS.map(v => `<label><input type="radio" name="${k}" value="${v}"><span>${v}</span></label>`).join("")}<label><input type="radio" name="${k}" value="None"><span>None</span></label></div></div>`;
-  }).join("");
-
-  /* ---------- Motivation questions (spec, Albanian originals) ---------- */
-  const QS = [
-    ["What motivates you to take part in the School of Politics, and how does the programme fit your personal or professional aspirations?", "Çfarë ju motivon të merrni pjesë në programin e Shkollës Politike dhe si përputhet programi me aspiratat e juaja personale apo profesionale?", true],
-    ["What is your vision for Kosovo over the next ten years? How do you see yourself contributing to it through your current work and your participation in this programme?", "Cili është vizioni juaj për Kosovën në 10 vitet e ardhshme? Si e shihni veten duke kontribuar në këtë vizion përmes punës suaj aktuale dhe pjesëmarrjes në këtë program?", true],
-    ["The School of Politics values inclusion and diversity. What do these values mean to you, and how would you promote them in your work or community?", "Shkolla Politike vlerëson gjithëpërfshirjen dhe diversitetin. Çfarë nënkuptoni me këto vlera dhe si do t'i promovonit ato brenda punës ose komunitetit tuaj?", true],
-    ["Additional: any other information that could support your application.", "Shtesë — çfarëdo informacioni tjetër që mund të ndihmojë aplikimin tuaj.", false]
-  ];
-  const SOFT = 2000;
-  $("#questions").innerHTML = QS.map((q, i) => `<div class="q-block field">
-      <label for="q${i}">${i + 1}. ${esc(q[0])}${q[2] ? '<span class="req">*</span>' : ""}</label>
-      <p class="q-sq" lang="sq">${esc(q[1])}</p>
-      <textarea class="textarea" id="q${i}" name="q${i}" ${q[2] ? "required" : ""} rows="6"></textarea>
-      <div class="row" style="justify-content:space-between"><span class="help" hidden>Please answer this question.</span><span class="counter num" data-for="q${i}" style="margin-left:auto">0 / ${SOFT.toLocaleString("en")} characters</span></div>
-    </div>`).join("");
-  const updCounter = ta => { const c = $(`.counter[data-for="${ta.id}"]`); if (!c) return; const n = ta.value.length; c.textContent = `${n.toLocaleString("en")} / ${SOFT.toLocaleString("en")} characters${n > SOFT ? " · consider trimming" : ""}`; c.classList.toggle("is-over", n > SOFT); };
-
-  /* ---------- Repeatable groups ---------- */
-  function addItem(group, values) {
-    const name = group.dataset.repeat;
-    const tpl = document.getElementById("tpl-" + name) || document.getElementById("tpl-edu");
-    const list = $(".repeat-list", group);
-    const idx = list.children.length;
-    const item = document.createElement("div");
-    item.className = "repeat-item";
-    item.innerHTML = `<header><b>${esc(group.dataset.label)} ${idx + 1}</b><button class="icon-btn remove" type="button" aria-label="Remove ${esc(group.dataset.label)} ${idx + 1}">${icon("trash")}</button></header>`;
-    item.appendChild(tpl.content.cloneNode(true));
-    $$("[data-f]", item).forEach(inp => {
-      const id = `${name}_${idx}_${inp.dataset.f}`;
-      inp.name = id; inp.id = id;
-      const lab = inp.closest(".field").querySelector("label");
-      if (lab && !lab.htmlFor) lab.htmlFor = id;
-      if (values && values[inp.dataset.f] != null) inp.value = values[inp.dataset.f];
-    });
-    $(".remove", item).addEventListener("click", () => {
-      const min = +group.dataset.min || 0;
-      if (list.children.length <= min) { $$("input,select", item).forEach(x => x.value = ""); save(); return; }
-      item.remove(); renumber(group); save();
-    });
-    list.appendChild(item);
-    return item;
-  }
-  function renumber(group) {
-    const name = group.dataset.repeat;
-    $$(".repeat-item", group).forEach((it, i) => {
-      $("header b", it).textContent = `${group.dataset.label} ${i + 1}`;
-      $$("[data-f]", it).forEach(inp => { const id = `${name}_${i}_${inp.dataset.f}`; inp.name = id; inp.id = id; const lab = inp.closest(".field").querySelector("label"); if (lab) lab.htmlFor = id; });
-    });
-  }
-  $$("[data-repeat]", form).forEach(g => {
-    $("[data-add]", g).addEventListener("click", () => { const it = addItem(g); const f = $("input", it); f && f.focus(); save(); });
-  });
-
-  /* ---------- Autosave ---------- */
-  let saveT;
-  function collect() {
-    const data = { step: cur, fields: {}, groups: {} };
-    $$("[data-repeat]", form).forEach(g => {
-      data.groups[g.dataset.repeat] = $$(".repeat-item", g).map(it => { const o = {}; $$("[data-f]", it).forEach(i => o[i.dataset.f] = i.value); return o; });
-    });
-    $$("input[name], select[name], textarea[name]", form).forEach(el => {
-      if (el.type === "file" || el.dataset.f) return;
-      if (el.type === "radio") { if (el.checked) data.fields[el.name] = el.value; return; }
-      if (el.type === "checkbox") { data.fields[el.name] = el.checked; return; }
-      data.fields[el.name] = el.value;
-    });
-    return data;
-  }
-  function save() {
-    clearTimeout(saveT);
-    const as = $("#autosave span"); as.textContent = "Saving…";
-    saveT = setTimeout(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(collect())); as.textContent = "Saved on this device · just now"; }
-      catch (e) { as.textContent = "Autosave unavailable in this browser"; }
-    }, 400);
-  }
-  function restore() {
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-    $$("[data-repeat]", form).forEach(g => {
-      const vals = data && data.groups && data.groups[g.dataset.repeat];
-      if (vals && vals.length) vals.forEach(v => addItem(g, v));
-      else for (let i = 0; i < (+g.dataset.min || 0); i++) addItem(g);
-    });
-    if (data && data.fields) {
-      Object.entries(data.fields).forEach(([k, v]) => {
-        const els = $$(`[name="${k}"]`, form);
-        els.forEach(el => { if (el.type === "radio") el.checked = el.value === v; else if (el.type === "checkbox") el.checked = !!v; else el.value = v; });
-      });
-      $$("textarea", form).forEach(updCounter);
-      if (data.step) cur = Math.min(Math.max(1, data.step), TOTAL);
-      $("#autosave span").textContent = "Restored your saved answers";
-    }
-  }
-  form.addEventListener("input", e => { if (e.target.tagName === "TEXTAREA") updCounter(e.target); const f = e.target.closest(".field.is-error"); if (f && e.target.value) f.classList.remove("is-error"), f.querySelector(".help") && (f.querySelector(".help").hidden = !f.querySelector(".help").dataset.persist); save(); });
-  form.addEventListener("change", save);
-
-  /* ---------- Stepper ---------- */
-  function drawStepper() {
-    $("#stepper").innerHTML = steps.map((s, i) => {
-      const n = i + 1, st = n < cur ? "is-done" : n === cur ? "is-current" : "";
-      return `<button type="button" class="step ${st}" role="listitem" data-go="${n}" ${n > cur ? 'aria-disabled="true"' : ""} ${n === cur ? 'aria-current="step"' : ""}>
-        <span class="step-dot num">${n < cur ? icon("check", "i-sm") : n}</span><span class="step-name">${esc(s.dataset.title)}</span></button>`;
-    }).join("");
-    $$("[data-go]").forEach(b => b.addEventListener("click", () => { const n = +b.dataset.go; if (n < cur) go(n); }));
-    const cs = $("#stepper .is-current"); if (cs) $("#stepper").scrollTo({ left: cs.offsetLeft - 16, behavior: "smooth" });
-    const pct = Math.round(((cur - 1) / (TOTAL - 1)) * 100);
-    $("#prog-pct").textContent = pct + "%";
-    $("#prog-bar").style.strokeDashoffset = 169.6 * (1 - pct / 100);
-  }
-  function go(n, focus = true) {
-    cur = n;
-    steps.forEach(s => s.hidden = +s.dataset.step !== cur);
-    $("#back").style.visibility = cur === 1 ? "hidden" : "visible";
-    const nx = $("#next");
-    nx.innerHTML = cur === TOTAL ? `Submit application ${icon("check")}` : `Continue ${icon("arrow", "i-arrow")}`;
-    if (cur === TOTAL) buildReview();
-    drawStepper(); save();
-    if (focus) {
-      const top = $("#stepper").getBoundingClientRect().top + scrollY - 90;
-      if (scrollY > top) scrollTo({ top, behavior: "smooth" });
-      const lg = steps[cur - 1]; lg.tabIndex = -1; lg.focus({ preventScroll: true });
-    }
-  }
-
-  /* ---------- Validation ---------- */
-  function validate(step) {
-    let ok = true, first = null;
-    const s = steps[step - 1];
-    $$("[required]", s).forEach(inp => {
-      const f = inp.closest(".field");
-      let bad = !inp.value.trim();
-      if (!bad && inp.type === "email") bad = !/^\S+@\S+\.\S+$/.test(inp.value);
-      if (f) { f.classList.toggle("is-error", bad); const h = f.querySelector(".help"); if (h && h.hidden !== undefined && !h.textContent.startsWith("Needed")) h.hidden = !bad; }
-      if (bad) { ok = false; first = first || inp; }
-    });
-    $$("[data-file-required]", s).forEach(f => {
-      const has = !!$(".file-pill", f);
-      f.classList.toggle("is-error", !has); $(".help", f).hidden = has;
-      if (!has) { ok = false; first = first || $(".dropzone", f); }
-    });
-    if (step === TOTAL && !$("#consent").checked) { ok = false; $(".consent-help").hidden = false; first = first || $("#consent"); }
-    if (first) { first.focus(); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
-    return ok;
-  }
-  $("#consent").addEventListener("change", e => { if (e.target.checked) $(".consent-help").hidden = true; });
-
-  /* ---------- Review ---------- */
-  function labelFor(el) { const l = el.id && form.querySelector(`label[for="${el.id}"]`); return l ? l.textContent.replace("*", "").trim() : el.name; }
-  function buildReview() {
-    const blocks = steps.slice(0, TOTAL - 1).map((s, i) => {
-      const rows = [];
-      $$(".dropzone input[type=file]", s).forEach(fi => {
-        const out = fi.closest(".dropzone").nextElementSibling;
-        const pill = out && out.querySelector(".file-pill b");
-        const name = (fi.closest(".field") && fi.closest(".field").querySelector(".label")) ? fi.closest(".field").querySelector(".label").textContent.replace("*", "") : "Profile photo";
-        rows.push([name, pill ? pill.textContent : null]);
-      });
-      $$("[data-repeat]", s).forEach(g => {
-        $$(".repeat-item", g).forEach((it, k) => {
-          const vals = $$("[data-f]", it).map(x => x.value).filter(Boolean);
-          rows.push([`${g.dataset.label} ${k + 1}`, vals.length ? vals.join(" · ") : null]);
-        });
-      });
-      $$(".level-row", s).forEach(r => { const c = $("input:checked", r); rows.push([$("b", r).textContent, c ? c.value : null]); });
-      $$("input[name]:not([type=file]):not([type=radio]):not([data-f]), select[name]:not([data-f]), textarea[name]", s).forEach(el => {
-        let v = el.value.trim();
-        if (el.tagName === "TEXTAREA" && v.length > 220) v = v.slice(0, 220) + "…";
-        const lbl = el.tagName === "TEXTAREA" ? `Question ${+el.name.slice(1) + 1}` : labelFor(el);
-        rows.push([lbl, v || null]);
-      });
-      return `<section class="review-block"><header><h4>${i + 1}. ${esc(s.dataset.title)}</h4><button class="edit" type="button" data-edit="${i + 1}">Edit</button></header>
-        <dl>${rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[1] ? esc(r[1]) : '<span class="muted">Not provided</span>'}</dd>`).join("")}</dl></section>`;
-    });
-    $("#review").innerHTML = blocks.join("");
-    $$("[data-edit]").forEach(b => b.addEventListener("click", () => go(+b.dataset.edit)));
-  }
-
-  /* ---------- Nav ---------- */
-  $("#back").addEventListener("click", () => go(Math.max(1, cur - 1)));
-  $("#next").addEventListener("click", () => {
-    if (!validate(cur)) return;
-    if (cur < TOTAL) return go(cur + 1);
-    const nx = $("#next");
-    nx.disabled = true; nx.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Submitting';
-    setTimeout(() => {
-      const d = collect().fields;
-      $("#done-name").textContent = d.name ? ", " + d.name : "";
-      $("#done-email").textContent = d.email || "your email";
-      $("#done-ref").textContent = "SOP-2027-" + String(Math.floor(1000 + Math.random() * 9000));
-      // Prototype: hand the submission to the admin prototype (admin/index.html → Applications).
-      try {
-        const sub = collect();
-        sub.ref = $("#done-ref").textContent; sub.at = new Date().toISOString().slice(0, 16);
-        sub.files = $$(".dropzone input[type=file]", form).map(fi => {
-          const out = fi.closest(".dropzone").nextElementSibling, pill = out && out.querySelector(".file-pill");
-          const lbl = fi.closest(".field") && fi.closest(".field").querySelector(".label");
-          return pill ? { kind: lbl ? lbl.textContent.replace("*", "").trim() : "Profile photo", name: pill.querySelector("b").textContent, size: (pill.querySelector("span") || {}).textContent || "" } : null;
-        }).filter(Boolean);
-        const all = JSON.parse(localStorage.getItem("pips-public-submissions") || "[]"); all.push(sub);
-        localStorage.setItem("pips-public-submissions", JSON.stringify(all));
-      } catch (e) {}
-      form.hidden = true; $("#stepper").hidden = true;
-      const done = $("#done"); done.hidden = false; done.focus();
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      $("#prog-pct").textContent = "100%"; $("#prog-bar").style.strokeDashoffset = 0;
-      scrollTo({ top: 0, behavior: "smooth" });
-    }, 1100);
-  });
-  $("#restart").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); });
-
-  restore();
-  go(cur, false);
-  P.hydrateIcons();
-})();
-</script>
+<script src="assets/js/apply-form.js?v=1"></script>
 </body>
 </html>

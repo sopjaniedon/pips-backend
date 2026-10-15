@@ -6,6 +6,7 @@ import compress from "@fastify/compress";
 import { PrismaClient } from "@prisma/client";
 import type { Config } from "./config.js";
 import { sitePlugin } from "./site/plugin.js";
+import { formsPlugin } from "./forms/plugin.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -45,6 +46,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     }
   });
 
+  await app.register(formsPlugin);
   await app.register(sitePlugin);
   return app;
 }
