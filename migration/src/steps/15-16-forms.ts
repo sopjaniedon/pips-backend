@@ -154,13 +154,15 @@ export const submissionsStep: Step = {
             row.valueNumber = d.ValueNumber ?? undefined;
           }
         } else if (field.sensitivity === "ENCRYPTED") {
-          if (text) {
+          // DigForm keeps dates in ValueDate (ValueText is empty), so encrypt the ISO date for DATE fields.
+          const plain = field.type === "DATE" ? (d.ValueDate ? d.ValueDate.toISOString().slice(0, 10) : null) : text;
+          if (plain) {
             const aad = valueAad(sub.id, field.id);
             const old = existing.get(field.id);
             let reuse = false;
-            if (old?.valueEnc && old.encKid) { try { reuse = decryptField(ring, old.valueEnc, old.encKid, aad) === text; } catch { /* re-encrypt */ } }
+            if (old?.valueEnc && old.encKid) { try { reuse = decryptField(ring, old.valueEnc, old.encKid, aad) === plain; } catch { /* re-encrypt */ } }
             if (reuse) { row.valueEnc = old!.valueEnc!; row.encKid = old!.encKid!; }
-            else { const e = encryptField(ring, text, aad); row.valueEnc = new Uint8Array(e.enc); row.encKid = e.kid; }
+            else { const e = encryptField(ring, plain, aad); row.valueEnc = new Uint8Array(e.enc); row.encKid = e.kid; }
             nEncrypted++;
           }
         } else {
@@ -193,6 +195,21 @@ export const formsVerifyStep: Step = {
       ["fileValues", await one("SELECT COUNT(*) n FROM DigFormItemData d JOIN DigFormField f ON f.FieldID = d.FieldID WHERE f.FieldType = 25 AND LEN(d.ValueText) > 0"), await db.submissionValue.count({ where: { fileId: { not: null } } })],
     ];
     const bad = checks.filter(([, a, b]) => a !== b).map(([k, a, b]) => `${k}: source ${a} ≠ target ${b}`);
+    // Per field: every legacy value that holds something (text, date or file) must hold something here too.
+    const src = await select<{ FieldID: number; n: number }>(
+      `SELECT d.FieldID, COUNT(*) n FROM DigFormItemData d JOIN DigFormField f ON f.FieldID = d.FieldID
+       WHERE f.ModuleID IN (${Object.keys(FORMS).join(",")}) AND (LEN(d.ValueText) > 0 OR d.ValueDate IS NOT NULL) GROUP BY d.FieldID`,
+    );
+    const dst = new Map((await db.$queryRawUnsafe<{ legacy: number; n: bigint }[]>(
+      `SELECT f."legacyFieldId" legacy, count(*) n FROM "SubmissionValue" v JOIN "FormField" f ON f.id = v."fieldId"
+       WHERE coalesce(v."valueText", '') <> '' OR v."valueDate" IS NOT NULL OR v."valueEnc" IS NOT NULL OR v."fileId" IS NOT NULL GROUP BY 1`,
+    )).map(r => [r.legacy, Number(r.n)]));
+    const fieldCode = new Map((await db.formField.findMany({ select: { legacyFieldId: true, code: true } })).map(f => [f.legacyFieldId!, f.code]));
+    for (const s of src) {
+      const got = dst.get(s.FieldID) ?? 0;
+      // File values whose file is missing on disk keep their name, so they still count as filled.
+      if (got !== s.n) bad.push(`field ${fieldCode.get(s.FieldID) ?? s.FieldID}: ${s.n} filled in source ≠ ${got} here`);
+    }
     const plaintext = await pg(`SELECT count(*) n FROM "SubmissionValue" v JOIN "FormField" f ON f.id = v."fieldId" WHERE f.sensitivity = 'ENCRYPTED' AND (v."valueText" IS NOT NULL OR v."valueDate" IS NOT NULL)`);
     if (plaintext) bad.push(`${plaintext} encrypted-field values stored in plaintext`);
     const sample = await db.submissionValue.findMany({ where: { valueEnc: { not: null } }, take: 50, orderBy: { id: "asc" } });

@@ -7,7 +7,7 @@ const SPAM_WORDS = /\b(casino|viagra|cialis|crypto|bitcoin|forex|loan|porn|sex|s
 
 export const contactStep: Step = {
   id: "17",
-  name: "contact messages (DNN Feedback); spam flagged, nothing deleted; IPs/user agents not migrated",
+  name: "contact messages + form settings (DNN Feedback); spam flagged, nothing deleted; IPs/user agents not migrated",
   async run() {
     const rows = await select<{ FeedbackID: number; ModuleID: number; Status: number; Subject: string | null; SenderEmail: string; Message: string; SenderName: string | null; SenderStreet: string | null; SenderCity: string | null; SenderCountry: string | null; SenderTelephone: string | null; CreatedOnDate: Date }>(
       "SELECT FeedbackID, ModuleID, Status, Subject, SenderEmail, Message, SenderName, SenderStreet, SenderCity, SenderCountry, SenderTelephone, CreatedOnDate FROM Feedback",
@@ -25,6 +25,21 @@ export const contactStep: Step = {
       };
       await db.contactMessage.upsert({ where: { legacyId: r.FeedbackID }, update: data, create: { ...data, legacyId: r.FeedbackID } });
     }
+    // Form settings of the two Feedback modules (1428 sq, 2270 en): recipient, field visibility, message limit.
+    const settings = await select<{ ModuleID: number; SettingName: string; SettingValue: string }>(
+      "SELECT ModuleID, SettingName, SettingValue FROM ModuleSettings WHERE ModuleID IN (1428, 2270) AND SettingName LIKE 'Feedback[_]%'",
+    );
+    const contact: Record<string, unknown> = {};
+    for (const [moduleId, lang] of [[1428, "sq"], [2270, "en"]] as const) {
+      const s = (n: string) => settings.find(x => x.ModuleID === moduleId && x.SettingName === `Feedback_${n}`)?.SettingValue;
+      const vis = (n: string) => (s(`${n}FieldVisibility`) ?? "Hidden").toLowerCase(); // required | optional | hidden
+      contact[lang] = {
+        sendTo: s("SendTo") ?? null, sendCopy: s("SendCopy") === "True", maxMessage: Number(s("MaxMessage") ?? 1000),
+        fields: { name: vis("Name"), email: vis("Email"), street: vis("Street"), city: vis("City"), country: vis("Country"), telephone: vis("Telephone"), message: vis("Message"), subject: "optional" },
+        captcha: s("CaptchaVisibility") ?? "Disabled", moderated: s("Moderated") === "True",
+      };
+    }
+    await db.setting.upsert({ where: { key: "contact.settings" }, update: { value: contact as object }, create: { key: "contact.settings", value: contact as object } });
     return { contactMessages: rows.length, spamFlagged: spam };
   },
 };
