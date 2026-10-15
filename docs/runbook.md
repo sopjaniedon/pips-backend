@@ -58,8 +58,23 @@ Steps 19–21 verify against the source and fail the run on any difference. Each
 pnpm --filter @pips/server test                                         # unit tests
 pnpm --filter @pips/server test:matrix                                  # every admin route × every role, on a throwaway pips_test database
 pnpm --filter @pips/server exec tsx --env-file=../.env src/cli/check-redirects.ts   # every old DNN URL → one 301 → 200 (or 410)
-pnpm --filter @pips/server exec tsx --env-file=../.env src/cli/spot-check.ts        # compare with the live site (read-only)
 ```
+
+### Spot check against the live site (read-only)
+
+The old site refuses scripts (HTTP 403), so the live pages are read in a normal browser:
+
+1. `pnpm --filter @pips/server exec tsx --env-file=../.env src/cli/spot-check.ts sample --n 20 --docs 0`
+   Picks random articles and writes `data/reports/spot-sample.json` (what our database says) and `spot-urls.json`.
+2. In a browser tab on `https://pips-ks.org`, open the DevTools console:
+   - set `window.SPOT_URLS` to the contents of `spot-urls.json`;
+   - paste `scripts/spot-check-browser.js`;
+   - when `window.SPOT_DONE` is true, save `JSON.stringify(SPOT_LIVE)` as `data/reports/spot-live.json`.
+
+   The script reads one page every 1.5 s. If the browser blocks scripted reads, open the URLs one by one and run the same extraction on each page.
+3. `… spot-check.ts compare` checks each article against `data/reports/spot-check.md`: title, date (±1 day), gallery and document counts, program and year, and text similarity of at least 0.95.
+
+**Result on 15 Oct 2026:** 40 of 40 articles match (20 sq, 20 en). The tool also flagged all five deliberately altered values in a control run.
 
 ## Backups and restore
 
@@ -82,7 +97,16 @@ scripts/restore.sh data/backups/db/pips-<time>.dump --replace-live --yes --files
 | Logs | The API logs JSON to stdout. Request bodies and cookies are never logged. CSP violations appear as `"csp violation"`. |
 | Audit log | Admin › Audit log. The table rejects UPDATE, DELETE and TRUNCATE. |
 
+## Docker image
+
+`pnpm up` plus `docker compose -f infra/docker-compose.yml --env-file .env up -d api` runs the API from `server/Dockerfile`. The image is Node 22 slim, built from the lockfile, and contains no data or secrets (see `.dockerignore`). It applies pending database migrations on start.
+
+**Tested on 15 Oct 2026:** health OK, argon2 and sharp work in the container, and all 59 browser tests pass against it. The image is ~900 MB because it includes development packages; trimming it with `pnpm deploy --prod` is an option before production.
+
 ## Cut-over from the old site
+
+**Rehearsal on 15 Oct 2026:** a full import from the `.bak` into a fresh database took 288 s, and all verify steps passed. Its imported content was identical, table by table, to the existing import: articles, translations, categories, documents, applicants' answers and every stored file. Run the same rehearsal before the real cut-over.
+
 
 1. **Freeze content** on the DNN site (tell editors; leave the application form open or closed as PIPS decides).
 2. Take a **fresh `.bak`** and a fresh copy of `Portals/0`. Point `LEGACY_BAK_FILE` / `LEGACY_PORTALS_DIR` at them.

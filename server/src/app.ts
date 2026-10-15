@@ -25,7 +25,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     },
     trustProxy: true,
     bodyLimit: 1_000_000,
-    maxParamLength: 500, // legacy document file names can be long (up to ~170 characters)
+    routerOptions: { maxParamLength: 500 }, // legacy document file names can be long (up to ~170 characters)
   });
 
   const db = new PrismaClient();

@@ -52,7 +52,7 @@ export async function sitePlugin(app: FastifyInstance) {
     const [{ data: all }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
     const data = dataFor(tpl, all, typeof opts.page.id === "number" ? opts.page.id : Number(opts.page.id) || undefined);
     const nonce = randomBytes(16).toString("base64");
-    reply.header("Content-Security-Policy", publicCsp(nonce, !dev));
+    reply.header("Content-Security-Policy", publicCsp(nonce, config.PUBLIC_BASE_URL.startsWith("https:")));
     const html = renderPage(pageTemplate(tpl, lang), {
       nonce,
       lang, bodyScript: lang === "sq" ? clientScript(webDir, dev) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,

@@ -5,9 +5,11 @@ RUN npm install -g pnpm@11
 WORKDIR /app
 
 FROM base AS build
-COPY pnpm-workspace.yaml package.json ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY server/package.json server/
-RUN pnpm install --filter @pips/server... --no-frozen-lockfile
+COPY migration/package.json migration/
+COPY e2e/package.json e2e/
+RUN pnpm install --filter @pips/server... --frozen-lockfile
 COPY server server
 RUN pnpm --filter @pips/server exec prisma generate && pnpm --filter @pips/server build
 

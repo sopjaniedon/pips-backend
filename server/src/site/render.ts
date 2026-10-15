@@ -83,7 +83,7 @@ export function renderPage(html: string, o: RenderOptions): string {
 }
 
 /** Content Security Policy for public pages: own scripts by nonce, analytics, and the embeds article bodies use. */
-export function publicCsp(nonce: string, production: boolean): string {
+export function publicCsp(nonce: string, https: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' https://www.googletagmanager.com https://www.google-analytics.com`,
@@ -93,6 +93,6 @@ export function publicCsp(nonce: string, production: boolean): string {
     "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
     "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://www.facebook.com",
     "media-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'", "report-uri /csp-report",
-    ...(production ? ["upgrade-insecure-requests"] : []),
+    ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }

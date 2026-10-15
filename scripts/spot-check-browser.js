@@ -21,7 +21,7 @@
       if (!art) { out.push({ url: s.url, status: res.status === 200 ? 404 : res.status }); continue; }
       const content = art.querySelector(".EDN_article-content");
       const body = content ? content.cloneNode(true) : null;
-      if (body) body.querySelectorAll(".EDN_cf_all_fields_container, .edn_article_gallery, script, style").forEach(e => e.remove());
+      if (body) body.querySelectorAll(".EDN_cf_all_fields_container, .edn_article_gallery, .EDN_meta-details, .EDN_meta-tags, .EDN_rating, .edn_socialPrintWrapper, script, style").forEach(e => e.remove());
       const day = art.querySelector(".EDN_article-date");
       out.push({
         url: s.url, status: 200,

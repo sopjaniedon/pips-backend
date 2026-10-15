@@ -42,4 +42,4 @@ These are review notes from the prototype, for example:
 - "Topics are an editable CMS list…"
 - the sample newsletter issues on `/lajme`
 
-They are tracked for removal in P8.
+They are hidden on the real site (CSS class `proto-note` / `proto-only`); they only show when the templates are opened as plain files.

@@ -38,7 +38,9 @@ async function sample() {
     let taken = 0;
     for (const a of pool) {
       if (taken >= n) break;
-      const u = urls.find(x => x.articleId === a.legacyId && pages.get(x.tabId)?.lang === lang && /^(Detajet|Details)$/i.test(pages.get(x.tabId)?.legacyName ?? ""))
+      // Prefer the main detail module (1444): the second one (1468) renders with another template.
+      const u = urls.find(x => x.articleId === a.legacyId && x.moduleId === 1444 && pages.get(x.tabId)?.lang === lang && /^(Detajet|Details)$/i.test(pages.get(x.tabId)?.legacyName ?? ""))
+        ?? urls.find(x => x.articleId === a.legacyId && pages.get(x.tabId)?.lang === lang && /^(Detajet|Details)$/i.test(pages.get(x.tabId)?.legacyName ?? ""))
         ?? urls.find(x => x.articleId === a.legacyId && pages.get(x.tabId)?.lang === lang);
       if (!u) continue;
       const p = pages.get(u.tabId)!;
@@ -73,14 +75,16 @@ function dice(a: string, b: string) {
   return (2 * inter) / total;
 }
 
-interface Live { url: string; status: number; title?: string; date?: string; gallery?: number; docs?: number; fields?: string; body?: string; sha256?: string; size?: number }
+interface Live { url: string; status: number; title?: string; date?: string; gallery?: number; docs?: number; fields?: string; body?: string; bodyCut?: number; sha256?: string; size?: number }
 
 async function compare() {
   const sampleData = JSON.parse(readFileSync(join(dir, "spot-sample.json"), "utf8")) as (SampleArticle | SampleDoc)[];
   const live = new Map((JSON.parse(readFileSync(join(dir, "spot-live.json"), "utf8")) as Live[]).map(l => [l.url, l]));
   const rows: string[] = [];
   let fail = 0;
-  const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  // DNN shows "1 Aug 2018" on English pages and Albanian abbreviations ("1 Gush 2018", "30 Nën 2019") on Albanian ones.
+  const MON: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+    shk: 1, pri: 3, maj: 4, qer: 5, kor: 6, gus: 7, sht: 8, tet: 9, "nën": 10, dhj: 11 };
   for (const s of sampleData) {
     const l = live.get(s.url);
     const problems: string[] = [];
@@ -89,17 +93,21 @@ async function compare() {
       if (l.sha256 !== s.sha256) problems.push(`bytes differ (live ${l.size} B, here ${s.size} B)`);
     } else {
       if (norm(l.title ?? "") !== norm(s.title)) problems.push(`title “${l.title}” ≠ “${s.title}”`);
-      const m = /(\d{1,2})\s+([a-z]{3})\w*\s+(\d{4})/i.exec(l.date ?? "");
-      if (m) {
-        const liveDay = Date.UTC(+m[3], MON.indexOf(m[2].toLowerCase()), +m[1]);
+      const m = /(\d{1,2})\s+(\p{L}{3})\p{L}*\s+(\d{4})/u.exec(l.date ?? "");
+      if (m && m[2].toLowerCase() in MON) {
+        const liveDay = Date.UTC(+m[3], MON[m[2].toLowerCase()], +m[1]);
         const ours = new Date(s.date); const ourDay = Date.UTC(ours.getUTCFullYear(), ours.getUTCMonth(), ours.getUTCDate());
         if (Math.abs(liveDay - ourDay) > 86400000) problems.push(`date ${l.date} ≠ ${s.date.slice(0, 10)}`); // DNN shows Kosovo time
-      } else problems.push(`no date on the live page`);
+      } else if (l.date) problems.push(`unreadable live date “${l.date}”`); // some DNN pages show no date at all
       if (s.gallery != null && l.gallery != null && l.gallery !== s.gallery) problems.push(`gallery ${l.gallery} ≠ ${s.gallery}`);
       if (l.docs != null && l.docs !== s.docs) problems.push(`documents ${l.docs} ≠ ${s.docs}`);
       for (const p of s.programs) if (!norm(l.fields ?? "").includes(norm(p))) problems.push(`program “${p}” not on the live page`);
       if (s.year && !(l.fields ?? "").includes(String(s.year))) problems.push(`year ${s.year} not on the live page`);
-      const sim = dice(l.body ?? "", s.body);
+      // The browser reading may keep only the start of the text (bodyCut characters): compare the same span.
+      const ours = l.bodyCut ? s.body.replace(/\s+/g, " ").trim().slice(0, l.bodyCut) : s.body;
+      // DNN lists the documents inside the text block; that list is compared separately (document count).
+      const liveBody = (l.body ?? "").split(/\s(?:Dokumente\(t\)|Documents to download)\s/)[0];
+      const sim = dice(liveBody, ours);
       if (sim < 0.95) problems.push(`text similarity ${sim.toFixed(3)}`);
     }
     if (problems.length) fail++;
