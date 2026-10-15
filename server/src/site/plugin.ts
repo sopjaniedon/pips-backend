@@ -58,6 +58,16 @@ export async function sitePlugin(app: FastifyInstance) {
     return reply.type("text/html; charset=utf-8").send(html);
   }
 
+  // ─── Admin app (static files; all data comes from /api/admin with the session cookie) ───
+  const ADMIN_CSP = [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: blob:", "connect-src 'self'", "frame-src 'self' https://www.youtube-nocookie.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join("; ");
+  const sendAdmin = (_req: FastifyRequest, reply: FastifyReply) => reply.header("Cache-Control", "no-store").header("Content-Security-Policy", ADMIN_CSP).header("X-Robots-Tag", "noindex, nofollow").sendFile("/admin/index.html", webDir);
+  app.get("/admin", (_req, reply) => reply.redirect("/admin/", 301));
+  app.get("/admin/", sendAdmin);
+  app.get("/admin/index.html", sendAdmin);
+
   // ─── Pages ───
   for (const p of PAGES) {
     for (const lang of ["sq", "en"] as const) {

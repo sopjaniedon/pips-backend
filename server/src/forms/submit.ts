@@ -3,6 +3,7 @@ import type { FormField, Prisma, PrismaClient } from "@prisma/client";
 import { encryptField, valueAad, type Keyring } from "../lib/crypto.js";
 import { commitFile, discard, type Spooled } from "../lib/storage.js";
 import { accepts, sniff, type Sniffed } from "../lib/sniff.js";
+import { isRaster, makeVariants } from "../lib/images.js";
 import type { Mailer } from "../lib/mailer.js";
 import type { FormWithFields } from "./definition.js";
 
@@ -63,6 +64,8 @@ export async function store(db: PrismaClient, ring: Keyring, storageDir: string,
     const name = up.filename;
     const file = await commitFile(db, storageDir, up.spooled, { bucket: "PRIVATE", mime: up.type.mime, ext: up.type.ext, originalName: name });
     fileIds.set(fieldId, { fileId: file.id, name });
+    // Small private thumbnail for the admin (photos can be large or HEIC, which browsers can't show).
+    if (isRaster(file.ext)) void makeVariants(db, storageDir, file).catch(() => undefined);
   }
   return db.$transaction(async tx => {
     const now = new Date();

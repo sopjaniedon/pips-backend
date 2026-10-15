@@ -111,6 +111,7 @@ export async function contentRoutes(app: FastifyInstance) {
     if (q.program) where.programs = { some: { programId: Number(q.program) } };
     if (q.year) where.publishAt = { gte: new Date(`${Number(q.year)}-01-01T00:00:00Z`), lt: new Date(`${Number(q.year) + 1}-01-01T00:00:00Z`) };
     if (q.featured === "1") where.featured = true;
+    if (q.analytical === "1") where.analyticalType = { not: null };
     if (q.missing === "en") where.translations = { none: { lang: "en" } };
     if (q.q) where.translations = { some: { OR: [{ title: { contains: q.q, mode: "insensitive" } }, { bodyText: { contains: q.q, mode: "insensitive" } }] } };
     const sort = q.sort === "views" ? { viewCount: "desc" as const } : q.sort === "oldest" ? { publishAt: "asc" as const } : { publishAt: "desc" as const };
@@ -318,6 +319,8 @@ export async function contentRoutes(app: FastifyInstance) {
     if (!(await load(articleId))) return reply.code(404).send({ error: "notFound" });
     const del = await db.articleDocument.deleteMany({ where: { articleId, documentId } });
     if (!del.count) return reply.code(404).send({ error: "notFound" });
+    // Documents uploaded here go away with their last article; DNN documents stay for their old download links.
+    await db.document.deleteMany({ where: { id: documentId, legacyId: null, articles: { none: {} } } });
     await db.articleTranslation.updateMany({ where: { articleId }, data: { documentTitles: await docTitlesOf(articleId) } });
     await audit(req, "document.unlink", "Document", documentId, { article: articleId });
     changed();

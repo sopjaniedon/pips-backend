@@ -98,6 +98,34 @@ export async function authRoutes(app: FastifyInstance, mailer: Mailer) {
     return { ok: true };
   });
 
+  // Dashboard numbers, limited to what the user may see.
+  r.get("/dashboard", "auth", async req => {
+    const p = req.admin!.perms;
+    const since = new Date(Date.now() - 30 * 24 * 3600_000);
+    const out: Record<string, unknown> = {};
+    if (p.has("applications.view")) {
+      const forms = await db.form.findMany({ where: { isBackup: false }, select: { id: true, title: true, isOpen: true } });
+      out.applications = await Promise.all(forms.map(async f => ({
+        ...f, total: await db.submission.count({ where: { formId: f.id, deletedAt: null } }),
+        last30: await db.submission.count({ where: { formId: f.id, deletedAt: null, createdAt: { gte: since } } }),
+        latest: (await db.submission.findFirst({ where: { formId: f.id, deletedAt: null }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt ?? null,
+      })));
+    }
+    if (p.has("contact.view")) out.inbox = { unread: await db.contactMessage.count({ where: { deletedAt: null, spamFlag: false, readAt: null } }), last30: await db.contactMessage.count({ where: { deletedAt: null, spamFlag: false, createdAt: { gte: since } } }) };
+    if (p.has("content.edit") || p.has("content.translate_en")) {
+      const [published, drafts, noEn, recent] = await Promise.all([
+        db.article.count({ where: { deletedAt: null, status: "PUBLISHED" } }),
+        db.article.count({ where: { deletedAt: null, status: "DRAFT" } }),
+        db.article.count({ where: { deletedAt: null, status: "PUBLISHED", hideDefaultLocale: false, translations: { none: { lang: "en" } } } }),
+        db.article.findMany({ where: { deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 6, include: { translations: { select: { lang: true, title: true } } } }),
+      ]);
+      out.content = { published, drafts, missingEnglish: noEn, recent: recent.map(a => ({ id: a.id, status: a.status, updatedAt: a.updatedAt, title: Object.fromEntries(a.translations.map(t => [t.lang, t.title])) })) };
+    }
+    if (p.has("audit.view")) out.audit = (await db.auditLog.findMany({ orderBy: { id: "desc" }, take: 8, include: { actor: { select: { displayName: true } } } }))
+      .map(a => ({ at: a.at, actor: a.actor?.displayName ?? null, action: a.action, entityType: a.entityType, entityId: a.entityId }));
+    return out;
+  });
+
   // Everything the admin needs to start: the user, permissions, CSRF token, flags and lookups.
   r.get("/bootstrap", "auth", async req => {
     const a = req.admin!;
@@ -112,7 +140,7 @@ export async function authRoutes(app: FastifyInstance, mailer: Mailer) {
       flags: Object.fromEntries(Object.keys(FLAGS).map(k => [k, flags.find(f => f.key === k)?.enabled ?? false])),
       lookups: {
         langs: ["sq", "en"],
-        categories: categories.map(c => ({ id: c.id, parentId: c.parentId, isActive: c.isActive, position: c.position, name: Object.fromEntries(c.translations.map(t => [t.lang, t.name])) })),
+        categories: categories.map(c => ({ id: c.id, legacyId: c.legacyId, parentId: c.parentId, isActive: c.isActive, position: c.position, name: Object.fromEntries(c.translations.map(t => [t.lang, t.name])) })),
         programs: programs.map(p => ({ id: p.id, key: p.key, name: Object.fromEntries(p.translations.map(t => [t.lang, t.name])) })),
         forms: a.perms.has("applications.view") || a.perms.has("forms.manage") ? forms : [],
       },

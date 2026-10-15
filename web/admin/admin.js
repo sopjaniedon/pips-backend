@@ -1,16 +1,12 @@
-/* PIPS Admin — core: store, auth, router, shell, overlays, dashboard.
-   Prototype only: no server. State lives in localStorage ("pips-admin-v1"). */
+/* PIPS Admin — core: API client, sign-in, router, shell, overlays, dashboard.
+   Talks to the PIPS API (/api/admin). Nothing is stored in the browser except the session cookie. */
 (function () {
   "use strict";
-  const D = window.PIPS_DATA, S0 = window.PIPS_ADMIN_SEED;
-  const KEY = "pips-admin-v1", SESSION = "pips-admin-session";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const clone = o => JSON.parse(JSON.stringify(o));
-  const src = p => !p ? "" : /^(https?:|data:|blob:|\.\.\/)/.test(p) ? p : "../" + p;
+  const src = p => p || "";
   const slugify = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
   const initials = n => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-  const uid = p => (p || "x") + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 
   /* ---------- Icons (same stroke style as the public site) ---------- */
   const P = {
@@ -88,166 +84,68 @@
   const icon = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
 
   /* ---------- Dates ---------- */
-  const TODAY = new Date(S0.TODAY);
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const toD = s => s instanceof Date ? s : new Date(String(s).length <= 10 ? s + "T12:00" : s);
+  const toD = s => s instanceof Date ? s : new Date(s);
   const fmtD = s => { if (!s) return "—"; const d = toD(s); return isNaN(d) ? esc(s) : `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
-  const fmtDT = s => { if (!s) return "—"; const d = toD(s); return `${d.getDate()} ${MON[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const fmtDT = s => { if (!s) return "—"; const d = toD(s); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const ago = s => {
-    if (!s) return "never";
-    const d = toD(s), m = Math.round((TODAY - d) / 60000);
+    if (!s) return "—";
+    const m = Math.round((Date.now() - toD(s)) / 60000);
     if (m < 1) return "just now"; if (m < 60) return m + " min ago";
     const h = Math.round(m / 60); if (h < 24) return h + " h ago";
-    const dd = Math.round(h / 24); if (dd === 1) return "yesterday"; if (dd < 30) return dd + " days ago";
-    return fmtD(s);
+    const d = Math.round(h / 24); return d < 30 ? d + " d ago" : fmtD(s);
   };
-  const daysTo = s => Math.ceil((toD(s) - TODAY) / 86400000);
-  const nowISO = () => { const d = new Date(TODAY.getTime() + (Date.now() - BOOT)); return d.toISOString().slice(0, 16); };
-  const BOOT = Date.now();
+  /** Value for <input type="datetime-local"> in local time. */
+  const toLocalInput = s => { if (!s) return ""; const d = toD(s); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  const fmtSize = n => n == null ? "" : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
 
-  /* ---------- Initial state ---------- */
-  const PHOTOS = ["2024-12-graduation-ceremony-gen22.jpg", "2025-10-school-seminar-v-transitional-justice.jpg", "2025-11-world-forum-democracy-strasbourg-gen23.jpg", "2025-12-policy-pitch-night.jpg", "2026-04-meeting-24th-generation.jpg", "2026-04-school-seminar-i-democracy-statehood.jpg", "2026-06-regional-seminar-transitional-justice.jpg", "2026-06-school-seminar-ii-public-policy-brezovica.jpg", "2026-07-roundtable-responsible-reporting.jpg", "2026-07-school-seminar-iii-peace-diplomacy-security.jpg", "2026-09-finnish-delegation-dialogue.jpg", "2026-09-multiparty-youth-dialogue-gjakova.jpg", "2026-09-school-seminar-iv-political-communication.jpg"];
-
-  function langMeta(i, type) {
-    // Deterministic translation status so the demo shows a realistic mix.
-    const sq = i % 5 === 3 ? "part" : i % 7 === 6 ? "off" : "on";
-    const sr = i < 2 ? "part" : i % 4 === 0 ? "on" : "off";
-    return { en: "on", sq, sr };
+  /* ---------- API ---------- */
+  let S = null; // bootstrap: user, permissions, csrf, flags, lookups
+  class ApiError extends Error { constructor(status, body) { super((body && body.error) || "HTTP " + status); this.status = status; this.body = body || {}; } }
+  async function api(method, url, body, opts = {}) {
+    const headers = { Accept: "application/json" };
+    if (S && S.csrf && method !== "GET") headers["x-csrf-token"] = S.csrf;
+    let payload;
+    if (body instanceof FormData) payload = body;
+    else if (body !== undefined && method !== "GET") { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+    let res;
+    try { res = await fetch("/api/admin" + url, { method, headers, body: payload, credentials: "same-origin", cache: "no-store" }); }
+    catch (e) { toast("Network error. Check your connection.", null, "bad"); throw new ApiError(0, { error: "network" }); }
+    if (opts.raw) { if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({}))); return res; }
+    const data = res.status === 204 ? null : await res.json().catch(() => ({}));
+    if (res.status === 401 && !opts.public) { S = null; renderLogin("Your session has ended. Please sign in again."); throw new ApiError(401, data); }
+    if (!res.ok) throw new ApiError(res.status, data);
+    return data;
   }
-  function meta(item, i, type) {
-    const by = ["u2", "u2", "u1", "u3"][i % 4];
-    return Object.assign({}, item, {
-      id: item.id || slugify(item.title), status: "Published", langs: langMeta(i, type), by,
-      updated: item.iso ? item.iso + "T10:00" : "2026-01-01T10:00", views: Math.max(40, 2400 - i * 97 + (i * 37) % 300),
-      featured: type === "activities" && i < 3, newsFeatured: type === "activities" && (item.category === "Press" || i < 2)
-    });
+  /** Shows a readable message for common API errors; returns true when handled. */
+  function apiFail(e, what = "Could not save") {
+    if (!(e instanceof ApiError) || e.status === 401 || e.status === 0) return true;
+    const b = e.body || {};
+    const msg = e.status === 403 ? "You don't have permission for this." : e.status === 404 ? "Not found (it may have been deleted)."
+      : b.error === "inUse" ? "It is still in use, so it can't be deleted." : b.error === "hasValues" ? `Applicants have answered this field (${b.values}), so it can't be changed or removed.`
+      : b.error === "exists" || b.error === "codeExists" ? "That already exists." : b.error === "fileType" ? "This file type is not accepted."
+      : e.status === 413 ? "The file is too large." : e.status === 429 ? "Too many attempts. Try again later." : `${what} (${b.error || e.status}).`;
+    toast(msg, null, "bad");
+    return true;
   }
-
-  function initialState(source) {
-    const acts = D.activities.map((a, i) => meta(a, i, "activities"));
-    // two drafts / scheduled to show states
-    acts.unshift(Object.assign(meta({
-      id: "sop-seminar-v-2026", title: "School of Politics Seminar V: Political Communication and the Challenges of Populism and Disinformation",
-      category: "Seminar", program: "sop", date: "9 Oct 2026", iso: "2026-10-09", year: 2026, location: "Pristina",
-      excerpt: "Generation 24's final seminar of the year looked at populism, disinformation and how political communication can strengthen rather than erode trust.",
-      body: ["Generation 24 met for the fifth and final seminar of the 2026 programme, focused on political communication and the challenges of populism and disinformation.", "Draft — photos from the seminar to be added before publishing."],
-      image: "assets/img/photos/2026-09-school-seminar-iv-political-communication.jpg", gallery: [], donors: ["Council of Europe", "Demo Finland", "Konrad-Adenauer-Stiftung"]
-    }, 0, "activities"), { status: "Draft", langs: { en: "on", sq: "off", sr: "off" }, updated: "2026-10-10T17:20", by: "u2", views: 0 }));
-    const res = D.research.map((r, i) => meta(r, i, "research"));
-    const pubs = D.publications.map((p, i) => meta(p, i, "publications"));
-    pubs.unshift(Object.assign(meta({ id: "annual-report-2025", title: "PIPS Annual Report 2025", kind: "Annual Report", year: 2025, date: "Nov 2026", iso: "2026-11-02", summary: "A year of the School of Politics, quality governance monitoring and regional dialogue, with audited financial statements.", pdf: null, cover: null }, 0, "publications"), { status: "Scheduled", publishAt: "2026-11-02T09:00", langs: { en: "on", sq: "on", sr: "off" }, by: "u1", views: 0 }));
-
-    const media = [];
-    PHOTOS.forEach((f, i) => media.push({ id: "md" + i, name: f, url: "assets/img/photos/" + f, type: "image", size: (1.1 + (i % 5) * .37).toFixed(1) + " MB", dims: "1600 × 1067", folder: f.slice(0, 7), alt: i % 4 === 2 ? "" : f.replace(/^\d{4}-\d{2}-/, "").replace(/\.\w+$/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase()), uploaded: f.slice(0, 7) + "-15", by: "u2" }));
-    D.donors.filter(d => d.logo).forEach((d, i) => media.push({ id: "ml" + i, name: d.logo.split("/").pop(), url: d.logo, type: "logo", size: (40 + i * 13) + " KB", dims: "—", folder: "partners", alt: d.name + " logo", uploaded: "2026-08-01", by: "u5" }));
-    D.research.concat(D.publications).filter(r => r.pdf).slice(0, 10).forEach((r, i) => media.push({ id: "mp" + i, name: slugify(r.title).slice(0, 40) + ".pdf", url: r.pdf, type: "pdf", size: (0.6 + (i % 4) * .5).toFixed(1) + " MB", dims: (8 + i * 3) + " pages", folder: "documents", alt: r.title, uploaded: r.iso, by: "u2" }));
-
-    const s = {
-      v: 1,
-      apps: clone(S0.applications), cycle: clone(S0.cycle), pastCycles: clone(S0.pastCycles), templates: clone(S0.templates),
-      content: { activities: acts, research: res, publications: pubs },
-      generations: clone(D.generations).map(g => Object.assign(g, { status: g.year === 2026 ? "Active" : g.year === 2027 ? "Recruiting" : "Graduated" })),
-      staff: clone(D.staff).map((p, i) => Object.assign({ id: "st" + i, visible: true }, p)),
-      board: clone(D.board).map((p, i) => Object.assign({ id: "bd" + i, visible: true, bio: null }, p)),
-      associates: clone(D.associates).map((p, i) => Object.assign({ id: "as" + i, visible: true }, p)),
-      donors: clone(D.donors).map((d, i) => Object.assign({ id: "dn" + i, visible: true, sop: ["Council of Europe – Schools of Political Studies", "Demo Finland", "Konrad-Adenauer-Stiftung Kosovo"].includes(d.name) }, d)),
-      positions: clone(S0.positions), jobApps: clone(S0.jobApps), messages: clone(S0.messages), subscribers: clone(S0.subscribers), subscriberTotal: S0.subscriberTotal,
-      alumni: clone(S0.alumni), users: clone(S0.users), audit: clone(S0.audit), notifications: clone(S0.notifications), media,
-      taxonomies: {
-        researchTopics: ["Energy", "Transitional Justice", "Rule of Law", "EU Integration", "Digital Governance", "Gender & Disinformation", "Governance"],
-        researchTypes: ["Policy Brief", "Research Paper", "Report"],
-        activityCategories: ["Seminar", "Regional Event", "Press"],
-        publicationTypes: ["Annual Report", "Brochure", "Newsletter Archive", "Strategy", "Open Call"],
-        alumniBackgrounds: clone(S0.alumniBackgrounds),
-        programs: D.programs.map(p => p.name)
-      },
-      home: {
-        hero: "rings", headline: "24 generations of Kosovo's leaders. One table.",
-        lede: "PIPS is an independent institute in Prishtina. We bring young politicians from every party to the same table through the School of Politics, and publish research on Kosovo's democracy, energy and European future.",
-        ctaLabel: "Apply to the School of Politics", ctaLink: "/school-of-politics/apply",
-        stats: [["2004", "Independent institute in Prishtina since"], ["24", "Generations of the School of Politics"], ["800+", "Alumni across parties, media and civil society"], ["30", "Seats at the table, every generation"]],
-        sections: [["Hero", true], ["Impact ledger", true], ["Latest activities", true], ["Research & publications", true], ["School of Politics teaser", true], ["Donor strip", true], ["Newsletter band", true]],
-        banner: { on: true, text: "Applications for Generation 25 are open until 15 November 2026.", link: "/school-of-politics/apply" }
-      },
-      sopPage: {
-        generationLabel: "Generation 24, active since 2003", applyLabel: "Applications for Generation 25 open until 15 Nov 2026",
-        glance: [["5", "seminars this year"], ["1", "study visit to Strasbourg (World Forum for Democracy)"], ["30", "participants from every party and sector"]],
-        founder: "", seminars: clone((D.generations.find(g => g.year === 2026) || {}).seminars || [])
-      },
-      settings: {
-        siteName: "Prishtina Institute for Political Studies", address: D.contact.address, phone: D.contact.phone, email: D.contact.emails[0], sopEmail: D.contact.emails[1],
-        facebook: D.contact.facebook, twitter: D.contact.twitter, linkedin: "", instagram: "",
-        languages: { en: true, sq: true, sr: true }, defaultLang: "en", serbianScript: "Latin", fallback: true,
-        newsletter: "Brevo", newsletterConnected: true, maps: "Google Maps embed", analytics: "Plausible (cookieless)", captcha: "Cloudflare Turnstile",
-        careersAutoArchive: true, newsSource: "flag", retention: 24, maintenance: false, require2fa: true, sessionHours: 8
-      }
-    };
-    s.source = "demo";
-    return s;
+  const can = need => !!S && (Array.isArray(need) ? need : [need]).some(p => S.permissions.includes(p));
+  const flag = k => !!(S && S.flags[k]);
+  const me = () => S && S.user;
+  async function boot() {
+    try { S = await api("GET", "/bootstrap", undefined, { public: true }); } catch (e) { S = null; }
+    return S;
   }
-
-  let state;
-  function load() {
-    try { state = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { state = null; }
-    if (!state || state.v !== 1) state = initialState();
-    importPublicSubmissions();
-  }
-  let saveT, warned = false;
-  function save() {
-    clearTimeout(saveT);
-    saveT = setTimeout(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(state)); }
-      catch (e) { if (!warned) { warned = true; toast("Couldn't save changes in this browser (storage full)"); } }
-    }, 120);
-  }
-  function reset() { try { localStorage.removeItem(KEY); } catch (e) {} state = initialState(); save(); }
-
-  /* Applications submitted on the public prototype (apply.html) land here. */
-  function importPublicSubmissions() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem("pips-public-submissions") || "[]"); } catch (e) {}
-    let added = 0;
-    list.forEach(sub => {
-      if (state.apps.some(a => a.ref === sub.ref)) return;
-      const f = sub.fields || {}, g = sub.groups || {};
-      const edu = [];
-      [["edu_phd", "PhD"], ["edu_post", "Postgraduate"], ["edu_bachelor", "Bachelor's"]].forEach(([k, lvl]) => (g[k] || []).forEach(e => { if (Object.values(e).some(Boolean)) edu.push({ level: lvl, institution: e.institution, field: e.field, title: e.title, start: e.start, end: e.end || "Ongoing" }); }));
-      const langs = {};
-      ["English", "Albanian", "Serbian", "Turkish"].forEach(l => { const v = f["lang_" + l.toLowerCase()]; langs[l] = v && v !== "None" ? v : ""; });
-      (g.lang_other || []).forEach(o => { if (o.language) langs[o.language] = o.level || ""; });
-      state.apps.unshift({
-        id: uid("a"), ref: sub.ref, stage: "new", starred: false, unread: true, submitted: sub.at || nowISO(), assigned: null, tags: ["From public site"], sector: "—",
-        f: { name: f.name, surname: f.surname, dob: f.dob, pob: f.pob, nationality: f.nationality, gender: f.gender || "Prefer not to say", passport: f.passport, passport_authority: f.passport_authority, passport_issue: f.passport_issue, passport_expiry: f.passport_expiry, address: f.address, city: f.city, state: f.state, phone: f.phone, email: f.email, heard: f.heard },
-        education: edu, work: (g.work || []).filter(w => w.place || w.position).map(w => ({ org: w.place, position: w.position, years: w.years, period: [w.start, w.end].filter(Boolean).join(" – ") })),
-        activities: (g.act || []).filter(a => a.org || a.role), languages: langs, answers: [f.q0, f.q1, f.q2, f.q3].map(x => x || ""),
-        documents: (sub.files || []).map(x => ({ kind: x.kind, name: x.name, size: x.size || "" })), reviews: [],
-        timeline: [{ at: sub.at || nowISO(), by: null, type: "submitted", text: "Application submitted on pips-ks.org (public prototype)" }]
-      });
-      added++;
-    });
-    if (added) { state.notifications.unshift({ at: nowISO(), text: `${added} application${added > 1 ? "s" : ""} received from the public site`, link: "#/applications?stage=new", unread: true, icon: "file" }); save(); }
-  }
-
-  /* ---------- Session & permissions ---------- */
-  const ROLE_COL = { "Administrator": 1, "SOP Coordinator": 2, "Editor": 3, "Reviewer": 4, "Developer": 5 };
-  let session = null;
-  try { session = JSON.parse(localStorage.getItem(SESSION) || "null"); } catch (e) {}
-  const me = () => state.users.find(u => u.id === (session && session.uid)) || state.users[0];
-  const role = () => (session && session.role) || me().role;
-  function can(row, need = "R") {
-    const r = S0.permissions.find(p => p[0] === row); if (!r) return true;
-    const v = r[ROLE_COL[role()] || 1];
-    return need === "F" ? v === "F" : v !== "-";
-  }
-  const userName = id => { const u = state.users.find(x => x.id === id); return u ? u.name : id ? "Unknown" : "Applicant"; };
-  function log(action, target, kind = "content") { state.audit.unshift({ at: nowISO(), by: me().id, action, target, kind }); save(); }
+  const catName = id => { const c = S.lookups.categories.find(x => x.id === id); return c ? (c.name.sq || c.name.en || "#" + id) : "#" + id; };
+  const progName = id => { const p = S.lookups.programs.find(x => x.id === id); return p ? (p.name.sq || p.key) : "#" + id; };
+  const catByLegacy = l => S.lookups.categories.find(c => c.legacyId === l);
 
   /* ---------- UI primitives ---------- */
   let toastT;
-  function toast(msg, undo) {
+  function toast(msg, undo, kind) {
     let t = $("#a-toast");
     if (!t) { t = document.createElement("div"); t.id = "a-toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-    t.innerHTML = `${icon("check")}<span>${esc(msg)}</span>${undo ? '<button class="btn btn-sm btn-on-ink" type="button" style="margin-left:8px">Undo</button>' : ""}`;
+    t.classList.toggle("is-bad", kind === "bad");
+    t.innerHTML = `${icon(kind === "bad" ? "alert" : "check")}<span>${esc(msg)}</span>${undo ? '<button class="btn btn-sm btn-on-ink" type="button" style="margin-left:8px">Undo</button>' : ""}`;
     if (undo) t.querySelector("button").onclick = () => { undo(); t.classList.remove("is-on"); };
     t.classList.add("is-on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("is-on"), undo ? 6000 : 3200);
   }
@@ -296,8 +194,8 @@
   function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
 
   const pill = (text, kind = "gray", nodot) => `<span class="pill pill-${kind}${nodot ? " no-dot" : ""}">${esc(text)}</span>`;
-  const STATUS_KIND = { Published: "ok", Draft: "gray", Scheduled: "info", Archived: "gray", Open: "ok", Closed: "gray", Active: "ok", Invited: "warn", Recruiting: "gold", Graduated: "gray", Subscribed: "ok", Unsubscribed: "gray", Bounced: "bad", New: "gold", Shortlisted: "info", "Talent pool": "gray", Rejected: "bad", Hired: "ok", new: "gold", open: "info", replied: "ok", spam: "bad", archived: "gray" };
-  const statusPill = s => pill(String(s).charAt(0).toUpperCase() + String(s).slice(1), STATUS_KIND[s] || "gray");
+  const STATUS_KIND = { PUBLISHED: "ok", DRAFT: "gray", ACTIVE: "ok", INVITED: "warn", DISABLED: "bad",  Published: "ok", Draft: "gray", Scheduled: "info", Archived: "gray", Open: "ok", Closed: "gray", Active: "ok", Invited: "warn", Recruiting: "gold", Graduated: "gray", Subscribed: "ok", Unsubscribed: "gray", Bounced: "bad", New: "gold", Shortlisted: "info", "Talent pool": "gray", Rejected: "bad", Hired: "ok", new: "gold", open: "info", replied: "ok", spam: "bad", archived: "gray" };
+  const statusPill = s => pill(String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase(), STATUS_KIND[s] || "gray");
   const langs = l => `<span class="langs" title="Translations: EN ${l.en}, SQ ${l.sq}, SR ${l.sr}">${["en", "sq", "sr"].map(k => `<span class="${l[k] === "on" ? "on" : l[k] === "part" ? "part" : ""}">${k.toUpperCase()}</span>`).join("")}</span>`;
   const avatar = (name, cls = "", img) => `<span class="avatar ${cls}">${img ? `<img src="${esc(src(img))}" alt="">` : esc(initials(name))}</span>`;
   const field = (label, inner, opts = {}) => `<div class="field ${opts.span ? "field-span" : ""}">${label ? `<label${opts.for ? ` for="${opts.for}"` : ""}>${label}${opts.req ? '<span class="req">*</span>' : ""}</label>` : ""}${inner}${opts.help ? `<span class="help">${opts.help}</span>` : ""}</div>`;
@@ -307,7 +205,7 @@
   const formData = root => { const o = {}; $$("[name]", root).forEach(el => { o[el.name] = el.type === "checkbox" ? el.checked : el.value; }); return o; };
   const empty = (title, text, action = "") => `<div class="empty-big"><svg class="ring" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" stroke="#E0E0DE" stroke-width="2"/><circle cx="32" cy="32" r="20" stroke="#E0E0DE" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="#FFCC02"/></svg><h3>${title}</h3><p>${text}</p>${action}</div>`;
   const pageHead = (title, sub, actions = "", crumbs) => `<div class="page-head"><div>${crumbs ? `<div class="crumb">${crumbs.map(c => Array.isArray(c) ? `<a href="${c[1]}">${esc(c[0])}</a>` : esc(c)).join(icon("chev", "i-sm"))}</div>` : ""}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</div>${actions ? `<div class="actions">${actions}</div>` : ""}</div>`;
-  const locked = what => `<div class="card-a">${empty("You don't have access to " + esc(what), `Your role (<b>${esc(role())}</b>) can't open this area. Ask an Administrator to change your role, or switch role from the user menu for this demo.`, `<a class="btn btn-secondary" href="#/">Back to dashboard</a>`)}</div>`;
+  const locked = what => `<div class="card-a">${empty("You don't have access to " + esc(what), "Your role can't open this area. An Administrator can change your role under Users.", `<a class="btn btn-secondary" href="#/">Dashboard</a>`)}</div>`;
 
   /* Sortable lists by drag (HTML5) */
   function sortable(container, itemSel, onDone) {
@@ -334,21 +232,40 @@
       <button type="button" data-cmd="createLink" title="Link">${icon("link", "i-sm")}</button><span class="sep"></span>
       <button type="button" data-cmd="insertImage" title="Insert image from library">${icon("image", "i-sm")}</button></div>
       <div class="rte-body" contenteditable="true" style="${minH ? "min-height:" + minH + "px" : ""}">${html}</div>
-      <div class="rte-foot"><span data-wc>0 words</span><span>Autosaved locally</span></div></div>`;
+      <div class="rte-foot"><span data-wc>0 words</span><button type="button" class="reveal-btn" data-src>HTML</button></div></div>`;
   }
   function bindRte(root) {
     $$("[data-rte]", root).forEach(r => {
       const body = $(".rte-body", r), wc = $("[data-wc]", r);
       const upd = () => { const n = (body.innerText.trim().match(/\S+/g) || []).length; wc.textContent = n + " words · " + Math.max(1, Math.round(n / 220)) + " min read"; };
       upd(); body.addEventListener("input", upd);
+      // Source view: legacy blocks carry tables, iframes and classes that are easier to edit as HTML.
+      const srcBtn = $("[data-src]", r);
+      if (srcBtn) srcBtn.onclick = () => {
+        let ta = $("textarea.rte-src", r);
+        if (ta) { body.innerHTML = ta.value; ta.remove(); body.hidden = false; srcBtn.textContent = "HTML"; upd(); return; }
+        ta = document.createElement("textarea"); ta.className = "textarea rte-src"; ta.rows = 16; ta.spellcheck = false; ta.value = body.innerHTML;
+        ta.style.cssText = "font-family:ui-monospace,monospace;font-size:.8rem;border:0;border-radius:0;min-height:" + Math.max(240, body.offsetHeight) + "px";
+        body.hidden = true; body.after(ta); srcBtn.textContent = "Visual";
+      };
       $$("[data-cmd]", r).forEach(b => b.addEventListener("mousedown", e => {
         e.preventDefault(); const c = b.dataset.cmd;
         if (c === "createLink") { const u = prompt("Link URL"); if (u) document.execCommand(c, false, u); return; }
-        if (c === "insertImage") { A.pickMedia(m => { body.focus(); document.execCommand("insertHTML", false, `<img src="${esc(src(m.url))}" alt="${esc(m.alt)}" style="max-width:100%;border-radius:8px">`); }); return; }
+        if (c === "insertImage") { A.pickMedia(m => { body.focus(); document.execCommand("insertHTML", false, `<img src="${esc(m.url)}" alt="${esc(m.name)}">`); }); return; }
         document.execCommand(c, false, b.dataset.val ? `<${b.dataset.val}>` : null);
       }));
     });
   }
+
+  /** Current HTML of a rich-text editor (visual or HTML source mode). */
+  const rteHtml = (root, name) => { const r = $(`[data-rte="${name}"]`, root); if (!r) return null; const ta = $("textarea.rte-src", r); return ta ? ta.value : $(".rte-body", r).innerHTML; };
+  const pager = (d, onGo) => {
+    const pages = Math.max(1, Math.ceil(d.total / d.pageSize));
+    const html = `<div class="pager"><span class="small">${d.total ? `${(d.page - 1) * d.pageSize + 1}–${Math.min(d.total, d.page * d.pageSize)} of ${d.total.toLocaleString("en")}` : "0 results"}</span>
+      <div class="row"><button class="btn btn-ghost btn-sm" data-pg="${d.page - 1}" ${d.page <= 1 ? "disabled" : ""}>${icon("chevl", "i-sm")} Previous</button><button class="btn btn-ghost btn-sm" data-pg="${d.page + 1}" ${d.page >= pages ? "disabled" : ""}>Next ${icon("chev", "i-sm")}</button></div></div>`;
+    return { html, bind: root => $$("[data-pg]", root).forEach(b => b.onclick = () => onGo(+b.dataset.pg)) };
+  };
+  const loading = v => { v.innerHTML = `<div class="card-a"><div class="card-b" style="padding:48px;text-align:center"><span class="loader" style="width:22px;height:22px;display:inline-block"></span></div></div>`; };
 
   /* ---------- Router ---------- */
   const routes = [];
@@ -356,7 +273,7 @@
   function parseHash() {
     const h = location.hash.replace(/^#/, "") || "/";
     const [path, qs] = h.split("?");
-    const q = {}; (qs || "").split("&").filter(Boolean).forEach(p => { const [k, v] = p.split("="); q[decodeURIComponent(k)] = decodeURIComponent(v || ""); });
+    const q = {}; (qs || "").split("&").filter(Boolean).forEach(p => { const [k, v] = p.split("="); q[decodeURIComponent(k)] = decodeURIComponent((v || "").replace(/\+/g, " ")); });
     return { path, q };
   }
   function setQuery(patch, replace = true) {
@@ -366,141 +283,162 @@
     const h = "#" + path + (qs ? "?" + qs : "");
     if (replace) { history.replaceState(null, "", h); render(); } else location.hash = h;
   }
-  let lastPath = null;
-  function render() {
+  let lastPath = null, renderSeq = 0;
+  async function render() {
     closeMenu();
-    if (!session) return renderLogin();
-    if (!$(".shell")) renderShell();
     const { path, q } = parseHash();
+    if (path === "/reset") return renderReset(q.token);
+    if (!S) return renderLogin();
+    if (path === "/login") { location.replace(q.next && /^\/[^/]/.test(q.next) ? q.next : "#/"); return; }
+    if (!$(".shell")) renderShell();
     for (const [re, fn] of routes) {
       const m = path.match(re);
-      if (m) {
-        const view = $("#view");
-        const keepScroll = lastPath === path;
-        const y = scrollY;
-        view.innerHTML = "";
-        fn(view, m.slice(1), q);
-        markNav(path);
-        if (!keepScroll) scrollTo(0, 0); else scrollTo(0, y);
-        lastPath = path;
-        const h1 = $$("h1, .title-input", view).map(h => (h.value || h.textContent).trim()).find(Boolean);
-        document.title = (h1 ? h1.split(" · ")[0].slice(0, 60) + " · " : "") + "PIPS Admin";
-        return;
-      }
+      if (!m) continue;
+      const view = $("#view"), seq = ++renderSeq;
+      const keepScroll = lastPath === path, y = scrollY;
+      markNav(path);
+      try { await fn(view, m.slice(1), q, () => seq === renderSeq); }
+      catch (e) { if (e instanceof ApiError && e.status === 404) view.innerHTML = `<div class="card-a">${empty("Not found", "It may have been deleted.", `<a class="btn btn-secondary" href="#/">Dashboard</a>`)}</div>`; else if (!(e instanceof ApiError)) { console.error(e); view.innerHTML = `<div class="card-a">${empty("Something went wrong", esc(e.message))}</div>`; } }
+      if (seq !== renderSeq) return;
+      if (!keepScroll) scrollTo(0, 0); else scrollTo(0, y);
+      lastPath = path;
+      const h1 = $$("h1", view).map(h => h.textContent.trim()).find(Boolean);
+      document.title = (h1 ? h1.slice(0, 60) + " · " : "") + "PIPS Admin";
+      return;
     }
-    $("#view").innerHTML = `<div class="card-a">${empty("Page not found", "This admin page doesn't exist in the prototype.", `<a class="btn btn-secondary" href="#/">Dashboard</a>`)}</div>`;
+    $("#view").innerHTML = `<div class="card-a">${empty("Page not found", "This admin page doesn't exist.", `<a class="btn btn-secondary" href="#/">Dashboard</a>`)}</div>`;
   }
   window.addEventListener("hashchange", render);
 
-  /* ---------- Login ---------- */
-  function renderLogin() {
+  /* ---------- Sign in, forgotten password, reset ---------- */
+  function loginFrame(inner) {
     document.body.className = "admin";
     const rings = Array.from({ length: 9 }, (_, i) => `<circle cx="280" cy="280" r="${40 + i * 30}" class="${i === 5 ? "g" : ""}" stroke-width="${i === 5 ? 2 : 1}"/>`).join("");
     document.body.innerHTML = `<div class="login">
       <div class="login-art">
-        <a href="../index.html" aria-label="Back to the public site"><img class="logo" src="../assets/img/logo-pips-white.png" alt="PIPS"></a>
-        <div><h1>Run the site. Run the School. <em>One place.</em></h1><p>Back office for pips-ks.org: content in three languages, School of Politics applications, people, donors and everything in between.</p></div>
-        <p class="small" style="color:var(--on-ink-faint)">Prototype · data stays in this browser · ${esc(fmtD(TODAY))}</p>
+        <a href="/" aria-label="Back to the public site"><img class="logo" src="../assets/img/logo-pips-white.png" alt="PIPS"></a>
+        <div><h1>PIPS <em>admin</em></h1><p>Website content, School of Politics applications and the contact inbox of pips-ks.org.</p></div>
+        <p class="small" style="color:var(--on-ink-faint)">Every access to applicant data is recorded.</p>
         <svg class="login-rings" viewBox="0 0 560 560" aria-hidden="true">${rings}</svg>
       </div>
-      <div class="login-form"><div class="login-card" id="login-card"></div></div></div>`;
-    stepPassword();
+      <div class="login-form"><div class="login-card" id="login-card">${inner}</div></div></div>`;
+    return $("#login-card");
   }
-  let pendingRole = "Administrator";
-  function stepPassword() {
-    const c = $("#login-card");
-    const roleUser = { "Administrator": "u1", "SOP Coordinator": "u3", "Editor": "u2", "Reviewer": "u4", "Developer": "u5" };
-    c.innerHTML = `<h2>Sign in</h2><p class="muted">Staff accounts only. All access to applicant data is logged.</p>
+  function renderLogin(notice) {
+    const c = loginFrame(`<h2>Sign in</h2><p class="muted">Staff accounts only.</p>
+      ${notice ? `<div class="callout warn" style="margin-bottom:14px">${icon("alert", "i-sm")}<span>${esc(notice)}</span></div>` : ""}
       <form id="lf" novalidate>
-        ${field("Email", `<input class="input" id="l-email" type="email" autocomplete="username" value="${esc(state.users.find(u => u.id === roleUser[pendingRole]).email)}" required>`, { for: "l-email" })}
-        ${field("Password", `<input class="input" id="l-pass" type="password" autocomplete="current-password" value="demo-password" required>`, { for: "l-pass" })}
-        <div class="row" style="justify-content:space-between"><label class="check"><input type="checkbox" checked> Keep me signed in on this device</label><a href="#" id="forgot" class="small">Forgot password?</a></div>
-        <button class="btn btn-primary btn-block" type="submit">Continue ${icon("chev")}</button>
-      </form>
-      <div class="demo-box"><b>Prototype:</b> any email and password work. Choose which role to sign in as — the menus, data and actions change with permissions.
-        <div class="role-pick">${Object.keys(roleUser).map(r => `<button type="button" data-role="${r}" aria-pressed="${r === pendingRole}"><b>${r}</b>${esc(state.users.find(u => u.id === roleUser[r]).name)}</button>`).join("")}</div></div>`;
-    $$("[data-role]", c).forEach(b => b.onclick = () => { pendingRole = b.dataset.role; stepPassword(); });
-    $("#forgot").onclick = e => { e.preventDefault(); toast("A reset link would be emailed. (Prototype)"); };
-    $("#lf").onsubmit = e => {
+        ${field("Email or username", `<input class="input" id="l-login" autocomplete="username" required>`, { for: "l-login" })}
+        ${field("Password", `<input class="input" id="l-pass" type="password" autocomplete="current-password" required>`, { for: "l-pass" })}
+        <p class="help err" id="l-err" hidden style="color:var(--red)"></p>
+        <div class="row" style="justify-content:flex-end"><a href="#" id="forgot" class="small">Forgot password?</a></div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in ${icon("chev")}</button>
+      </form>`);
+    $("#forgot").onclick = e => { e.preventDefault(); renderForgot(); };
+    $("#l-login").focus();
+    $("#lf").onsubmit = async e => {
       e.preventDefault();
-      const em = $("#l-email").value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(em)) { $("#l-email").closest(".field").classList.add("is-error"); $("#l-email").focus(); return; }
-      stepOtp(roleUser[pendingRole]);
+      const login = $("#l-login").value.trim(), password = $("#l-pass").value, err = $("#l-err");
+      if (!login || !password) { err.textContent = "Enter your email and password."; err.hidden = false; return; }
+      const btn = $("#lf button[type=submit]"); btn.disabled = true;
+      try {
+        await api("POST", "/auth/login", { login, password }, { public: true });
+        await boot();
+        document.body.innerHTML = "";
+        const { path, q } = parseHash();
+        if (path === "/login" && q.next && /^\/[^/]/.test(q.next)) { location.href = q.next; return; }
+        if (!location.hash || location.hash === "#" || path === "/login") history.replaceState(null, "", "#/");
+        render();
+      } catch (ex) {
+        btn.disabled = false;
+        err.textContent = ex.status === 429 ? "Too many attempts. Wait 15 minutes and try again." : "Email or password is not correct, or the account is not active yet.";
+        err.hidden = false; $("#l-pass").value = ""; $("#l-pass").focus();
+      }
     };
   }
-  function stepOtp(uidv) {
-    const c = $("#login-card");
-    c.innerHTML = `<button class="btn btn-ghost btn-sm" type="button" id="back" style="margin-left:-12px">${icon("chevl")} Back</button>
-      <h2 style="margin-top:8px">Two-step verification</h2><p class="muted">Enter the 6-digit code from your authenticator app. Required for every account that can see applicant data.</p>
-      <form id="of"><div class="otp" role="group" aria-label="6-digit code">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}" value="">`).join("")}</div>
-      <label class="check"><input type="checkbox"> Trust this device for 30 days</label>
-      <button class="btn btn-primary btn-block" type="submit">Verify and sign in</button></form>
-      <div class="demo-box"><b>Prototype:</b> any 6 digits work. <button type="button" class="reveal-btn" id="fill">Fill a code for me</button></div>`;
-    const ins = $$(".otp input", c);
-    ins.forEach((inp, i) => {
-      inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); if (ins.every(x => x.value)) $("#of").requestSubmit(); });
-      inp.addEventListener("keydown", e => { if (e.key === "Backspace" && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
-      inp.addEventListener("paste", e => { const t = (e.clipboardData.getData("text") || "").replace(/\D/g, ""); if (t.length >= 6) { e.preventDefault(); ins.forEach((x, k) => x.value = t[k]); $("#of").requestSubmit(); } });
-    });
-    ins[0].focus();
-    $("#back").onclick = stepPassword;
-    $("#fill").onclick = () => { ins.forEach((x, k) => x.value = "482913"[k]); $("#of").requestSubmit(); };
-    $("#of").onsubmit = e => {
+  function renderForgot() {
+    const c = loginFrame(`<button class="btn btn-ghost btn-sm" type="button" id="back" style="margin-left:-12px">${icon("chevl")} Back</button>
+      <h2 style="margin-top:8px">Reset your password</h2><p class="muted">We'll email you a link to set a new password. The link is valid for one hour.</p>
+      <form id="ff" novalidate>${field("Email", `<input class="input" id="f-email" type="email" autocomplete="email" required>`, { for: "f-email" })}
+      <button class="btn btn-primary btn-block" type="submit">Send link</button></form><div id="f-done"></div>`);
+    $("#back").onclick = () => renderLogin();
+    $("#ff").onsubmit = async e => {
       e.preventDefault();
-      if (!ins.every(x => x.value)) { ins.find(x => !x.value).focus(); return; }
-      session = { uid: uidv, role: state.users.find(u => u.id === uidv).role, at: nowISO() };
-      try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (er) {}
-      log("Signed in", "2FA · this browser", "auth");
-      document.body.innerHTML = "";
-      if (!location.hash || location.hash === "#") location.hash = "#/";
-      render();
+      const email = $("#f-email").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { $("#f-email").closest(".field").classList.add("is-error"); return; }
+      try { await api("POST", "/auth/forgot", { email }, { public: true }); } catch (ex) { /* same answer either way */ }
+      $("#ff").hidden = true;
+      $("#f-done", c).innerHTML = `<div class="callout">${icon("mail", "i-sm")}<span>If an account exists for <b>${esc(email)}</b>, a link is on its way.</span></div>`;
     };
   }
-  function signOut() {
-    log("Signed out", "", "auth");
-    session = null; try { localStorage.removeItem(SESSION); } catch (e) {}
-    history.replaceState(null, "", location.pathname);
-    document.body.innerHTML = ""; render();
+  const PW_REASON = { tooShort: "Use at least 12 characters.", tooLong: "Use at most 200 characters.", containsName: "Don't use your name or email in the password.", weak: "Choose a less predictable password." };
+  function renderReset(token) {
+    const c = loginFrame(`<h2>Choose a password</h2><p class="muted">At least 12 characters. A short sentence works well.</p>
+      <form id="rf" novalidate>
+        ${field("New password", `<input class="input" id="r-p1" type="password" autocomplete="new-password" required>`, { for: "r-p1" })}
+        ${field("Repeat password", `<input class="input" id="r-p2" type="password" autocomplete="new-password" required>`, { for: "r-p2" })}
+        <p class="help err" id="r-err" hidden style="color:var(--red)"></p>
+        <button class="btn btn-primary btn-block" type="submit">Save password</button></form>`);
+    $("#r-p1").focus();
+    $("#rf").onsubmit = async e => {
+      e.preventDefault();
+      const p1 = $("#r-p1").value, p2 = $("#r-p2").value, err = $("#r-err");
+      const fail = m => { err.textContent = m; err.hidden = false; };
+      if (p1.length < 12) return fail(PW_REASON.tooShort);
+      if (p1 !== p2) return fail("The two passwords are different.");
+      try {
+        await api("POST", "/auth/reset", { token: token || "", password: p1 }, { public: true });
+        history.replaceState(null, "", "#/");
+        renderLogin(); $(".login-card h2").insertAdjacentHTML("afterend", `<div class="callout" style="margin:8px 0 14px">${icon("check", "i-sm")}<span>Password saved. Sign in with it now.</span></div>`);
+      } catch (ex) {
+        if (ex.body && ex.body.error === "password") return fail(PW_REASON[ex.body.reason] || "Choose another password.");
+        fail("This link is invalid or has expired. Ask for a new one from the sign-in page.");
+      }
+    };
+  }
+  async function signOut() {
+    try { await api("POST", "/auth/logout"); } catch (e) { /* already signed out */ }
+    S = null; history.replaceState(null, "", location.pathname);
+    document.body.innerHTML = ""; renderLogin();
   }
 
   /* ---------- Shell ---------- */
+  // [href, icon, label, permission(s), flag]
   const NAV = [
-    { label: null, items: [["#/", "home", "Dashboard", "Dashboard"]] },
+    { label: null, items: [["#/", "home", "Dashboard", null]] },
     { label: "School of Politics", items: [
-      ["#/applications", "inbox", "Applications", "Applications — read", () => state.apps.filter(a => a.stage === "new").length],
-      ["#/cycles", "cycle", "Cycles & form", "Cycles & form builder"],
-      ["#/generations", "rings", "Generations", "Generations & alumni"],
-      ["#/alumni", "cap", "Alumni", "Generations & alumni"],
-      ["#/sop-page", "layout", "Program page", "Cycles & form builder"]
+      ["#/applications", "inbox", "Applications", "applications.view"],
+      ["#/forms", "list", "Application forms", "forms.manage"],
+      ["#/extra/stages", "kanban", "Stages", "applications.view", "applications.stages"],
+      ["#/extra/generations", "rings", "Generations & alumni", "content.edit", "sop.generations"],
     ] },
     { label: "Website content", items: [
-      ["#/content/activities", "calendar", "Activities", "Activities, research, publications", () => state.content.activities.filter(a => a.status === "Draft").length, true],
-      ["#/content/research", "book", "Research", "Activities, research, publications"],
-      ["#/content/publications", "doc", "Publications", "Activities, research, publications"],
-      ["#/news", "news", "News & newsletter", "Activities, research, publications"],
-      ["#/pages", "layout", "Pages & homepage", "Pages & homepage"],
-      ["#/media", "image", "Media library", "Media library"],
-      ["#/taxonomies", "tag", "Topics & categories", "Activities, research, publications"]
+      ["#/articles", "doc", "Articles", ["content.edit", "content.translate_en"]],
+      ["#/blocks", "layout", "Text blocks", ["content.edit", "content.translate_en"]],
+      ["#/categories", "tag", "Categories & programs", "content.edit"],
+      ["#/media", "image", "Media library", "content.edit"],
+      ["#/extra/newsletter", "send", "Newsletter", "content.edit", "newsletter"],
+      ["#/extra/careers", "brief", "Careers", "content.edit", "careers"],
     ] },
     { label: "Organisation", items: [
-      ["#/people", "users", "People", "People, donors, careers"],
-      ["#/donors", "heart", "Donors & partners", "People, donors, careers"],
-      ["#/careers", "brief", "Careers", "People, donors, careers", () => state.jobApps.filter(j => j.status === "New").length],
-      ["#/inbox", "mail", "Inbox", "Inbox & subscribers", () => state.messages.filter(m => m.status === "new").length],
-      ["#/subscribers", "send", "Subscribers", "Inbox & subscribers"]
+      ["#/inbox", "mail", "Inbox", "contact.view", null, () => (S.counts && S.counts.inbox) || 0],
     ] },
     { label: "System", items: [
-      ["#/users", "shield", "Users & roles", "Users & roles"],
-      ["#/settings", "cog", "Settings", "Settings & integrations"],
-      ["#/audit", "history", "Audit log", "Audit log"]
-    ] }
+      ["#/users", "shield", "Users & roles", "users.manage"],
+      ["#/settings", "cog", "Settings", ["settings.manage", "redirects.manage"]],
+      ["#/audit", "history", "Audit log", "audit.view"],
+      ["#/flags", "flag", "Feature flags", "flags.manage"],
+    ] },
   ];
+  const navVisible = it => (it[3] == null || can(it[3])) && (!it[4] || flag(it[4]));
   function navHTML() {
-    return NAV.map(g => `<div class="side-group">${g.label ? `<div class="side-label">${g.label}</div>` : ""}${g.items.map(([href, ic, label, perm, count, quiet]) => {
-      const ok = can(perm); const n = ok && count ? count() : 0;
-      return `<a class="side-link ${ok ? "" : "is-locked"}" href="${href}" data-nav="${href}">${icon(ic)}<span>${label}</span>${n ? `<span class="count ${quiet ? "quiet" : ""}">${n}</span>` : ""}</a>`;
-    }).join("")}</div>`).join("");
+    return NAV.map(g => { const items = g.items.filter(navVisible); return items.length ? `<div class="side-group">${g.label ? `<div class="side-label">${g.label}</div>` : ""}${items.map(([href, ic, label, , , count]) => {
+      const n = count ? count() : 0;
+      return `<a class="side-link" href="${href}" data-nav="${href}">${icon(ic)}<span>${label}</span>${n ? `<span class="count">${n}</span>` : ""}</a>`;
+    }).join("")}</div>` : ""; }).join("");
   }
+  const ROLE_NAME = { administrator: "Administrator", editor: "Editor", translator_en: "Translator (English)" };
+  const roleLabel = () => me().isSuperUser ? "Host" : me().roles.map(r => ROLE_NAME[r] || r).join(", ") || "No role";
   function renderShell() {
     document.body.className = "admin";
     const u = me();
@@ -508,212 +446,94 @@
       <aside class="side" id="side" aria-label="Admin navigation">
         <a class="side-brand" href="#/"><img src="../assets/img/logo-pips-white.png" alt="PIPS"><span>Admin</span></a>
         <nav class="side-nav" id="side-nav">${navHTML()}</nav>
-        <div class="side-foot"><a href="../index.html" target="_blank" rel="noopener">${icon("external")}<span>View public site</span></a></div>
+        <div class="side-foot"><a href="/" target="_blank" rel="noopener">${icon("external")}<span>View public site</span></a></div>
       </aside>
       <div class="main">
         <header class="top">
           <button class="icon-btn top-burger" id="burger" aria-label="Open menu">${icon("menu")}</button>
-          <button class="top-search" id="open-cmdk" type="button">${icon("search")}<span>Search applicants, content, people…</span><kbd>⌘K</kbd></button>
+          ${can(["content.edit", "content.translate_en"]) ? `<form class="top-search" id="top-search" role="search">${icon("search")}<input type="search" placeholder="Search articles…" aria-label="Search articles" style="border:0;background:none;outline:none;flex:1;min-width:0;font:inherit;color:inherit"></form>` : `<span class="grow"></span>`}
           <div class="top-actions">
-            <a class="btn btn-primary btn-sm hide-sm" href="#/content/activities/new" id="quick-new">${icon("plus", "i-sm")} New</a>
-            <button class="icon-btn" id="bell" aria-label="Notifications">${icon("bell")}<span class="dot" ${state.notifications.some(n => n.unread) ? "" : "hidden"}></span></button>
-            <button class="me" id="me" aria-label="Account menu">${avatar(u.name, "ink")}<div><b>${esc(u.name)}</b><small>${esc(role())}</small></div>${icon("chevd", "i-sm")}</button>
+            ${can("content.edit") ? `<a class="btn btn-primary btn-sm hide-sm" href="#/articles/new">${icon("plus", "i-sm")} New article</a>` : ""}
+            <button class="me" id="me" aria-label="Account menu">${avatar(u.displayName, "ink")}<div><b>${esc(u.displayName)}</b><small>${esc(roleLabel())}</small></div>${icon("chevd", "i-sm")}</button>
           </div>
         </header>
         <main class="content" id="main"><div class="content-in" id="view"></div></main>
       </div></div>`;
     $("#burger").onclick = () => { $("#side").classList.add("is-open"); scrim(true, () => { $("#side").classList.remove("is-open"); scrim(false); }); };
     $("#side-nav").addEventListener("click", e => { if (e.target.closest("a") && innerWidth <= 1024) { $("#side").classList.remove("is-open"); scrim(false); } });
-    $("#open-cmdk").onclick = openCmdk;
-    $("#bell").onclick = e => openNotifs(e.currentTarget);
-    $("#me").onclick = e => openMe(e.currentTarget);
-    $("#quick-new").onclick = e => { e.preventDefault(); openNewMenu(e.currentTarget); };
+    const ts = $("#top-search"); if (ts) ts.onsubmit = e => { e.preventDefault(); const v = $("input", ts).value.trim(); location.hash = "#/articles" + (v ? "?q=" + encodeURIComponent(v) : ""); };
+    $("#me").onclick = e => menu(e.currentTarget, `<div class="menu-h"><b>${esc(u.displayName)}</b><small>${esc(u.email)}</small></div>
+      <a href="#/account">${icon("key", "i-sm")} My account</a><a href="/" target="_blank" rel="noopener">${icon("external", "i-sm")} View public site</a>
+      <button type="button" data-out>${icon("logout", "i-sm")} Sign out</button>`, m => { $("[data-out]", m).onclick = signOut; });
+    refreshCounts();
   }
-  function refreshNav() { const n = $("#side-nav"); if (n) { n.innerHTML = navHTML(); markNav(parseHash().path); } const d = $("#bell .dot"); if (d) d.hidden = !state.notifications.some(x => x.unread); }
+  async function refreshCounts() {
+    if (!can("contact.view")) return;
+    try { const d = await api("GET", "/dashboard"); S.counts = { inbox: d.inbox ? d.inbox.unread : 0 }; refreshNav(); } catch (e) { /* ignore */ }
+  }
+  function refreshNav() { const n = $("#side-nav"); if (n) { n.innerHTML = navHTML(); markNav(parseHash().path); } }
   function markNav(path) {
     let best = null;
     $$("[data-nav]").forEach(a => { const h = a.dataset.nav.slice(1); if ((h === "/" && path === "/") || (h !== "/" && (path === h || path.startsWith(h + "/")))) if (!best || h.length > best.dataset.nav.length - 1) best = a; });
-    $$("[data-nav]").forEach(a => a.classList.toggle("is-active", a === best));
-    if (best) best.setAttribute("aria-current", "page");
-  }
-  function openNewMenu(anchor) {
-    const items = [];
-    if (can("Activities, research, publications", "F")) items.push(["#/content/activities/new", "calendar", "Activity"], ["#/content/research/new", "book", "Research paper"], ["#/content/publications/new", "doc", "Publication"]);
-    if (can("Media library", "F")) items.push(["#/media?upload=1", "upload", "Upload media"]);
-    if (can("People, donors, careers", "F")) items.push(["#/careers?new=1", "brief", "Job opening"], ["#/people?new=1", "user", "Person"]);
-    if (can("Users & roles", "F")) items.push(["#/users?invite=1", "shield", "Invite user"]);
-    if (!items.length) { toast("Your role can't create content."); return; }
-    menu(anchor, `<div class="lbl">Create new</div>` + items.map(([h, i, l]) => `<a href="${h}">${icon(i, "i-sm")} ${l}</a>`).join(""));
-  }
-  function openNotifs(anchor) {
-    const m = menu(anchor, `<div class="notif"><header><b>Notifications</b><button type="button" id="mark-all">Mark all as read</button></header>${state.notifications.slice(0, 8).map((n, i) => `<a class="n-item ${n.unread ? "unread" : ""}" href="${n.link}" data-i="${i}">${icon(n.icon || "bell", "i-sm")}<span>${esc(n.text)}<small>${ago(n.at)}</small></span></a>`).join("")}</div>`);
-    m.style.padding = "0";
-    $("#mark-all", m).onclick = () => { state.notifications.forEach(n => n.unread = false); save(); refreshNav(); };
-    $$("[data-i]", m).forEach(a => a.addEventListener("click", () => { state.notifications[+a.dataset.i].unread = false; save(); refreshNav(); }));
-  }
-  function openMe(anchor) {
-    const u = me();
-    const m = menu(anchor, `<div class="lbl">${esc(u.email)}</div><a href="#/users?me=1">${icon("user", "i-sm")} My profile & 2FA</a><hr>
-      <div class="lbl">Demo: view as role</div>${Object.keys(ROLE_COL).map(r => `<button type="button" data-r="${r}">${r === role() ? icon("check", "i-sm") : `<span style="width:15px"></span>`} ${r}</button>`).join("")}
-      <hr><button type="button" id="reset">${icon("refresh", "i-sm")} Reset ${state.source === "live" ? "my changes to live data" : "demo data"}</button><button type="button" class="danger" id="out">${icon("logout", "i-sm")} Sign out</button>`);
-    $$("[data-r]", m).forEach(b => b.onclick = () => { session.role = b.dataset.r; try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (e) {} renderShell(); render(); toast("Now viewing as " + b.dataset.r); });
-    $("#reset", m).onclick = () => confirmBox({ title: state.source === "live" ? "Reset your changes to live data?" : "Reset demo data?", text: state.source === "live" ? "Stages, scores, notes and tags you added in this browser are removed. The live records themselves come from the local extract and are untouched." : "Everything you changed in this prototype (applications, content, settings) goes back to the original demo data. Applications sent from the public form are re-imported.", ok: "Reset", danger: true, onOk() { reset(); importPublicSubmissions(); renderShell(); render(); toast("Reset done"); } });
-    $("#out", m).onclick = signOut;
+    $$("[data-nav]").forEach(a => { a.classList.toggle("is-active", a === best); if (a === best) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   }
 
-  /* ---------- Command palette ---------- */
-  function openCmdk() {
-    let el = $("#cmdk");
-    if (!el) { el = document.createElement("div"); el.id = "cmdk"; el.className = "cmdk"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Search"); document.body.appendChild(el); }
-    el.innerHTML = `<div class="cmdk-in">${icon("search")}<input id="cmdk-q" placeholder="Search applicants, activities, research, people, pages…" autocomplete="off"><kbd>Esc</kbd></div><div class="cmdk-list" id="cmdk-list"></div>`;
-    el.classList.add("is-on"); scrim(true, closeCmdk);
-    const q = $("#cmdk-q"), list = $("#cmdk-list");
-    let active = 0, items = [];
-    const draw = () => {
-      const t = q.value.trim().toLowerCase();
-      const res = [];
-      const add = (sec, label, sub, href, ic) => res.push({ sec, label, sub, href, ic });
-      NAV.forEach(g => g.items.forEach(([h, ic, l, perm]) => { if (can(perm) && (!t || l.toLowerCase().includes(t))) add("Go to", l, "", h, ic); }));
-      if (t) {
-        if (can("Applications — read")) state.apps.filter(a => (a.f.name + " " + a.f.surname + " " + a.ref + " " + a.f.email).toLowerCase().includes(t)).slice(0, 6).forEach(a => add("Applicants", `${a.f.name} ${a.f.surname}`, a.ref + " · " + STAGE_LABEL[a.stage], "#/applications/" + a.id, "user"));
-        ["activities", "research", "publications"].forEach(k => { if (can("Activities, research, publications")) state.content[k].filter(c => c.title.toLowerCase().includes(t)).slice(0, 4).forEach(c => add(k[0].toUpperCase() + k.slice(1), c.title, c.status + " · " + (c.date || ""), `#/content/${k}/${c.id}`, k === "activities" ? "calendar" : k === "research" ? "book" : "doc")); });
-        state.staff.concat(state.board, state.associates).filter(p => p.name.toLowerCase().includes(t)).slice(0, 4).forEach(p => add("People", p.name, p.role, "#/people", "user"));
-        state.donors.filter(d => d.name.toLowerCase().includes(t)).slice(0, 3).forEach(d => add("Donors", d.name, d.current ? "Current" : "Past", "#/donors", "heart"));
-        state.messages.filter(m => (m.subject + m.name).toLowerCase().includes(t)).slice(0, 3).forEach(m => add("Inbox", m.subject, m.name, "#/inbox?m=" + m.id, "mail"));
-      }
-      items = res.slice(0, 40); active = Math.min(active, Math.max(0, items.length - 1));
-      let sec = "";
-      list.innerHTML = items.length ? items.map((r, i) => { const h = r.sec !== sec ? `<div class="cmdk-sec">${esc(r.sec)}</div>` : ""; sec = r.sec; return h + `<a class="cmdk-item ${i === active ? "is-active" : ""}" href="${r.href}" data-i="${i}">${icon(r.ic, "i-sm")}<span>${esc(r.label)}</span><small>${esc(r.sub)}</small></a>`; }).join("") : `<div class="tbl-empty">No results for “${esc(q.value)}”</div>`;
-    };
-    draw(); q.focus();
-    q.oninput = () => { active = 0; draw(); };
-    q.onkeydown = e => {
-      if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(items.length - 1, active + 1); draw(); $(".cmdk-item.is-active", list)?.scrollIntoView({ block: "nearest" }); }
-      if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(0, active - 1); draw(); $(".cmdk-item.is-active", list)?.scrollIntoView({ block: "nearest" }); }
-      if (e.key === "Enter" && items[active]) { location.hash = items[active].href; closeCmdk(); }
-    };
-    list.onclick = e => { if (e.target.closest("a")) closeCmdk(); };
-  }
-  function closeCmdk() { const el = $("#cmdk"); if (el) el.classList.remove("is-on"); if (!overlayStack.length) scrim(false); }
-  document.addEventListener("keydown", e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && session) { e.preventDefault(); openCmdk(); }
-    if (e.key === "Escape") { if ($("#cmdk.is-on")) closeCmdk(); else if (openMenu) closeMenu(); else closeTop(); }
-  });
-
-  /* ---------- Media picker (shared) ---------- */
+  /* ---------- Media picker (images from the library, with upload) ---------- */
   function pickMedia(cb, type = "image") {
-    const items = state.media.filter(m => type === "any" || m.type === type || (type === "image" && m.type === "logo"));
-    drawer({ title: "Choose from media library", wide: true,
-      body: `<div class="dropzone" style="margin-bottom:14px" tabindex="0" role="button">${icon("upload", "i-lg")}<b>Drop files to upload, or click to browse</b><p class="small">JPG, PNG, WebP or PDF · max 20 MB · alt text required for images</p><input type="file" multiple></div>
-        <div class="media-grid" style="padding:0">${items.map(m => `<button class="m-item" type="button" data-id="${m.id}"><div class="ph ${m.type === "logo" ? "contain" : ""}">${m.type === "pdf" ? '<span class="ext">PDF</span>' : `<img src="${esc(src(m.url))}" alt="" loading="lazy">`}</div><div class="cap"><b>${esc(m.name)}</b><small>${esc(m.size)}</small></div></button>`).join("")}</div>`,
-      onMount(el, o) {
-        $$(".m-item", el).forEach(b => b.onclick = () => { cb(state.media.find(m => m.id === b.dataset.id)); o.close(); });
-        const dz = $(".dropzone", el), fi = $("input", dz);
-        dz.onclick = () => fi.click();
-        fi.onchange = () => { const f = fi.files[0]; if (!f) return; const m = addUpload(f); cb(m); o.close(); };
+    modal({ title: "Choose an image", wide: true, body: `<div class="toolbar" style="padding:0 0 12px"><input class="input" id="mp-q" type="search" placeholder="Search file names…" style="max-width:280px"><label class="btn btn-secondary btn-sm" style="margin-left:auto">${icon("upload", "i-sm")} Upload<input type="file" id="mp-up" accept="image/*" multiple hidden></label></div><div class="media-grid" id="mp-grid"></div>`,
+      async onMount(el, o) {
+        const load = async () => {
+          const d = await api("GET", `/media?type=${type}&pageSize=60&q=${encodeURIComponent($("#mp-q", el).value)}`);
+          $("#mp-grid", el).innerHTML = d.items.map(m => `<button type="button" class="media-tile" data-id="${m.id}">${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : icon("doc")}<span>${esc(m.name)}</span></button>`).join("") || empty("No images", "Upload one with the button above.");
+          $$("[data-id]", el).forEach(b => b.onclick = () => { const m = d.items.find(x => x.id === +b.dataset.id); o.close(); cb(m); });
+        };
+        let t; $("#mp-q", el).oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+        $("#mp-up", el).onchange = async e => { const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f, f.name)); try { await api("POST", "/media", fd); toast("Uploaded"); load(); } catch (ex) { apiFail(ex, "Upload failed"); } };
+        load();
       } });
-  }
-  function addUpload(f) {
-    const isImg = /^image\//.test(f.type);
-    const m = { id: uid("md"), name: f.name, url: isImg ? URL.createObjectURL(f) : "", type: isImg ? "image" : "pdf", size: f.size > 1e6 ? (f.size / 1e6).toFixed(1) + " MB" : Math.round(f.size / 1e3) + " KB", dims: "—", folder: "uploads", alt: "", uploaded: nowISO().slice(0, 10), by: me().id, temp: true };
-    state.media.unshift(m); save(); log("Uploaded file", f.name, "content");
-    return m;
   }
 
   /* ---------- Dashboard ---------- */
-  const STAGE_LABEL = { new: "New", review: "In review", shortlist: "Shortlisted", interview: "Interview", accepted: "Accepted", waitlist: "Waitlist", rejected: "Not selected", archived: "No decision recorded" };
-  const STAGE_KIND = { new: "gold", review: "info", shortlist: "info", interview: "ink", accepted: "ok", waitlist: "warn", rejected: "bad", archived: "gray" };
-  // Applications of the cycle shown on the dashboard (live data spans several generations).
-  const cycleApps = () => state.apps.filter(a => a.gen == null || a.gen === state.cycle.generation);
-
-  route(/^\/$/, (v) => {
-    const u = me(), c = state.cycle, apps = cycleApps();
-    const hr = TODAY.getHours(), greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
-    const sop = can("Applications — read"), cms = can("Activities, research, publications"), inbox = can("Inbox & subscribers");
-    const left = daysTo(c.closes), elapsed = Math.max(0, Math.min(100, Math.round((TODAY - toD(c.opens)) / (toD(c.closes) - toD(c.opens)) * 100)));
-    const cnt = k => apps.filter(a => a.stage === k).length;
-    const today = apps.filter(a => daysTo(a.submitted.slice(0, 10)) >= 0 || (TODAY - toD(a.submitted)) < 86400000).length;
-    const unscored = apps.filter(a => a.stage === "review" && a.reviews.length < 2).length;
-    const newMsgs = state.messages.filter(m => m.status === "new").length;
-    const drafts = Object.values(state.content).flat().filter(x => x.status === "Draft").length;
-    const missingSq = Object.values(state.content).flat().filter(x => x.status === "Published" && x.langs.sq !== "on").length;
-    const missingAlt = state.media.filter(m => m.type === "image" && !m.alt).length;
-    const openJob = state.positions.find(p => p.status === "Open");
-
-    // per-day series (last 27 days)
-    const endD = state.source === "live" ? toD(c.closes) : TODAY;
-    const days = state.source === "live" ? Math.min(150, Math.max(14, Math.round((toD(c.closes) - toD(c.opens)) / 86400000) + 1)) : 27;
-    const series = Array.from({ length: days }, (_, i) => { const d = new Date(endD); d.setDate(d.getDate() - (days - 1 - i)); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return { d, n: apps.filter(a => a.submitted.slice(0, 10) === k).length }; });
-    const maxN = Math.max(3, ...series.map(s => s.n));
-    const bw = 600 / days, gap = Math.min(6, bw * 0.3);
-    const spark = `<svg class="spark" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Applications per day over the last ${days} days">
-      ${[0, .5, 1].map(f => `<line class="grid" x1="0" x2="600" y1="${10 + 110 * f}" y2="${10 + 110 * f}"/>`).join("")}
-      ${series.map((s, i) => `<rect class="bar ${i === days - 1 ? "today" : ""}" x="${i * bw + gap / 2}" y="${120 - (s.n / maxN) * 110}" width="${Math.max(1, bw - gap)}" height="${Math.max(1, (s.n / maxN) * 110)}" rx="3"><title>${fmtD(s.d)}: ${s.n}</title></rect>`).join("")}
-      ${series.map((s, i) => i % Math.max(6, Math.ceil(days / 9)) === 0 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="142" text-anchor="middle">${s.d.getDate()} ${MON[s.d.getMonth()]}</text>` : "").join("")}
-    </svg>`;
-    const funnel = [["Received", apps.length], ["Reviewed", apps.filter(a => a.reviews.length).length], ["Shortlisted", cnt("shortlist") + cnt("interview") + cnt("accepted")], ["Interview", cnt("interview") + cnt("accepted")], ["Accepted", cnt("accepted")]];
-    const sectors = {}; apps.forEach(a => sectors[a.sector] = (sectors[a.sector] || 0) + 1);
-    const secArr = Object.entries(sectors).sort((a, b) => b[1] - a[1]);
-    const COLORS = ["#111111", "#FFCC02", "#1B2A4A", "#6B6B6B", "#E6B800", "#B5B5AF", "#3A4F7A", "#DADAD5"];
-    let acc = 0; const tot = apps.length || 1;
-    const donut = `<svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Applicants by sector">${secArr.map(([k, n], i) => { const pct = n / tot * 100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${COLORS[i % COLORS.length]}" stroke-width="6" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${25 - acc}"><title>${esc(k)}: ${n}</title></circle>`; acc += pct; return s; }).join("")}<text x="21" y="22.5" text-anchor="middle" font-size="7" font-weight="800" font-family="Archivo" fill="#111">${apps.length}</text></svg>`;
-    const fem = apps.filter(a => a.f.gender === "Female").length;
-    const nonMaj = apps.filter(a => /ović|ić$|Yıldız|Demir|Kaya|Hodžić|Begović|Mehić/.test(a.f.surname)).length;
-
-    const tasks = [];
-    if (sop && cnt("new")) tasks.push(["#/applications?stage=new", "inbox", "gold", `${cnt("new")} new applications to screen`, "Move to review or flag missing documents"]);
-    if (sop && unscored) tasks.push(["#/applications?stage=review", "star", "", `${unscored} applications need a second score`, "Each application needs two reviewers before shortlisting"]);
-    if (sop && apps.some(a => a.tags.includes("Missing document"))) tasks.push(["#/applications?tag=Missing%20document", "alert", "warn", `${apps.filter(a => a.tags.includes("Missing document")).length} applicants with missing documents`, "Send a reminder before the call closes"]);
-    if (inbox && newMsgs) tasks.push(["#/inbox", "mail", "", `${newMsgs} unanswered messages`, "From the contact form"]);
-    if (openJob && can("People, donors, careers")) tasks.push(["#/careers", "brief", daysTo(openJob.deadline) <= 10 ? "warn" : "", `${openJob.title} closes in ${daysTo(openJob.deadline)} days`, `${state.jobApps.filter(j => j.role === openJob.title).length} applicants · auto-archives after the deadline`]);
-    if (cms && drafts) tasks.push(["#/content/activities?status=Draft", "edit", "", `${drafts} draft${drafts > 1 ? "s" : ""} waiting to be published`, "Seminar V write-up is missing photos"]);
-    if (cms && missingSq) tasks.push(["#/content/activities?lang=sq", "globe", "", `${missingSq} published items missing a full Albanian version`, "Serbian versions: see translation status below"]);
-    if (can("Media library") && missingAlt) tasks.push(["#/media?alt=missing", "image", "bad", `${missingAlt} images without alt text`, "Required for accessibility before use on the site"]);
-
-    const langCount = l => { const all = Object.values(state.content).flat().filter(x => x.status === "Published"); return [all.filter(x => x.langs[l] === "on").length, all.length]; };
-
-    v.innerHTML = `
-      ${pageHead(`${greet}, ${esc(u.name.split(" ")[0])}`, `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][TODAY.getDay()]}, ${fmtD(TODAY)} · Here's what needs you today.`,
-        sop ? `<a class="btn btn-secondary" href="../apply.html" target="_blank" rel="noopener">${icon("external", "i-sm")} Public application form</a><a class="btn btn-primary" href="#/applications">${icon("inbox", "i-sm")} Review applications</a>` : cms ? `<a class="btn btn-primary" href="#/content/activities/new">${icon("plus", "i-sm")} New activity</a>` : "")}
-      ${sop ? `<div class="cycle-banner">
-        <div><span class="pill pill-gold" style="margin-bottom:10px">${esc(c.status)} · Generation ${c.generation}</span><h2>School of Politics ${c.year}: applications ${c.status === "Open" ? "close on " + fmtD(c.closes) : c.status.toLowerCase()}</h2><p>Opened ${fmtD(c.opens)} · Decisions by ${fmtD(c.decisions)} · ${c.seats} seats · target ${c.target} applications</p></div>
-        <div class="count"><div><b>${left > 0 ? left : 0}</b><small>days left</small></div><div><b>${apps.length}</b><small>received</small></div><div><b>${Math.round(apps.length / c.target * 100)}%</b><small>of target</small></div></div>
-        <div class="progress" title="${elapsed}% of the call period elapsed"><i style="width:${elapsed}%"></i></div></div>` : ""}
-      <div class="g g-kpi" style="margin-top:16px">
-        ${sop ? `<a class="card-a kpi" href="#/applications"><div class="lbl">${icon("inbox", "i-sm")} Applications</div><div class="val">${apps.length}</div><div class="delta"><b>+${today}</b> in the last 24 h</div></a>
-        <a class="card-a kpi" href="#/applications?stage=new"><div class="lbl">${icon("clock", "i-sm")} Awaiting screening</div><div class="val">${cnt("new")}</div><div class="delta">${cnt("review")} in review · ${cnt("shortlist")} shortlisted</div></a>` : ""}
-        ${cms ? `<a class="card-a kpi" href="#/content/activities"><div class="lbl">${icon("calendar", "i-sm")} Published this year</div><div class="val">${Object.values(state.content).flat().filter(x => x.status === "Published" && String(x.year || x.iso || "").includes("2026")).length}</div><div class="delta">${drafts} drafts · ${Object.values(state.content).flat().filter(x => x.status === "Scheduled").length} scheduled</div></a>` : ""}
-        ${inbox ? `<a class="card-a kpi" href="#/inbox"><div class="lbl">${icon("mail", "i-sm")} Unread messages</div><div class="val">${newMsgs}</div><div class="delta">Avg. first reply 1.4 days</div></a>
-        <a class="card-a kpi kpi-accent" href="#/subscribers"><div class="lbl">${icon("send", "i-sm")} Newsletter subscribers</div><div class="val">${state.subscriberTotal.toLocaleString("en")}</div><div class="delta"><b style="color:var(--gold)">+23</b> this month · synced to ${esc(state.settings.newsletter)}</div></a>` : ""}
-      </div>
-      <div class="g g-main" style="margin-top:16px">
-        <div>
-          ${sop ? `<div class="card-a"><div class="card-h"><h2>Applications per day</h2><span class="sub">Generation ${c.generation} call</span><div class="actions"><a class="btn btn-ghost btn-sm" href="#/applications">Open list ${icon("chev", "i-sm")}</a></div></div>
-            <div class="card-b">${spark}</div></div>
-          <div class="g g-2" style="margin-top:16px">
-            <div class="card-a"><div class="card-h"><h2>Selection funnel</h2></div><div class="card-b"><div class="funnel">${funnel.map((f, i) => `<div class="funnel-row ${i === funnel.length - 1 ? "gold" : ""}"><span>${f[0]}</span><div class="track"><i style="width:${Math.max(2, f[1] / (funnel[0][1] || 1) * 100)}%"></i></div><b>${f[1]}</b></div>`).join("")}</div>
-              <p class="small" style="margin:12px 0 0">${c.seats} seats · ${cnt("waitlist")} on waitlist · ${cnt("rejected")} not selected</p></div></div>
-            <div class="card-a"><div class="card-h"><h2>Applicant mix</h2><span class="sub">for cohort balance</span></div><div class="card-b"><div class="donut-wrap">${donut}<div class="legend" style="flex:1">${secArr.slice(0, 6).map(([k, n], i) => `<span><i style="background:${COLORS[i]}"></i>${esc(k)}<b>${n}</b></span>`).join("")}</div></div>
-              <div class="row" style="margin-top:14px;gap:16px;font-size:.75rem"><span><b style="color:var(--ink)">${Math.round(fem / tot * 100)}%</b> <span class="muted">women</span></span><span><b style="color:var(--ink)">${nonMaj}</b> <span class="muted">non-majority communities</span></span><span><b style="color:var(--ink)">${new Set(apps.map(a => a.f.city)).size}</b> <span class="muted">municipalities</span></span></div></div></div>
-          </div>` : ""}
-          ${cms ? `<div class="card-a" style="margin-top:16px"><div class="card-h"><h2>Translation coverage</h2><span class="sub">published items</span><div class="actions"><span class="open-item">${icon("info", "i-sm")} SR script: ${esc(state.settings.serbianScript)}</span></div></div><div class="card-b">
-            ${[["en", "English"], ["sq", "Albanian"], ["sr", "Serbian"]].map(([k, l]) => { const [a, b] = langCount(k); return `<div class="lang-bar"><span>${l}</span><div class="track"><i style="width:${b ? a / b * 100 : 0}%"></i></div><b class="right">${a} / ${b}</b></div>`; }).join("")}
-          </div></div>` : ""}
-        </div>
-        <div>
-          <div class="card-a"><div class="card-h"><h2>Needs your attention</h2><span class="sub">${tasks.length}</span></div><div class="card-b tight">${tasks.length ? tasks.map(t => `<a class="task" href="${t[0]}"><span class="ti ${t[2]}">${icon(t[1], "i-sm")}</span><span><b>${t[3]}</b><small>${t[4]}</small></span><span class="go">${icon("chev", "i-sm")}</span></a>`).join("") : `<div class="tbl-empty">All clear.</div>`}</div></div>
-          <div class="card-a"><div class="card-h"><h2>Recent activity</h2>${can("Audit log") ? `<div class="actions"><a class="btn btn-ghost btn-sm" href="#/audit">Audit log</a></div>` : ""}</div><div class="card-b"><ul class="feed">${state.audit.slice(0, 6).map(a => `<li><span class="fi ${a.kind === "pii" ? "gold" : ""}">${icon(a.kind === "pii" ? "lock" : a.kind === "auth" ? "key" : a.kind === "sop" ? "rings" : a.kind === "users" ? "shield" : "edit")}</span><div><p><b>${esc(userName(a.by))}</b> ${esc(a.action.charAt(0).toLowerCase() + a.action.slice(1))}</p><small>${esc(a.target)} · ${ago(a.at)}</small></div></li>`).join("")}</ul></div></div>
-        </div>
+  route(/^\/$/, async (v, _, __, live) => {
+    loading(v);
+    const d = await api("GET", "/dashboard");
+    if (!live()) return;
+    if (d.inbox) { S.counts = { inbox: d.inbox.unread }; refreshNav(); }
+    const stat = (n, l, href) => `<a class="stat" href="${href}"><b class="num">${Number(n).toLocaleString("en")}</b><span>${l}</span></a>`;
+    v.innerHTML = `${pageHead(`Welcome, ${esc(me().displayName.split(" ")[0])}`, esc(roleLabel()))}
+      <div class="stats">${[
+        ...(d.applications || []).filter(f => f.isOpen).map(f => stat(f.total, `${esc(f.title)} · ${f.last30} in the last 30 days`, `#/applications?form=${f.id}`)),
+        d.inbox ? stat(d.inbox.unread, "Unread messages", "#/inbox") : "",
+        d.content ? stat(d.content.published, "Published articles", "#/articles?status=PUBLISHED") : "",
+        d.content ? stat(d.content.drafts, "Drafts", "#/articles?status=DRAFT") : "",
+        d.content ? stat(d.content.missingEnglish, "Published without English", "#/articles?missing=en") : "",
+      ].join("")}</div>
+      <div class="g g-2" style="margin-top:20px">
+        ${d.content ? `<div class="card-a"><div class="card-h"><h2>Recently edited</h2><div class="actions"><a class="btn btn-ghost btn-sm" href="#/articles">All articles</a></div></div><div class="card-b tight">${d.content.recent.map(a => `<a class="task" href="#/articles/${a.id}"><span class="ti">${icon("doc", "i-sm")}</span><span><b>${esc(a.title.sq || a.title.en || "#" + a.id)}</b><small>${a.status === "DRAFT" ? "Draft · " : ""}${ago(a.updatedAt)}</small></span><span class="go">${icon("chev", "i-sm")}</span></a>`).join("")}</div></div>` : ""}
+        ${d.audit ? `<div class="card-a"><div class="card-h"><h2>Recent activity</h2><div class="actions"><a class="btn btn-ghost btn-sm" href="#/audit">Audit log</a></div></div><div class="card-b"><ul class="feed">${d.audit.map(a => `<li><span class="fi ${/^submission\.(reveal|export|file)/.test(a.action) ? "gold" : ""}">${icon(/^submission/.test(a.action) ? "lock" : /^auth/.test(a.action) ? "key" : "edit")}</span><div><p><b>${esc(a.actor || "System")}</b> ${esc(auditLabel(a.action))}</p><small>${esc(a.entityType)}${a.entityId ? " #" + esc(a.entityId) : ""} · ${ago(a.at)}</small></div></li>`).join("")}</ul></div></div>` : ""}
       </div>`;
+  });
+
+  const AUDIT_LABEL = {
+    "auth.login": "signed in", "auth.logout": "signed out", "auth.login_failed": "failed to sign in", "auth.password_set": "set a password", "auth.password_changed": "changed the password", "auth.reset_requested": "asked for a password reset",
+    "submission.view": "viewed an application", "submission.print": "printed an application", "submission.list": "listed applications", "submission.reveal": "revealed passport details", "submission.export": "exported applications",
+    "submission.file": "opened an applicant's file", "submission.edit": "edited an application", "submission.delete": "deleted an application", "submission.delete_all": "deleted all applications", "submission.create": "submitted an application",
+    "article.create": "created an article", "article.update": "edited an article", "article.translation": "edited a translation", "article.delete": "deleted an article", "article.restore": "restored an article version", "article.cover": "changed a cover image",
+    "contact.create": "sent a contact message", "contact.view": "read a message", "htmlblock.update": "edited a text block", "htmlblock.restore": "restored a text block",
+  };
+  const auditLabel = a => AUDIT_LABEL[a] || a.replace(/[._]/g, " ");
+
+  /* ---------- Features that are not part of this version (flags) ---------- */
+  route(/^\/extra\/([\w-]+)$/, (v) => {
+    v.innerHTML = `${pageHead("Not part of this version", "")}<div class="card-a">${empty("This feature is switched on but not built yet", "It was shown in the design prototype only. The old site (DNN) did not have it, and this release keeps exactly the old functions. Switch the flag off under Feature flags.", can("flags.manage") ? `<a class="btn btn-secondary" href="#/flags">Feature flags</a>` : "")}</div>`;
   });
 
   /* ---------- Expose ---------- */
   window.A = {
-    get state() { return state; }, save, log, can, me, role, userName,
-    $, $$, esc, clone, src, slugify, initials, uid, icon, pill, statusPill, langs, avatar, field, input, select, toggle, formData, empty, pageHead, locked,
-    toast, drawer, modal, confirmBox, menu, closeMenu, sortable, rte, bindRte, route, render, setQuery, parseHash, refreshNav, pickMedia, addUpload,
-    fmtD, fmtDT, ago, daysTo, nowISO, toD, TODAY, STAGE_LABEL, STAGE_KIND, STATUS_KIND, SEED: S0, DATA: D
+    get S() { return S; }, api, apiFail, ApiError, can, flag, me, boot, catName, progName, catByLegacy, roleLabel, ROLE_NAME, auditLabel,
+    $, $$, esc, src, slugify, initials, icon, pill, statusPill, avatar, field, input, select, toggle, formData, empty, pageHead, locked, loading, pager,
+    toast, drawer, modal, confirmBox, menu, closeMenu, sortable, rte, bindRte, rteHtml, route, render, setQuery, parseHash, refreshNav, refreshCounts, pickMedia,
+    fmtD, fmtDT, ago, toD, toLocalInput, fmtSize, STATUS_KIND,
   };
-  load();
-  document.addEventListener("DOMContentLoaded", () => setTimeout(render, 0));
+  document.addEventListener("DOMContentLoaded", async () => { await boot(); render(); });
 })();

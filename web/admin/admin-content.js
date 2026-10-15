@@ -1,380 +1,400 @@
-/* PIPS Admin — Website content: activities, research, publications, news, pages, media, taxonomies. */
+/* PIPS Admin — website content (EasyDNNNews, HTML module, file manager): articles, categories, programs,
+   text blocks, media. */
 (function () {
   "use strict";
-  const { $, $$, esc, icon, pill, avatar, field, input, select, toggle, formData, empty, pageHead, locked, toast, drawer, modal, confirmBox, menu, sortable, route, setQuery, fmtD, fmtDT, ago, nowISO, uid, slugify, src } = A;
-  const S = () => A.state;
-  const PERM = "Activities, research, publications";
-  const TYPES = {
-    activities: { one: "activity", title: "Activities", pub: "activity.html?id=", list: "activities.html", catKey: "category", catTax: "activityCategories", catLabel: "Category", dateLabel: "Event date" },
-    research: { one: "research paper", title: "Research", pub: "item.html?type=research&id=", list: "research.html", catKey: "kind", catTax: "researchTypes", catLabel: "Type", dateLabel: "Publish date" },
-    publications: { one: "publication", title: "Publications", pub: "item.html?type=publications&id=", list: "publications.html", catKey: "kind", catTax: "publicationTypes", catLabel: "Type", dateLabel: "Publish date" }
-  };
-  const STATUSES = ["Published", "Draft", "Scheduled", "Archived"];
-  const isoToLabel = iso => { const d = A.toD(iso); return isNaN(d) ? "" : `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getFullYear()}`; };
-  const LANG_NAME = { en: "English", sq: "Shqip", sr: "Srpski" };
+  const { $, $$, esc, icon, pill, statusPill, field, input, select, toggle, empty, pageHead, locked, loading, pager, toast, drawer, modal, confirmBox, sortable, rte, bindRte, rteHtml, route, setQuery, api, apiFail, can, fmtD, fmtDT, ago, toLocalInput, fmtSize } = A;
+  const EDIT = "content.edit", READ = ["content.edit", "content.translate_en"];
+  const LEGACY = { activities: 5, publications: 6, staff: 8, board: 9, donors: 10, partners: 17 };
+  const VIEWS = [["", "All"], ["activities", "Activities"], ["publications", "Publications"], ["research", "Research"], ["staff", "Staff"], ["board", "Board"], ["donors", "Donors"], ["partners", "Partners"]];
+  const ANALYTICAL = ["Policy Brief", "Report", "Research Paper"];
 
-  /* ---------- List ---------- */
-  route(/^\/content\/(activities|research|publications)$/, (v, [type], q) => {
-    if (!A.can(PERM)) { v.innerHTML = locked(type); return; }
-    const T = TYPES[type], all = S().content[type], edit = A.can(PERM, "F");
-    const counts = Object.fromEntries(STATUSES.map(s => [s, all.filter(x => x.status === s).length]));
-    const cats = S().taxonomies[T.catTax];
-    const years = [...new Set(all.map(x => x.year).filter(Boolean))].sort((a, b) => b - a);
-    const sel = new Set();
-    const list = all.filter(x => (!q.status || x.status === q.status) && (!q.cat || x[T.catKey] === q.cat) && (!q.year || String(x.year) === q.year) && (!q.lang || x.langs[q.lang] !== "on") && (!q.topic || (x.topics || []).includes(q.topic)) && (!q.q || (x.title + " " + (x.excerpt || x.summary || "")).toLowerCase().includes(q.q.toLowerCase())));
-    v.innerHTML = `${pageHead(T.title, type === "activities" ? "Seminars, regional events and press. Newest first on the public site, 12 per “Load more”." : type === "research" ? "Analytical output only: policy briefs, research papers, reports. Each opens in the in-page PDF viewer." : "Institutional output: annual reports, brochures, strategy, open calls, newsletter archive.",
-      `<a class="btn btn-secondary" href="../${T.list}" target="_blank" rel="noopener">${icon("external", "i-sm")} View on site</a>${edit ? `<a class="btn btn-primary" href="#/content/${type}/new">${icon("plus", "i-sm")} New ${T.one}</a>` : ""}`)}
+  /** Public URL of an article, following the site's routes (activities vs publications). */
+  function publicUrl(a) {
+    const cat = l => { const c = A.catByLegacy(l); return c && a.categories.includes(c.id); };
+    if (a.status !== "PUBLISHED" || a.detailType !== "TEXT") return null;
+    if (cat(LEGACY.activities)) return `/aktivitetet/${a.id}`;
+    if (cat(LEGACY.publications)) return `/publikimet/${a.id}`;
+    return null;
+  }
+  const catTree = () => {
+    const cats = A.S.lookups.categories, out = [];
+    const walk = (parent, depth) => cats.filter(c => (c.parentId || null) === parent).forEach(c => { out.push([c, depth]); walk(c.id, depth + 1); });
+    walk(null, 0);
+    return out;
+  };
+
+  /* ---------- Articles list ---------- */
+  route(/^\/articles$/, async (v, _, q, live) => {
+    if (!can(READ)) { v.innerHTML = locked("articles"); return; }
+    loading(v);
+    const view = q.view || "";
+    const params = new URLSearchParams({ page: q.page || 1, pageSize: 25 });
+    for (const k of ["q", "status", "program", "year", "missing", "sort"]) if (q[k]) params.set(k, q[k]);
+    const viewCat = view === "research" ? A.catByLegacy(LEGACY.publications) : LEGACY[view] ? A.catByLegacy(LEGACY[view]) : null;
+    if (view === "research") params.set("analytical", "1");
+    if (viewCat) params.set("category", viewCat.id); else if (q.category) params.set("category", q.category);
+    const d = await api("GET", "/articles?" + params);
+    if (!live()) return;
+    const years = Array.from({ length: new Date().getFullYear() - 2003 }, (_, i) => String(new Date().getFullYear() - i));
+    const pg = pager(d, p => setQuery({ page: p }));
+    v.innerHTML = `${pageHead("Articles", "Activities, publications, research, people and donors: everything EasyDNNNews held on the old site.", can(EDIT) ? `<a class="btn btn-primary" href="#/articles/new${LEGACY[view] ? "?view=" + view : ""}">${icon("plus", "i-sm")} New article</a>` : "")}
       <div class="card-a">
-        <div class="atabs">${[["", "All", all.length]].concat(STATUSES.map(s => [s, s, counts[s]])).map(([k, l, n]) => `<button type="button" data-st="${k}" aria-selected="${(q.status || "") === k}">${l}<span class="n">${n}</span></button>`).join("")}</div>
-        <div class="toolbar"><div class="search">${icon("search", "i-sm")}<input class="input" id="q" placeholder="Search titles…" value="${esc(q.q || "")}"></div>
-          ${A.select("cat", [["", "All " + T.catLabel.toLowerCase() + "s"]].concat(cats), q.cat || "", 'data-f="cat"')}
-          ${type === "research" ? A.select("topic", [["", "All topics"]].concat(S().taxonomies.researchTopics), q.topic || "", 'data-f="topic"') : ""}
-          ${A.select("year", [["", "All years"]].concat(years.map(String)), q.year || "", 'data-f="year"')}
-          ${A.select("lang", [["", "Any translation"], ["sq", "Missing Albanian"], ["sr", "Missing Serbian"]], q.lang || "", 'data-f="lang"')}
-          <span class="muted" style="margin-left:auto;font-size:.75rem">${list.length} shown</span></div>
-        <div id="bulk"></div>
-        ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${edit ? '<th class="cb"><label class="check"><input type="checkbox" id="all" aria-label="Select all"></label></th>' : ""}<th></th><th>Title</th><th>${T.catLabel}</th><th>Date</th><th>Languages</th><th>Status</th><th>Updated</th><th class="right">Views</th><th></th></tr></thead><tbody>
-          ${list.map(x => { const img = x.image || x.cover; return `<tr class="is-click" data-id="${esc(x.id)}">${edit ? `<td class="cb"><label class="check"><input type="checkbox" data-sel="${esc(x.id)}" aria-label="Select"></label></td>` : ""}
-            <td style="width:64px">${img ? `<img class="thumb" src="${esc(src(img))}" alt="" loading="lazy">` : `<span class="thumb" style="display:grid;place-items:center;color:var(--slate)">${icon(type === "activities" ? "image" : "doc", "i-sm")}</span>`}</td>
-            <td style="max-width:440px"><span class="t-title">${esc(x.title)}${x.featured ? ' <span class="pill pill-gold no-dot" style="margin-left:4px">Homepage</span>' : ""}</span><span class="t-sub">${esc((x.excerpt || x.summary || "").slice(0, 110))}${(x.excerpt || x.summary || "").length > 110 ? "…" : ""}</span></td>
-            <td>${pill(x[T.catKey] || "—", "gray", true)}${type === "research" && x.topic ? `<span class="t-sub">${esc(x.topic)}</span>` : ""}</td>
-            <td class="nowrap">${esc(x.date || "—")}</td><td>${A.langs(x.langs)}</td>
-            <td>${A.statusPill(x.status)}${x.status === "Scheduled" && x.publishAt ? `<span class="t-sub">${fmtDT(x.publishAt)}</span>` : ""}</td>
-            <td class="nowrap"><span class="t-sub" style="margin:0">${esc(A.userName(x.by))}</span><span class="t-sub">${ago(x.updated)}</span></td>
-            <td class="right num">${x.views ? x.views.toLocaleString("en") : "—"}</td>
-            <td class="right"><button class="icon-btn" data-more="${esc(x.id)}" aria-label="Actions">${icon("more")}</button></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="tbl-empty">${icon("file", "i-lg")}Nothing matches these filters.</div>`}
+        <div class="toolbar"><div class="seg" role="group" aria-label="View">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${l}</button>`).join("")}</div></div>
+        <div class="toolbar">
+          <form class="search" id="fq">${icon("search", "i-sm")}<input class="input" type="search" name="q" value="${esc(q.q || "")}" placeholder="Search titles and text…"></form>
+          ${view ? "" : select("category", [["", "All categories"], ...catTree().map(([c, dp]) => [c.id, "  ".repeat(dp) + (dp ? "– " : "") + (c.name.sq || c.name.en)])], q.category || "", 'data-f="category"')}
+          ${select("program", [["", "All programs"], ...A.S.lookups.programs.map(p => [p.id, p.name.sq || p.key])], q.program || "", 'data-f="program"')}
+          ${select("year", [["", "Any year"], ...years], q.year || "", 'data-f="year"')}
+          ${select("status", [["", "Any status"], ["PUBLISHED", "Published"], ["DRAFT", "Draft"]], q.status || "", 'data-f="status"')}
+          ${select("sort", [["", "Newest first"], ["oldest", "Oldest first"], ["views", "Most read"]], q.sort || "", 'data-f="sort"')}
+          ${q.missing === "en" ? `<button class="chip" aria-pressed="true" data-clear-missing>Without English ${icon("x", "i-sm")}</button>` : ""}
+        </div>
+        ${d.items.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:64px"></th><th>Title</th><th>Categories</th><th>Date</th><th>Status</th><th class="right">Views</th></tr></thead><tbody>
+          ${d.items.map(a => `<tr class="is-click" data-id="${a.id}"><td>${a.thumb ? `<img class="thumb" src="${esc(a.thumb)}" alt="" loading="lazy">` : `<span class="thumb"></span>`}</td>
+            <td><span class="t-title">${esc(a.title.sq || a.title.en || "(untitled)")}</span><span class="t-sub">${a.title.en ? `EN: ${esc(a.title.en)}` : `<span style="color:var(--warn)">No English</span>`}${a.featured ? " · ★ Featured" : ""}${a.detailType !== "TEXT" ? ` · ${a.detailType === "LINK" ? "External link" : "List only"}` : ""}</span></td>
+            <td>${a.categories.slice(0, 3).map(c => pill(A.catName(c), "gray", true)).join(" ")}${a.categories.length > 3 ? ` <span class="small">+${a.categories.length - 3}</span>` : ""}</td>
+            <td class="nowrap">${fmtD(a.publishAt)}</td><td>${statusPill(a.status)}</td><td class="right num">${a.viewCount.toLocaleString("en")}</td></tr>`).join("")}
+        </tbody></table></div>${pg.html}` : `<div class="card-b">${empty("No articles", "Nothing matches these filters.")}</div>`}
       </div>`;
-    let qt; $("#q", v).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { setQuery({ q: e.target.value }); const i = $("#q"); i.focus(); i.setSelectionRange(99, 99); }, 250); };
-    $$("[data-f]", v).forEach(s => s.onchange = () => setQuery({ [s.dataset.f]: s.value }));
-    $$("[data-st]", v).forEach(b => b.onclick = () => setQuery({ status: b.dataset.st }));
-    $$("tr[data-id]", v).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("input,button,label")) return; location.hash = `#/content/${type}/${tr.dataset.id}`; }));
-    $$("[data-more]", v).forEach(b => b.onclick = e => rowMenu(e.currentTarget, type, all.find(x => x.id === b.dataset.more)));
-    const drawBulk = () => {
-      const b = $("#bulk", v);
-      b.innerHTML = sel.size ? `<div class="bulkbar"><b>${sel.size}</b> selected <button class="btn btn-sm" data-b="Published">${icon("check", "i-sm")} Publish</button><button class="btn btn-sm" data-b="Draft">Unpublish</button><button class="btn btn-sm" data-b="Archived">${icon("archive", "i-sm")} Archive</button><button class="btn btn-sm" data-b="clear" style="margin-left:auto">Clear</button></div>` : "";
-      $$("[data-b]", b).forEach(x => x.onclick = () => { if (x.dataset.b === "clear") { sel.clear(); A.render(); return; } all.filter(i => sel.has(i.id)).forEach(i => { i.status = x.dataset.b; i.updated = nowISO(); i.by = A.me().id; }); A.log(`Bulk set ${sel.size} ${type} to ${x.dataset.b}`, T.title, "content"); A.save(); A.refreshNav(); toast(`${sel.size} items → ${x.dataset.b}`); A.render(); });
-    };
-    $$("[data-sel]", v).forEach(cb => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.sel) : sel.delete(cb.dataset.sel); cb.closest("tr").classList.toggle("is-selected", cb.checked); drawBulk(); });
-    const al = $("#all", v); if (al) al.onchange = () => { $$("[data-sel]", v).forEach(cb => { cb.checked = al.checked; cb.onchange(); }); };
+    pg.bind(v);
+    $$("[data-view]", v).forEach(b => b.onclick = () => setQuery({ view: b.dataset.view, category: "", page: "" }));
+    $$("[data-f]", v).forEach(s => s.onchange = () => setQuery({ [s.dataset.f]: s.value, page: "" }));
+    $("#fq", v).onsubmit = e => { e.preventDefault(); setQuery({ q: e.target.q.value.trim(), page: "" }); };
+    const cm = $("[data-clear-missing]", v); if (cm) cm.onclick = () => setQuery({ missing: "" });
+    $$("tr[data-id]", v).forEach(tr => tr.onclick = () => { location.hash = "#/articles/" + tr.dataset.id; });
   });
 
-  function rowMenu(anchor, type, x) {
-    const T = TYPES[type], edit = A.can(PERM, "F");
-    menu(anchor, `<a href="#/content/${type}/${esc(x.id)}">${icon("edit", "i-sm")} ${edit ? "Edit" : "Open"}</a><a href="../${T.pub}${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${icon("external", "i-sm")} View on site</a>
-      ${edit ? `<button type="button" data-a="dup">${icon("copy", "i-sm")} Duplicate</button><button type="button" data-a="status">${icon(x.status === "Published" ? "eyeoff" : "check", "i-sm")} ${x.status === "Published" ? "Unpublish" : "Publish now"}</button><button type="button" data-a="archive">${icon("archive", "i-sm")} Archive</button><hr><button type="button" class="danger" data-a="del">${icon("trash", "i-sm")} Move to trash</button>` : ""}`, m => {
-      $$("[data-a]", m).forEach(b => b.onclick = () => {
-        const list = S().content[type], k = b.dataset.a;
-        if (k === "dup") { const c = A.clone(x); c.id = x.id + "-copy-" + Date.now().toString(36).slice(-3); c.title = x.title + " (copy)"; c.status = "Draft"; c.views = 0; c.updated = nowISO(); c.by = A.me().id; list.splice(list.indexOf(x), 0, c); A.save(); location.hash = `#/content/${type}/${c.id}`; toast("Duplicated as draft"); }
-        if (k === "status") { x.status = x.status === "Published" ? "Draft" : "Published"; x.updated = nowISO(); A.log(x.status === "Published" ? "Published " + T.one : "Unpublished " + T.one, x.title); A.save(); A.refreshNav(); A.render(); toast(x.status); }
-        if (k === "archive") { x.status = "Archived"; A.save(); A.render(); toast("Archived — hidden from the site, kept in the CMS"); }
-        if (k === "del") confirmBox({ title: "Move to trash?", text: `<b>${esc(x.title)}</b> is removed from the site. Items in the trash are kept for 30 days and can be restored by an administrator.`, ok: "Move to trash", danger: true, onOk() { const i = list.indexOf(x); list.splice(i, 1); A.log("Moved to trash", x.title); A.save(); A.refreshNav(); A.render(); toast("Moved to trash", () => { list.splice(i, 0, x); A.save(); A.refreshNav(); A.render(); }); } });
-      });
-    });
-  }
-
-  /* ---------- Editor ---------- */
-  route(/^\/content\/(activities|research|publications)\/([\w-]+)$/, (v, [type, id], q) => {
-    if (!A.can(PERM)) { v.innerHTML = locked(type); return; }
-    const T = TYPES[type], list = S().content[type], edit = A.can(PERM, "F");
+  /* ---------- Article editor ---------- */
+  route(/^\/articles\/(new|\d+)$/, async (v, [id], q, live) => {
+    if (!can(READ)) { v.innerHTML = locked("articles"); return; }
     const isNew = id === "new";
-    if (isNew && !edit) { v.innerHTML = locked("creating " + type); return; }
-    let x = isNew ? null : list.find(i => i.id === id);
-    if (!isNew && !x) { v.innerHTML = `<div class="card-a">${empty("Not found", "This item may have been moved to the trash.", `<a class="btn btn-secondary" href="#/content/${type}">Back</a>`)}</div>`; return; }
-    // work on a draft copy; commit on save
-    const d = isNew ? { id: "", title: "", status: "Draft", langs: { en: "off", sq: "off", sr: "off" }, iso: nowISO().slice(0, 10), year: A.TODAY.getFullYear(), body: [], gallery: [], donors: [], topics: [], authors: [], by: A.me().id, views: 0, tr: {}, [T.catKey]: S().taxonomies[T.catTax][0] } : A.clone(x);
-    d.tr = d.tr || {};
-    d.seo = d.seo || { title: "", desc: "" };
-    d.revisions = d.revisions || [{ at: d.updated, by: d.by, note: isNew ? "Created" : "Published" }, { at: (d.iso || "2026-01-01") + "T09:12", by: d.by, note: "First draft" }];
-    let lang = q.lang || "en";
-    const L = () => lang === "en" ? d : (d.tr[lang] = d.tr[lang] || { title: "", excerpt: "", summary: "", body: [] });
-    const bodyHTML = b => (Array.isArray(b) ? b.map(p => `<p>${esc(p)}</p>`).join("") : b) || "<p></p>";
-    const donorsAll = S().donors;
-    const people = S().staff.concat(S().associates).map(p => p.name);
+    if (isNew && !can(EDIT)) { v.innerHTML = locked("new articles"); return; }
+    loading(v);
+    let a;
+    if (isNew) {
+      const preset = LEGACY[q.view] ? A.catByLegacy(LEGACY[q.view]) : null;
+      a = { id: null, status: "DRAFT", publishAt: new Date().toISOString(), expireAt: null, featured: false, detailType: "TEXT", linkUrl: null, linkTarget: null, showCover: true, showGallery: true, publicationYear: null, analyticalType: null, hideDefaultLocale: false, viewCount: 0, cover: null, categories: preset ? [preset.id] : [], programs: [], translations: {}, documents: [], gallery: [] };
+    } else a = await api("GET", "/articles/" + id);
+    if (!live()) return;
+    const editBase = can(EDIT), editLang = l => can(EDIT) || (l === "en" && can("content.translate_en"));
+    let lang = q.lang === "en" || !editBase ? "en" : "sq";
     let dirty = false;
 
-    function draw() {
-      const l = L();
-      const enRef = lang !== "en" ? `<div class="callout gold" style="margin-bottom:12px">${icon("globe", "i-sm")}<span>Translating to <b>${LANG_NAME[lang]}</b>${lang === "sr" ? ` (${esc(S().settings.serbianScript)} script)` : ""}. English original: <i>${esc(d.title || "—")}</i>. Empty fields fall back to English on the public site.</span></div>` : "";
-      const img = d.image || d.cover;
-      v.innerHTML = `${pageHead("", "", "", [[T.title, "#/content/" + type], isNew ? "New " + T.one : (d.title.length > 60 ? d.title.slice(0, 60) + "…" : d.title)])}
-        <div class="editor-top" style="margin-top:-8px">
-          ${A.statusPill(d.status)}<span class="small">${isNew ? "Not saved yet" : `Last saved ${ago(d.updated)} by ${esc(A.userName(d.by))}`}</span>
-          <div class="lang-tabs" style="margin-left:auto" role="group" aria-label="Content language">${["en", "sq", "sr"].map(k => { const st = k === "en" ? (d.title ? "ok" : "") : d.langs[k] === "on" ? "ok" : d.langs[k] === "part" ? "part" : ""; return `<button type="button" data-lang="${k}" aria-pressed="${lang === k}"><span class="st ${st}"></span>${k.toUpperCase()}</button>`; }).join("")}</div>
-          <button class="btn btn-secondary btn-sm" id="preview">${icon("eye", "i-sm")} Preview</button>
-          ${edit ? `<button class="btn btn-secondary btn-sm" id="save-draft">${d.status === "Published" ? "Save as draft" : "Save draft"}</button><button class="btn btn-primary btn-sm" id="publish">${icon("check", "i-sm")} ${d.status === "Published" ? "Update" : d.status === "Scheduled" ? "Update schedule" : "Publish"}</button>` : ""}
+    const trPanel = l => {
+      const t = a.translations[l] || {}, ro = !editLang(l) ? "disabled" : "";
+      const roBox = html => `<iframe sandbox="" style="width:100%;height:240px;border:1px solid var(--ad-line);border-radius:8px" srcdoc="${esc("<meta charset=utf-8><body style='font:14px/1.6 system-ui'>" + (html || "—"))}"></iframe>`;
+      return `<div class="form-stack" data-lang-panel="${l}" ${l === lang ? "" : "hidden"}>
+        ${!editLang(l) ? `<div class="callout">${icon("lock", "i-sm")}<span>Read only for your role. You can edit the English version.</span></div>` : ""}
+        ${field("Title", input(`${l}.title`, t.title, `maxlength="500" ${ro}`), { req: l === "sq" })}
+        ${field("Subtitle", input(`${l}.subtitle`, t.subtitle, `maxlength="1000" ${ro}`))}
+        ${field("Summary", ro ? roBox(t.summary) : rte(`${l}-summary`, t.summary || "", 90), { help: "Shown on lists and at the top of the page." })}
+        ${field("Text", ro ? roBox(t.bodyHtml) : rte(`${l}-body`, t.bodyHtml || "", 320))}
+        <details><summary class="small" style="cursor:pointer">Address and search engines</summary><div class="form-stack" style="margin-top:12px">
+          ${field("Address (slug)", input(`${l}.slug`, t.slug, `maxlength="120" placeholder="made from the title" ${ro}`), { help: "Old links keep working: pages are found by number, the slug only completes the address." })}
+          ${field("SEO title", input(`${l}.metaTitle`, t.metaTitle, `maxlength="300" ${ro}`))}
+          ${field("SEO description", `<textarea class="textarea" name="${l}.metaDescription" rows="2" maxlength="1000" ${ro}>${esc(t.metaDescription || "")}</textarea>`)}
+          ${field("Keywords", input(`${l}.metaKeywords`, t.metaKeywords, `maxlength="1000" ${ro}`))}
+        </div></details>
+      </div>`;
+    };
+    const cats = catTree(), url = publicUrl(a);
+    const dis = editBase ? "" : "disabled";
+    const title = (a.translations.sq || a.translations.en || {}).title;
+    v.innerHTML = `${pageHead(esc(isNew ? "New article" : title || "Article"), isNew ? "" : `#${a.id}${a.legacyId ? ` · DNN article ${a.legacyId}` : ""} · ${a.viewCount.toLocaleString("en")} views · last saved ${ago(a.updatedAt)}`,
+        `${url ? `<a class="btn btn-ghost" href="${url}" target="_blank" rel="noopener">${icon("external", "i-sm")} View</a>` : ""}${!isNew && editBase ? `<button class="btn btn-ghost" id="del">${icon("trash", "i-sm")} Delete</button>` : ""}<button class="btn btn-primary" id="save">${icon("check", "i-sm")} Save</button>`,
+        [["Articles", "#/articles"], isNew ? "New" : "#" + a.id])}
+      <div class="edit-layout">
+        <div class="form-stack">
+          <div class="card-a"><div class="card-h"><div class="lang-tabs" role="group" aria-label="Language">${["sq", "en"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}"><span class="st ${a.translations[l] ? "ok" : ""}"></span>${l === "sq" ? "Shqip" : "English"}</button>`).join("")}</div>
+            <div class="actions small">${a.hideDefaultLocale ? "Hidden on the English site until translated" : "The English site shows the Albanian text until translated"}</div></div>
+            <div class="card-b" id="tr">${trPanel("sq")}${trPanel("en")}</div></div>
+          ${isNew ? `<div class="callout">${icon("info", "i-sm")}<span>Save the article first, then add documents and photos.</span></div>` : `
+          <div class="card-a" id="docs-card"></div>
+          <div class="card-a" id="gal-card"></div>
+          <div class="card-a" id="rev-card"></div>`}
         </div>
-        <div class="g g-main-l">
-          <div id="ed-main">${enRef}
-            <div class="card-a"><div class="card-b">
-              <textarea class="title-input" id="title" rows="1" placeholder="${lang === "en" ? "Title" : "Translated title"}">${esc(l.title || "")}</textarea>
-              ${lang === "en" ? `<div class="slug">${icon("link", "i-sm")} pips-ks.org/${type}/<input id="slug" value="${esc(d.id || slugify(d.title))}" aria-label="URL slug"><button class="reveal-btn" type="button" id="reslug">Regenerate</button></div>` : ""}
-              <div style="margin-top:16px">${field(type === "activities" ? "Excerpt" : "Summary / abstract", `<textarea class="textarea" id="excerpt" rows="3" maxlength="400">${esc(type === "activities" ? (l.excerpt || "") : (l.summary || ""))}</textarea>`, { help: "Shown on cards. 2–3 sentences, about 200 characters." })}</div>
-            </div></div>
-            ${type === "activities" ? `<div class="card-a"><div class="card-h"><h2>Body</h2></div><div class="card-b">${A.rte("body", bodyHTML(l.body))}</div></div>
-              <div class="card-a"><div class="card-h"><h2>Photo gallery</h2><span class="sub">strip below the body copy</span></div><div class="card-b"><div class="gal">${(d.gallery || []).map((g, i) => `<div class="g-item"><img src="${esc(src(g))}" alt=""><button type="button" data-delgal="${i}" aria-label="Remove photo">${icon("x", "i-sm")}</button></div>`).join("")}<button type="button" class="g-add" id="addgal">${icon("plus")}</button></div></div></div>`
-              : `<div class="card-a"><div class="card-h"><h2>Document</h2><span class="sub">opens in the in-page PDF viewer · “Download PDF” is secondary</span></div><div class="card-b">
-                ${d.pdf ? `<div class="doc-tile"><span class="ext">PDF</span><div><b>${esc(slugify(d.title).slice(0, 48) || "document")}.pdf</b><small>${lang === "en" ? "English version" : "Uses English PDF unless a translated file is uploaded"}</small></div><div class="actions"><a class="btn btn-ghost btn-sm" href="${esc(d.pdf)}" target="_blank" rel="noopener">${icon("eye", "i-sm")} Open</a><button class="btn btn-ghost btn-sm" id="replace-pdf">Replace</button></div></div>` : ""}
-                <div class="dropzone" tabindex="0" role="button" id="pdfdrop" style="margin-top:${d.pdf ? 12 : 0}px">${icon("upload", "i-lg")}<b>${d.pdf ? "Upload a " + (lang === "en" ? "new version" : LANG_NAME[lang] + " version") : "Drop the PDF here or click to browse"}</b><p class="small">PDF up to 40 MB · text-based PDFs are searchable on the site</p><input type="file" accept="application/pdf"></div>
-              </div></div>
-              <div class="card-a"><div class="card-h"><h2>Authors</h2><span class="sub">shared Author Card: photo, short bio, connect link</span></div><div class="card-b"><div class="chips" id="authors">${(d.authors || []).map((a, i) => `<span class="chip">${esc(a)}<button type="button" data-dela="${i}" aria-label="Remove ${esc(a)}">${icon("x", "i-sm")}</button></span>`).join("")}</div>
-                <div class="row" style="margin-top:10px"><input class="input" id="author-in" list="people-list" placeholder="Add author — staff, associate or external"><datalist id="people-list">${people.map(p => `<option value="${esc(p)}">`).join("")}</datalist><button class="btn btn-secondary btn-sm" id="add-author" type="button">Add</button></div></div></div>`}
-            <div class="card-a"><div class="card-h"><h2>Search & social</h2></div><div class="card-b g g-2">
-              ${field("SEO title", `<input class="input" id="seo-title" value="${esc(d.seo.title)}" placeholder="${esc(d.title)}">`, { help: "Leave empty to use the title." })}
-              ${field("Meta description", `<textarea class="textarea" id="seo-desc" rows="2" style="min-height:64px" placeholder="${esc((d.excerpt || d.summary || "").slice(0, 155))}">${esc(d.seo.desc)}</textarea>`, { help: `<span id="seo-count">${(d.seo.desc || "").length}</span> / 160` })}
-              <div class="field-span" style="border:1px solid var(--ad-line);border-radius:10px;padding:12px 14px"><div class="small" style="color:var(--ok)">pips-ks.org › ${type} › ${esc(d.id || "…")}</div><div style="color:#1a0dab;font-size:1rem;margin:2px 0">${esc(d.seo.title || d.title || "Title")} | PIPS</div><div class="small">${esc((d.seo.desc || d.excerpt || d.summary || "").slice(0, 160))}</div></div>
-            </div></div>
-          </div>
-          <div class="sticky-col side-panel" id="ed-side">
-            <div class="card-a"><div class="card-h"><h2>Publishing</h2></div><div class="card-b">
-              ${field("Status", A.select("status", STATUSES, d.status, 'id="status"'))}
-              <div id="sched" ${d.status === "Scheduled" ? "" : "hidden"} style="margin-top:14px">${field("Publish at", `<input class="input" type="datetime-local" id="publishAt" value="${esc(d.publishAt || "")}">`, { help: "Pristina time (CET)" })}</div>
-              <div style="margin-top:14px">${field(T.dateLabel, `<input class="input" type="date" id="iso" value="${esc(d.iso || "")}">`)}</div>
-              <div class="stack-2" style="margin-top:14px">${type === "activities" ? toggle("featured", d.featured, "Show on homepage", "Latest activities row (3 most recent featured)") + toggle("newsFeatured", d.newsFeatured, "Featured in News", "Reuses this entry in the News feed") : toggle("featured", d.featured, "Show on homepage", "Research & publications tabs")}</div>
-            </div></div>
-            <div class="card-a"><div class="card-h"><h2>${type === "activities" ? "Cover image" : "Cover"}</h2></div><div class="card-b">
-              <div class="img-slot ${img ? "has" : ""}" style="${type === "activities" ? "" : "aspect-ratio:3/4;max-width:220px;margin:0 auto"}">${img ? `<img src="${esc(src(img))}" alt="">` : `<span>${icon("image", "i-lg")}</span>`}<div class="over"><button class="btn btn-sm" type="button" id="pick-img">${img ? "Replace" : "Choose image"}</button></div></div>
-              ${type === "activities" ? `<p class="small" style="margin:8px 0 0">16:9, at least 1600 × 900. Alt text comes from the media library.</p>` : ""}
-            </div></div>
-            <div class="card-a"><div class="card-h"><h2>Classification</h2></div><div class="card-b">
-              ${field(T.catLabel, A.select("cat", S().taxonomies[T.catTax], d[T.catKey], 'id="cat"'))}
-              ${type === "research" ? `<div class="field" style="margin-top:14px"><label>Topics</label><div class="chips" id="topics">${S().taxonomies.researchTopics.map(t => `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${(d.topics || []).includes(t)}">${esc(t)}</button>`).join("")}</div><span class="help">First selected topic is the primary tag on cards.</span></div>` : ""}
-              ${type !== "publications" ? `<div style="margin-top:14px">${field("Programme", A.select("program", [["", "None"]].concat((A.DATA.programs || []).map(p => [p.key, p.name])), d.program || "", 'id="program"'))}</div>` : ""}
-              ${type === "activities" ? `<div style="margin-top:14px">${field("Location", `<input class="input" id="location" value="${esc(d.location || "")}" placeholder="e.g. Pristina">`)}</div>` : ""}
-            </div></div>
-            ${type === "activities" ? `<div class="card-a"><div class="card-h"><h2>Supported by</h2></div><div class="card-b"><div class="chips" id="donors">${donorsAll.filter(dn => dn.current || (d.donors || []).some(n => dn.name.includes(n) || n.includes(dn.short))).map(dn => `<button type="button" class="chip" data-donor="${esc(dn.short)}" aria-pressed="${(d.donors || []).some(n => dn.name.includes(n) || n === dn.short || dn.name === n)}">${esc(dn.short)}</button>`).join("")}</div><p class="small" style="margin:8px 0 0">Logos link to the Donors page.</p></div></div>` : ""}
-            <div class="card-a"><div class="card-h"><h2>Translations</h2></div><div class="card-b">${["sq", "sr"].map(k => `<div class="row" style="padding:6px 0"><span style="width:70px">${LANG_NAME[k]}</span>${A.select("ls-" + k, [["off", "Not started"], ["part", "In progress"], ["on", "Complete"]], d.langs[k], `data-ls="${k}" style="min-height:34px"`)}</div>`).join("")}<p class="small" style="margin:8px 0 0">Machine-translation drafts can be added later — a human always reviews before “Complete”.</p></div></div>
-            <div class="card-a"><div class="card-h"><h2>Revisions</h2><span class="sub">${d.revisions.length}</span></div><div class="card-b"><ul class="feed">${d.revisions.slice(0, 5).map((r, i) => `<li><span class="fi">${icon("history")}</span><div><p>${esc(r.note)}</p><small>${esc(A.userName(r.by))} · ${fmtDT(r.at)}${i ? ` · <button class="reveal-btn" type="button" data-restore="${i}">Restore</button>` : " · current"}</small></div></li>`).join("")}</ul></div></div>
-            ${!isNew && edit ? `<button class="btn btn-danger btn-block" id="trash" style="margin-top:16px">${icon("trash", "i-sm")} Move to trash</button>` : ""}
-          </div>
-        </div>`;
-      A.bindRte(v);
-      bind();
+        <div class="side-col">
+          <div class="card-a"><div class="card-h"><h2>Publishing</h2></div><div class="card-b form-stack" id="base">
+            ${field("Status", select("status", [["PUBLISHED", "Published"], ["DRAFT", "Draft"]], a.status, dis))}
+            ${field("Publish date", `<input class="input" type="datetime-local" name="publishAt" value="${toLocalInput(a.publishAt)}" ${dis}>`, { help: "Lists are ordered by this date. A future date keeps it hidden until then." })}
+            ${field("Expiry date", `<input class="input" type="datetime-local" name="expireAt" value="${toLocalInput(a.expireAt)}" ${dis}>`, { help: "Optional. Hidden from the site after this date." })}
+            ${toggle("featured", a.featured, "Featured", "Shown in the home page slider")}
+            ${field("Opens as", select("detailType", [["TEXT", "Its own page"], ["NONE", "List only (no page)"], ["LINK", "External link"]], a.detailType, dis))}
+            <div data-when="LINK" ${a.detailType === "LINK" ? "" : "hidden"}>${field("Link", input("linkUrl", a.linkUrl, `type="url" placeholder="https://" ${dis}`))}</div>
+          </div></div>
+          <div class="card-a"><div class="card-h"><h2>Cover image</h2></div><div class="card-b" id="cover"></div></div>
+          <div class="card-a"><div class="card-h"><h2>Categories</h2></div><div class="card-b"><div class="check-list">${cats.map(([c, dp]) => `<label class="check" style="padding-left:${dp * 18}px"><input type="checkbox" name="cat" value="${c.id}" ${a.categories.includes(c.id) ? "checked" : ""} ${dis}> ${esc(c.name.sq || c.name.en)}${c.isActive ? "" : ' <span class="small">(inactive)</span>'}</label>`).join("")}</div></div></div>
+          <div class="card-a"><div class="card-h"><h2>Program and year</h2></div><div class="card-b form-stack">
+            <div class="check-list">${A.S.lookups.programs.map(p => `<label class="check"><input type="checkbox" name="prog" value="${p.id}" ${a.programs.includes(p.id) ? "checked" : ""} ${dis}> ${esc(p.name.sq || p.key)}</label>`).join("")}</div>
+            ${field("Year", input("publicationYear", a.publicationYear, `type="number" min="1990" max="2100" ${dis}`))}
+            ${field("Research type", select("analyticalType", [["", "Not research"], ...ANALYTICAL, ...(a.analyticalType && !ANALYTICAL.includes(a.analyticalType) ? [a.analyticalType] : [])], a.analyticalType || "", dis), { help: "Set for publications that also appear under Research." })}
+          </div></div>
+          <div class="card-a"><div class="card-h"><h2>Display</h2></div><div class="card-b form-stack">
+            ${toggle("showCover", a.showCover, "Show the cover on the page")}
+            ${toggle("showGallery", a.showGallery, "Show the gallery on the page")}
+            ${toggle("hideDefaultLocale", a.hideDefaultLocale, "Hide on the English site until translated")}
+          </div></div>
+        </div>
+      </div>`;
+    bindRte(v);
+    if (!editBase) $$(".side-col input, .side-col select", v).forEach(x => { x.disabled = true; });
+    v.addEventListener("input", () => { dirty = true; });
+    $$("[data-lang]", v).forEach(b => b.onclick = () => { lang = b.dataset.lang; $$("[data-lang]", v).forEach(x => x.setAttribute("aria-pressed", x === b)); $$("[data-lang-panel]", v).forEach(p => { p.hidden = p.dataset.langPanel !== lang; }); });
+    $("[name=detailType]", v).onchange = e => { $("[data-when=LINK]", v).hidden = e.target.value !== "LINK"; };
+
+    const coverBox = () => {
+      const c = $("#cover", v);
+      c.innerHTML = `${a.cover ? `<img src="${esc(a.cover.thumb)}" alt="" style="width:100%;border-radius:8px;display:block">` : `<p class="small" style="margin:0">No cover image.</p>`}
+        ${editBase && !isNew ? `<div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><label class="btn btn-secondary btn-sm">${icon("upload", "i-sm")} Upload<input type="file" accept="image/*" hidden id="cv-up"></label><button class="btn btn-ghost btn-sm" id="cv-pick">From library</button>${a.cover ? `<button class="btn btn-ghost btn-sm" id="cv-rm">Remove</button>` : ""}</div>` : ""}`;
+      const up = $("#cv-up", c); if (up) up.onchange = async e => { const fd = new FormData(); fd.append("file", e.target.files[0]); try { a = await api("POST", `/articles/${a.id}/cover`, fd); coverBox(); toast("Cover updated"); } catch (ex) { apiFail(ex, "Upload failed"); } };
+      const pk = $("#cv-pick", c); if (pk) pk.onclick = () => A.pickMedia(async m => { try { a = await api("PUT", `/articles/${a.id}`, { base: { coverFileId: m.id } }); coverBox(); toast("Cover updated"); } catch (ex) { apiFail(ex); } });
+      const rm = $("#cv-rm", c); if (rm) rm.onclick = async () => { try { a = await api("PUT", `/articles/${a.id}`, { base: { coverFileId: null } }); coverBox(); toast("Cover removed"); } catch (ex) { apiFail(ex); } };
+    };
+    coverBox();
+
+    function collectTr(l) {
+      const g = n => { const el = $(`[name="${l}.${n}"]`, v); return el ? el.value.trim() : ""; };
+      const summary = rteHtml(v, `${l}-summary`), body = rteHtml(v, `${l}-body`);
+      return { title: g("title"), subtitle: g("subtitle") || null, summary: summary == null ? undefined : (summary.replace(/<br>|\s/g, "") ? summary : null), bodyHtml: body == null ? undefined : body, slug: g("slug") || undefined, metaTitle: g("metaTitle") || null, metaDescription: g("metaDescription") || null, metaKeywords: g("metaKeywords") || null };
     }
-    function collect() {
-      const l = L();
-      l.title = $("#title", v).value.trim();
-      if (type === "activities") l.excerpt = $("#excerpt", v).value.trim(); else l.summary = $("#excerpt", v).value.trim();
-      const rb = $("[data-rte=body] .rte-body", v); if (rb) l.body = $$("p,h2,blockquote,li", rb).map(p => p.innerText.trim()).filter(Boolean);
-      if (lang === "en") { const s = $("#slug", v); d.id = slugify(s.value || d.title); }
-      d.status = $("#status", v).value; d.publishAt = ($("#publishAt", v) || {}).value || d.publishAt;
-      d.iso = $("#iso", v).value || d.iso; d.date = isoToLabel(d.iso); d.year = +String(d.iso).slice(0, 4);
-      d[T.catKey] = $("#cat", v).value;
-      const pr = $("#program", v); if (pr) d.program = pr.value || null;
-      const lo = $("#location", v); if (lo) d.location = lo.value || null;
-      const fe = $("[name=featured]", v); if (fe) d.featured = fe.checked;
-      const nf = $("[name=newsFeatured]", v); if (nf) d.newsFeatured = nf.checked;
-      d.seo = { title: $("#seo-title", v).value, desc: $("#seo-desc", v).value };
-      $$("[data-ls]", v).forEach(s => d.langs[s.dataset.ls] = s.value);
-      if (d.title) d.langs.en = "on";
-      if (lang !== "en" && l.title && d.langs[lang] === "off") d.langs[lang] = "part";
-    }
-    function bind() {
-      const ta = $("#title", v); const grow = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }; grow(); ta.addEventListener("input", grow);
-      if (isNew && lang === "en") ta.addEventListener("input", () => { const s = $("#slug", v); if (!s.dataset.touched) s.value = slugify(ta.value); });
-      const sl = $("#slug", v); if (sl) sl.addEventListener("input", () => sl.dataset.touched = "1");
-      const rs = $("#reslug", v); if (rs) rs.onclick = () => { sl.value = slugify(ta.value); };
-      v.addEventListener("input", () => dirty = true, { once: true });
-      $$("[data-lang]", v).forEach(b => b.onclick = () => { collect(); lang = b.dataset.lang; history.replaceState(null, "", `#/content/${type}/${id}${lang !== "en" ? "?lang=" + lang : ""}`); draw(); });
-      $("#status", v).onchange = e => $("#sched", v).hidden = e.target.value !== "Scheduled";
-      const sd = $("#seo-desc", v); sd.oninput = () => $("#seo-count", v).textContent = sd.value.length;
-      $("#pick-img", v).onclick = () => A.pickMedia(m => { collect(); if (type === "activities") d.image = m.url; else d.cover = m.url; if (m.type === "image" && !m.alt) toast("This image has no alt text yet — add it in the media library"); draw(); });
-      const ag = $("#addgal", v); if (ag) ag.onclick = () => A.pickMedia(m => { collect(); d.gallery = (d.gallery || []).concat(m.url); draw(); });
-      $$("[data-delgal]", v).forEach(b => b.onclick = () => { collect(); d.gallery.splice(+b.dataset.delgal, 1); draw(); });
-      $$("[data-topic]", v).forEach(b => b.onclick = () => { const t = b.dataset.topic, i = d.topics.indexOf(t); i >= 0 ? d.topics.splice(i, 1) : d.topics.push(t); d.topic = d.topics[0] || null; b.setAttribute("aria-pressed", i < 0); });
-      $$("[data-donor]", v).forEach(b => b.onclick = () => { const n = b.dataset.donor; const on = b.getAttribute("aria-pressed") === "true"; const full = donorsAll.find(x => x.short === n); d.donors = (d.donors || []).filter(x => !(x === n || (full && (full.name === x || full.name.includes(x))))); if (!on) d.donors.push(n); b.setAttribute("aria-pressed", !on); });
-      const aa = $("#add-author", v); if (aa) aa.onclick = () => { const val = $("#author-in", v).value.trim(); if (!val) return; collect(); d.authors = (d.authors || []).concat(val); draw(); };
-      $$("[data-dela]", v).forEach(b => b.onclick = () => { collect(); d.authors.splice(+b.dataset.dela, 1); draw(); });
-      const pd = $("#pdfdrop", v); if (pd) { const fi = $("input", pd); pd.onclick = () => fi.click(); pd.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } }; fi.onchange = () => { if (!fi.files[0]) return; collect(); A.addUpload(fi.files[0]); d.pdf = d.pdf || "#uploaded"; toast(`${fi.files[0].name} uploaded`); draw(); }; }
-      const rp = $("#replace-pdf", v); if (rp) rp.onclick = () => $("#pdfdrop input", v).click();
-      $$("[data-restore]", v).forEach(b => b.onclick = () => confirmBox({ title: "Restore this revision?", text: "The current version is kept in the history, so you can switch back.", ok: "Restore", onOk() { toast("Revision restored (prototype)"); } }));
-      $("#preview", v).onclick = () => { collect(); preview(); };
-      const save = (publish) => {
-        collect();
-        if (!d.title) { toast("Add an English title first"); lang = "en"; draw(); $("#title", v).focus(); return; }
-        if (publish && d.status !== "Scheduled") d.status = "Published";
-        if (!publish && d.status === "Published") d.status = "Draft";
-        if (d.status === "Scheduled" && !d.publishAt) { toast("Pick a publish date and time"); $("#publishAt", v).focus(); return; }
-        const doSave = () => {
-          if (!isNew && x && x.id !== d.id && list.some(i => i.id === d.id)) { toast("Another item already uses this URL slug"); return; }
-          if (list.some(i => i !== x && i.id === d.id)) d.id += "-" + Date.now().toString(36).slice(-3);
-          d.updated = nowISO(); d.by = A.me().id;
-          d.revisions.unshift({ at: d.updated, by: d.by, note: publish ? (d.status === "Scheduled" ? "Scheduled for " + fmtDT(d.publishAt) : "Published") : "Saved draft" });
-          if (isNew) list.unshift(d); else Object.assign(x, d);
-          A.log((publish ? (d.status === "Scheduled" ? "Scheduled " : isNew ? "Published " : "Updated ") : "Saved draft of ") + T.one, d.title);
-          A.save(); A.refreshNav(); dirty = false;
-          toast(publish ? (d.status === "Scheduled" ? "Scheduled" : "Published — live on the site") : "Draft saved");
-          location.hash = `#/content/${type}/${d.id}`; if (!isNew) A.render();
-        };
-        const missing = ["sq", "sr"].filter(k => S().settings.languages[k] && d.langs[k] !== "on");
-        if (publish && missing.length) confirmBox({ title: "Publish without all translations?", text: `${missing.map(k => LANG_NAME[k]).join(" and ")} ${missing.length > 1 ? "aren't" : "isn't"} complete. Visitors in ${missing.length > 1 ? "those languages" : "that language"} will see the English version${S().settings.fallback ? " with a small “Available in English” note" : ""}.`, ok: "Publish anyway", onOk() { doSave(); } });
-        else doSave();
+    function collectBase() {
+      const val = n => $(`[name="${n}"]`, v);
+      const dt = n => val(n).value ? new Date(val(n).value).toISOString() : null;
+      return {
+        status: val("status").value, publishAt: dt("publishAt") || new Date().toISOString(), expireAt: dt("expireAt"),
+        featured: val("featured").checked, detailType: val("detailType").value, linkUrl: val("detailType").value === "LINK" ? (val("linkUrl").value.trim() || null) : a.linkUrl,
+        showCover: val("showCover").checked, showGallery: val("showGallery").checked, hideDefaultLocale: val("hideDefaultLocale").checked,
+        publicationYear: val("publicationYear").value ? +val("publicationYear").value : null, analyticalType: val("analyticalType").value || null,
+        categories: $$("[name=cat]:checked", v).map(x => +x.value), programs: $$("[name=prog]:checked", v).map(x => +x.value),
       };
-      const sdr = $("#save-draft", v); if (sdr) sdr.onclick = () => save(false);
-      const pb = $("#publish", v); if (pb) pb.onclick = () => save(true);
-      const tr = $("#trash", v); if (tr) tr.onclick = () => confirmBox({ title: "Move to trash?", text: "Removed from the site; restorable for 30 days.", ok: "Move to trash", danger: true, onOk() { list.splice(list.indexOf(x), 1); A.log("Moved to trash", x.title); A.save(); A.refreshNav(); location.hash = "#/content/" + type; toast("Moved to trash"); } });
-      if (!edit) $$("#ed-main input, #ed-main textarea, #ed-side input, #ed-side select, .rte-body", v).forEach(e => { e.disabled = true; e.contentEditable = false; });
     }
-    function preview() {
-      const l = L(), img = d.image || d.cover;
-      modal({ title: `Preview · ${LANG_NAME[lang]}`, wide: true, body: `<div class="preview-frame"><div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">pips-ks.org/${lang === "en" ? "" : lang + "/"}${type}/${esc(d.id || "new")}</span></div>
-        <div style="padding:28px 32px;max-height:64vh;overflow:auto">${img ? `<img src="${esc(src(img))}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:18px">` : ""}
-        <div class="tag-row" style="margin-bottom:10px"><span class="tag tag-gold">${esc(d[T.catKey] || "")}</span>${d.date ? `<span class="tag tag-gray">${esc(d.date)}</span>` : ""}${d.location ? `<span class="tag tag-gray">${esc(d.location)}</span>` : ""}</div>
-        <h1 style="font-size:1.75rem">${esc(l.title || d.title || "Untitled")}</h1><p class="lede">${esc(l.excerpt || l.summary || d.excerpt || d.summary || "")}</p>
-        ${(l.body && l.body.length ? l.body : d.body || []).map(p => `<p>${esc(p)}</p>`).join("")}
-        ${d.donors && d.donors.length ? `<p class="small" style="margin-top:20px;border-top:1px solid var(--hairline);padding-top:12px">Supported by ${esc(d.donors.join(", "))}</p>` : ""}</div></div>`,
-        foot: `<a class="btn btn-secondary" href="../${T.pub}${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${icon("external", "i-sm")} Open live page</a><button class="btn btn-primary" data-close>Close preview</button>` });
-    }
-    draw();
+    $("#save", v).onclick = async () => {
+      const btn = $("#save", v);
+      const sq = collectTr("sq"), en = collectTr("en");
+      const bad = n => { const f = $(`[name="${n}"]`, v).closest(".field"); f.classList.add("is-error"); };
+      if (editBase && !sq.title) { $$("[data-lang]", v)[0].click(); bad("sq.title"); return toast("The Albanian title is required.", null, "bad"); }
+      const base = editBase ? collectBase() : null;
+      if (base && base.detailType === "LINK" && !/^https?:\/\//.test(base.linkUrl || "")) { bad("linkUrl"); return toast("Enter the external link (https://…).", null, "bad"); }
+      let enOut;
+      if (en.title) enOut = en;
+      else if (a.translations.en && editBase) {
+        if (!confirm("The English title is empty. Remove the English translation?")) return;
+        enOut = null;
+      }
+      btn.disabled = true;
+      try {
+        if (!editBase) {
+          if (!en.title) { bad("en.title"); return toast("Enter the English title.", null, "bad"); }
+          a = await api("PUT", `/articles/${a.id}/translations/en`, en);
+        } else if (isNew) {
+          a = await api("POST", "/articles", { base, translations: { sq, ...(enOut ? { en: enOut } : {}) } });
+          dirty = false; toast("Article created"); location.hash = "#/articles/" + a.id; return;
+        } else a = await api("PUT", `/articles/${a.id}`, { base, translations: { sq, ...(enOut !== undefined ? { en: enOut } : {}) } });
+        dirty = false; toast("Saved"); A.render();
+      } catch (ex) { apiFail(ex); } finally { btn.disabled = false; }
+    };
+    const del = $("#del", v); if (del) del.onclick = () => confirmBox({ title: "Delete this article?", text: "It disappears from the site. The text and its versions stay in the database.", ok: "Delete", danger: true, async onOk() { try { await api("DELETE", "/articles/" + a.id); dirty = false; toast("Deleted"); location.hash = "#/articles"; } catch (ex) { apiFail(ex); } } });
+    window.onbeforeunload = () => (dirty ? "" : undefined);
+    addEventListener("hashchange", () => { window.onbeforeunload = null; }, { once: true });
+    if (isNew) return;
+
+    /* Documents */
+    const docsCard = () => {
+      const c = $("#docs-card", v);
+      c.innerHTML = `<div class="card-h"><h2>Documents</h2><span class="sub">${a.documents.length}</span>${editBase ? `<div class="actions"><label class="btn btn-secondary btn-sm">${icon("upload", "i-sm")} Add document<input type="file" hidden id="doc-up"></label></div>` : ""}</div>
+        ${a.documents.length ? `<table class="tbl"><thead><tr><th>Title</th><th>File</th><th class="right">Downloads</th><th>Visible</th><th></th></tr></thead><tbody>${a.documents.map((d, i) => `<tr data-doc="${d.id}">
+          <td>${editBase ? `<input class="input" data-dtitle value="${esc(d.title || "")}" style="min-height:34px">` : esc(d.title || d.fileName)}</td>
+          <td><a href="${esc(d.url)}?inline=1" target="_blank" rel="noopener" class="small">${esc(d.fileName)}</a><span class="t-sub">${(d.extension || "").toUpperCase()} · ${fmtSize(d.size)}</span></td>
+          <td class="right num">${d.downloadCount.toLocaleString("en")}</td>
+          <td>${editBase ? `<label class="toggle"><input type="checkbox" data-dvis ${d.visible ? "checked" : ""}><span></span></label>` : d.visible ? "Yes" : "No"}</td>
+          <td class="right nowrap">${editBase ? `<button class="icon-btn" data-dup="${i}" ${i ? "" : "disabled"} aria-label="Move up" style="transform:rotate(180deg)">${icon("chevd", "i-sm")}</button><button class="icon-btn" data-drm aria-label="Remove">${icon("trash", "i-sm")}</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="card-b small">No documents. On the site, documents open in the page and can be downloaded.</div>`}`;
+      const patch = async (docId, body, msg) => { try { a = await api("PATCH", `/articles/${a.id}/documents/${docId}`, body); docsCard(); if (msg) toast(msg); } catch (ex) { apiFail(ex); } };
+      $$("tr[data-doc]", c).forEach(tr => {
+        const docId = +tr.dataset.doc, t = $("[data-dtitle]", tr), vis = $("[data-dvis]", tr), rm = $("[data-drm]", tr), upb = $("[data-dup]", tr);
+        if (t) t.onchange = () => patch(docId, { title: t.value.trim() || null }, "Title saved");
+        if (vis) vis.onchange = () => patch(docId, { visible: vis.checked }, vis.checked ? "Shown" : "Hidden");
+        if (upb) upb.onclick = async () => {
+          const i = +upb.dataset.dup, order = a.documents.map(d => d.id);
+          [order[i - 1], order[i]] = [order[i], order[i - 1]];
+          try { for (const [k, d] of order.entries()) await api("PATCH", `/articles/${a.id}/documents/${d}`, { position: k }); a = await api("GET", "/articles/" + a.id); docsCard(); } catch (ex) { apiFail(ex); }
+        };
+        if (rm) rm.onclick = () => confirmBox({ title: "Remove this document from the article?", text: "The file stays in the library; old download links keep working.", ok: "Remove", danger: true, async onOk() { try { a = await api("DELETE", `/articles/${a.id}/documents/${docId}`); docsCard(); toast("Removed"); } catch (ex) { apiFail(ex); } } });
+      });
+      const up = $("#doc-up", c); if (up) up.onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        const fd = new FormData(); fd.append("title", f.name.replace(/\.[^.]+$/, "")); fd.append("file", f, f.name);
+        toast("Uploading…");
+        try { a = await api("POST", `/articles/${a.id}/documents`, fd); docsCard(); toast("Document added"); } catch (ex) { apiFail(ex, "Upload failed"); }
+      };
+    };
+    docsCard();
+
+    /* Gallery */
+    const galCard = () => {
+      const c = $("#gal-card", v), items = a.gallery.filter(g => !g.isCoverCopy);
+      c.innerHTML = `<div class="card-h"><h2>Gallery</h2><span class="sub">${items.length}</span>${editBase ? `<div class="actions"><button class="btn btn-ghost btn-sm" id="g-video">${icon("play", "i-sm")} Add video</button><label class="btn btn-secondary btn-sm">${icon("upload", "i-sm")} Add photos<input type="file" accept="image/*" multiple hidden id="g-up"></label></div>` : ""}</div>
+        ${items.length ? `<div class="media-grid" id="g-grid">${items.map(g => `<div class="media-tile ${g.visible ? "" : "is-hidden"}" data-id="${g.id}">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy">` : icon("play")}<span>${esc(g.title || (g.mediaType === "VIDEO" ? g.embedUrl : ""))}</span>
+          ${editBase ? `<div class="tile-actions"><button class="icon-btn" data-gvis aria-label="${g.visible ? "Hide" : "Show"}">${icon(g.visible ? "eye" : "eyeoff", "i-sm")}</button><button class="icon-btn" data-grm aria-label="Remove">${icon("trash", "i-sm")}</button></div>` : ""}</div>`).join("")}</div>
+          ${editBase ? `<p class="small" style="padding:0 14px 12px">Drag to reorder.</p>` : ""}` : `<div class="card-b small">No photos.</div>`}`;
+      $$("[data-id]", c).forEach(t => {
+        const g = a.gallery.find(x => x.id === +t.dataset.id);
+        const vis = $("[data-gvis]", t), rm = $("[data-grm]", t);
+        if (vis) vis.onclick = async () => { try { await api("PATCH", `/gallery/${g.id}`, { visible: !g.visible }); g.visible = !g.visible; galCard(); } catch (ex) { apiFail(ex); } };
+        if (rm) rm.onclick = () => confirmBox({ title: "Remove this photo?", text: "It is removed from the article's gallery.", ok: "Remove", danger: true, async onOk() { try { await api("DELETE", `/gallery/${g.id}`); a.gallery = a.gallery.filter(x => x !== g); galCard(); toast("Removed"); } catch (ex) { apiFail(ex); } } });
+      });
+      const grid = $("#g-grid", c);
+      if (grid && editBase) sortable(grid, ".media-tile", async ids => {
+        try { await Promise.all(ids.map((gid, i) => api("PATCH", `/gallery/${gid}`, { position: i }))); a.gallery.sort((x, y) => ids.indexOf(String(x.id)) - ids.indexOf(String(y.id))); toast("Order saved"); } catch (ex) { apiFail(ex); }
+      });
+      const up = $("#g-up", c); if (up) up.onchange = async e => {
+        const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f, f.name));
+        toast(`Uploading ${e.target.files.length} photo(s)…`);
+        try { const r = await api("POST", `/articles/${a.id}/gallery`, fd); a = r; galCard(); const n = (r.rejected || []).length; toast(n ? `${n} file(s) were not images` : "Photos added", null, n ? "bad" : undefined); } catch (ex) { apiFail(ex, "Upload failed"); }
+      };
+      const vb = $("#g-video", c); if (vb) vb.onclick = () => modal({ title: "Add a video", body: field("YouTube or Vimeo link", input("embedUrl", "", 'type="url" placeholder="https://www.youtube.com/watch?v=…"')),
+        foot: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok>Add</button>`,
+        onMount(el, o) { $("[data-ok]", el).onclick = async () => { try { a = await api("POST", `/articles/${a.id}/gallery/embed`, { embedUrl: $("[name=embedUrl]", el).value.trim() }); o.close(); galCard(); toast("Video added"); } catch (ex) { $("[name=embedUrl]", el).closest(".field").classList.add("is-error"); } }; } });
+    };
+    galCard();
+
+    /* Versions */
+    const revCard = async () => {
+      const c = $("#rev-card", v);
+      const revs = await api("GET", `/articles/${a.id}/revisions`);
+      c.innerHTML = `<div class="card-h"><h2>Versions</h2><span class="sub">${revs.length}</span></div><div class="card-b"><ul class="rev-list">${revs.slice(0, 30).map(r => `<li><span class="grow"><b>${fmtDT(r.createdAt)}</b> · ${esc(r.by || (r.source === "LEGACY" ? "DNN" : "—"))}${r.source === "LEGACY" ? ` ${pill(r.kind === "legacy-original" ? "Original DNN text" : "DNN history", "gray", true)}` : ""}<span class="t-sub">${esc(r.title || "")}</span></span>
+        <button class="btn btn-ghost btn-sm" data-rv="${r.id}">View</button>${editBase ? `<button class="btn btn-ghost btn-sm" data-rr="${r.id}">Restore</button>` : ""}</li>`).join("") || `<li class="small">No earlier versions.</li>`}</ul>${revs.length > 30 ? `<p class="small">Showing the latest 30 of ${revs.length}.</p>` : ""}</div>`;
+      $$("[data-rv]", c).forEach(b => b.onclick = async () => {
+        const r = await api("GET", `/articles/${a.id}/revisions/${b.dataset.rv}`), s = r.snapshot || {};
+        const t = s.translations ? s.translations.sq : s.sq;
+        let body = t ? (t.bodyHtml || t.article || "") : "";
+        if (/&lt;\/?[a-z]/i.test(body)) body = new DOMParser().parseFromString(body, "text/html").documentElement.textContent;
+        modal({ title: `Version of ${fmtDT(r.createdAt)}`, wide: true, body: `<h3 style="margin-top:0">${esc(t ? t.title : "")}</h3><iframe sandbox="" style="width:100%;height:50vh;border:1px solid var(--ad-line);border-radius:8px" srcdoc="${esc("<meta charset=utf-8><body style='font:14px/1.6 system-ui;padding:12px'>" + body)}"></iframe>`, foot: `<button class="btn btn-ghost" data-close>Close</button>` });
+      });
+      $$("[data-rr]", c).forEach(b => b.onclick = () => confirmBox({ title: "Restore this version?", text: "The current text is kept as a version too, so you can switch back.", ok: "Restore", async onOk() { try { a = await api("POST", `/articles/${a.id}/revisions/${b.dataset.rr}/restore`); toast("Version restored"); A.render(); } catch (ex) { apiFail(ex); } } }));
+    };
+    revCard().catch(apiFail);
   });
 
-  /* ---------- News & newsletter ---------- */
-  route(/^\/news$/, (v) => {
-    if (!A.can(PERM)) { v.innerHTML = locked("news"); return; }
-    const st = S().settings, acts = S().content.activities, edit = A.can(PERM, "F");
-    const issues = S().newsletterIssues = S().newsletterIssues || [
-      { id: "nl3", title: "PIPS Newsletter — September 2026", sent: "2026-10-01", recipients: 1261, opens: 48, status: "Sent" },
-      { id: "nl2", title: "PIPS Newsletter — Summer 2026", sent: "2026-07-15", recipients: 1203, opens: 44, status: "Sent" },
-      { id: "nl1", title: "Generation 24 starts — April 2026", sent: "2026-04-20", recipients: 1150, opens: 52, status: "Sent" }
-    ];
-    const feed = acts.filter(a => a.newsFeatured && a.status === "Published");
-    v.innerHTML = `${pageHead("News & newsletter", "The public News page shows a feed plus an always-visible subscribe field. Past newsletter issues can be listed below it.", `<a class="btn btn-secondary" href="../news.html" target="_blank" rel="noopener">${icon("external", "i-sm")} View News page</a>`)}
-      <div class="callout" style="margin-bottom:16px">${icon("info", "i-sm")}<span><b>Open item 7 — news source.</b> Recommended in the spec: reuse Activities with a “Featured in News” flag instead of a second content type. You can switch below; the other option adds a separate “News post” type.</span></div>
-      <div class="g g-main"><div>
-        <div class="card-a"><div class="card-h"><h2>News feed</h2><span class="sub">${feed.length} items</span>${edit ? `<div class="actions">${A.select("src", [["flag", "Source: Activities flagged “Featured in News”"], ["separate", "Source: separate News posts"]], st.newsSource, 'id="src" style="min-height:32px"')}</div>` : ""}</div>
-          ${st.newsSource === "flag" ? `<div class="card-b tight"><table class="tbl"><thead><tr><th>Activity</th><th>Category</th><th>Date</th><th>In news</th></tr></thead><tbody>${acts.filter(a => a.status === "Published").slice(0, 14).map(a => `<tr><td><a class="t-title" href="#/content/activities/${esc(a.id)}" style="text-decoration:none">${esc(a.title)}</a></td><td>${pill(a.category, "gray", true)}</td><td class="nowrap">${esc(a.date)}</td><td><label class="toggle"><input type="checkbox" data-nf="${esc(a.id)}" ${a.newsFeatured ? "checked" : ""} ${edit ? "" : "disabled"} aria-label="Featured in news"></label></td></tr>`).join("")}</tbody></table></div>`
-          : `<div class="card-b">${empty("No separate news posts yet", "Short announcements and press mentions would live here, apart from Activities.", edit ? `<button class="btn btn-primary" id="newpost">${icon("plus", "i-sm")} New news post</button>` : "")}</div>`}
-        </div>
-        <div class="card-a"><div class="card-h"><h2>Newsletter archive</h2><span class="sub">optional section on /news</span>${edit ? `<div class="actions"><button class="btn btn-secondary btn-sm" id="add-issue">${icon("plus", "i-sm")} Add issue</button></div>` : ""}</div><div class="card-b tight"><table class="tbl"><thead><tr><th>Issue</th><th>Sent</th><th class="right">Recipients</th><th class="right">Open rate</th><th>Listed</th></tr></thead><tbody>${issues.map(i => `<tr><td><span class="t-title">${esc(i.title)}</span></td><td>${fmtD(i.sent)}</td><td class="right num">${i.recipients.toLocaleString("en")}</td><td class="right num">${i.opens}%</td><td><label class="toggle"><input type="checkbox" checked ${edit ? "" : "disabled"} aria-label="Show on site"></label></td></tr>`).join("")}</tbody></table></div></div>
-      </div><div>
-        <div class="card-a"><div class="card-h"><h2>Newsletter tool</h2><span class="open-item">Open item 9</span></div><div class="card-b">
-          <div class="row" style="margin-bottom:12px"><span class="avatar ink">${esc(st.newsletter[0])}</span><div><b style="color:var(--ink)">${esc(st.newsletter)}</b><div class="small">${st.newsletterConnected ? "Connected · syncs new subscribers every 5 min" : "Not connected"}</div></div>${st.newsletterConnected ? pill("Connected", "ok") : pill("Off", "gray")}</div>
-          <p class="small">Subscribe forms on the site (footer, homepage band, News page) add contacts to the “Website” list with their language. Campaigns are written and sent in ${esc(st.newsletter)}.</p>
-          <div class="row"><a class="btn btn-secondary btn-sm" href="#/subscribers">${icon("users", "i-sm")} ${S().subscriberTotal.toLocaleString("en")} subscribers</a><a class="btn btn-ghost btn-sm" href="#/settings?tab=integrations">Change</a></div>
-        </div></div>
-      </div></div>`;
-    $$("[data-nf]", v).forEach(cb => cb.onchange = () => { acts.find(a => a.id === cb.dataset.nf).newsFeatured = cb.checked; A.save(); toast(cb.checked ? "Added to News" : "Removed from News"); });
-    const sr = $("#src", v); if (sr) sr.onchange = () => { st.newsSource = sr.value; A.log("Changed news source", sr.value === "flag" ? "Activities flag" : "Separate news posts", "settings"); A.save(); A.render(); };
-    const np = $("#newpost", v); if (np) np.onclick = () => toast("Would open the editor for the News post type (same editor as Activities)");
-    const ai = $("#add-issue", v); if (ai) ai.onclick = () => modal({ title: "Add newsletter issue", body: `${field("Title", input("t", "PIPS Newsletter — October 2026"))}<div style="margin-top:12px">${field("Sent on", input("d", "2026-10-31", 'type="date"'))}</div><div style="margin-top:12px">${field("Web version", A.select("w", [`Import from ${S().settings.newsletter} campaign`, "Upload PDF"], ""))}</div>`, foot: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok>Add</button>`, onMount(el, o) { $("[data-ok]", el).onclick = () => { const f = formData(el); issues.unshift({ id: uid("nl"), title: f.t, sent: f.d, recipients: S().subscriberTotal, opens: 0, status: "Sent" }); A.save(); o.close(); A.render(); toast("Issue added"); }; } });
+  /* ---------- Categories and programs ---------- */
+  route(/^\/categories$/, async (v, _, __, live) => {
+    if (!can(EDIT)) { v.innerHTML = locked("categories"); return; }
+    loading(v);
+    const [cats, progs] = await Promise.all([api("GET", "/categories"), api("GET", "/programs")]);
+    if (!live()) return;
+    const byParent = p => cats.filter(c => (c.parentId || null) === p).sort((x, y) => x.position - y.position || x.id - y.id);
+    const rows = [], walk = (p, dp) => byParent(p).forEach(c => { rows.push([c, dp]); walk(c.id, dp + 1); }); walk(null, 0);
+    const nm = (c, l) => (c.translations[l] ? c.translations[l].name : "");
+    v.innerHTML = `${pageHead("Categories & programs", "Categories decide where an article appears on the site (Activities, Publications, Staff, Board, Donors…). Programs and year are the old custom fields.")}
+      <div class="card-a"><div class="card-h"><h2>Categories</h2><span class="sub">${cats.length}</span><div class="actions"><button class="btn btn-secondary btn-sm" id="c-add">${icon("plus", "i-sm")} Add category</button></div></div>
+        <table class="tbl"><thead><tr><th>Name (sq)</th><th>English</th><th class="right">Articles</th><th>Active</th><th></th></tr></thead><tbody>${rows.map(([c, dp]) => `<tr class="is-click" data-c="${c.id}"><td><span class="t-title" style="padding-left:${dp * 20}px">${dp ? "– " : ""}${esc(nm(c, "sq"))}</span>${c.legacyId ? `<span class="t-sub" style="padding-left:${dp * 20}px">DNN ${c.legacyId}</span>` : ""}</td><td>${esc(nm(c, "en") || "—")}</td><td class="right num">${c.articles}</td><td>${c.isActive ? pill("Active", "ok") : pill("Inactive", "gray")}</td><td class="right">${icon("chev", "i-sm")}</td></tr>`).join("")}</tbody></table></div>
+      <div class="card-a"><div class="card-h"><h2>Programs</h2><span class="sub">${progs.length}</span><div class="actions"><button class="btn btn-secondary btn-sm" id="p-add">${icon("plus", "i-sm")} Add program</button></div></div>
+        <table class="tbl"><thead><tr><th>Name (sq)</th><th>English</th><th>Key</th><th></th></tr></thead><tbody>${progs.map(p => `<tr class="is-click" data-p="${p.id}"><td class="t-title">${esc(p.name.sq || "")}</td><td>${esc(p.name.en || "—")}</td><td class="code">${esc(p.key)}</td><td class="right">${icon("chev", "i-sm")}</td></tr>`).join("")}</tbody></table></div>`;
+    const reloadLookups = async () => { await A.boot(); A.render(); };
+    const catForm = c => drawer({ title: c ? "Edit category" : "New category", body: `<div class="form-stack">
+        ${field("Name (Albanian)", input("sq", c ? nm(c, "sq") : "", 'maxlength="200"'), { req: true })}
+        ${field("Name (English)", input("en", c ? nm(c, "en") : "", 'maxlength="200"'))}
+        ${field("Parent", select("parentId", [["", "None (top level)"], ...rows.filter(([x]) => !c || x.id !== c.id).map(([x, dp]) => [x.id, "  ".repeat(dp) + (nm(x, "sq") || "#" + x.id)])], c ? c.parentId || "" : ""))}
+        ${field("Position", input("position", c ? c.position : 0, 'type="number"'))}
+        ${toggle("isActive", c ? c.isActive : true, "Active")}</div>`,
+      foot: `${c && !c.articles ? `<button class="btn btn-ghost" data-del style="margin-right:auto">${icon("trash", "i-sm")} Delete</button>` : ""}<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok>Save</button>`,
+      onMount(el, o) {
+        $("[data-ok]", el).onclick = async () => {
+          const d = A.formData(el);
+          if (!d.sq.trim()) return $("[name=sq]", el).closest(".field").classList.add("is-error");
+          const body = { parentId: d.parentId ? +d.parentId : null, position: +d.position || 0, isActive: d.isActive, translations: { sq: { name: d.sq.trim() }, ...(d.en.trim() ? { en: { name: d.en.trim() } } : {}) } };
+          try { await api(c ? "PUT" : "POST", c ? "/categories/" + c.id : "/categories", body); o.close(); toast("Saved"); reloadLookups(); } catch (ex) { apiFail(ex); }
+        };
+        const del = $("[data-del]", el); if (del) del.onclick = async () => { try { await api("DELETE", "/categories/" + c.id); o.close(); toast("Deleted"); reloadLookups(); } catch (ex) { apiFail(ex); } };
+      } });
+    $("#c-add", v).onclick = () => catForm(null);
+    $$("[data-c]", v).forEach(tr => tr.onclick = () => catForm(cats.find(c => c.id === +tr.dataset.c)));
+    const progForm = p => drawer({ title: p ? "Edit program" : "New program", body: `<div class="form-stack">
+        ${field("Name (Albanian)", input("sq", p ? p.name.sq : "", 'maxlength="200"'), { req: true })}
+        ${field("Name (English)", input("en", p ? p.name.en : "", 'maxlength="200"'))}
+        ${p ? "" : field("Key", input("key", "", 'maxlength="40" placeholder="e.g. foreign-policy"'), { help: "Lower-case letters, digits and dashes. Used in filters." })}
+        ${field("Position", input("position", p ? p.position : progs.length, 'type="number"'))}</div>`,
+      foot: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok>Save</button>`,
+      onMount(el, o) {
+        $("[data-ok]", el).onclick = async () => {
+          const d = A.formData(el);
+          if (!d.sq.trim()) return $("[name=sq]", el).closest(".field").classList.add("is-error");
+          const body = { position: +d.position || 0, name: { sq: d.sq.trim(), ...(d.en.trim() ? { en: d.en.trim() } : {}) }, ...(p ? {} : { key: (d.key || "").trim() || A.slugify(d.sq) }) };
+          try { await api(p ? "PUT" : "POST", p ? "/programs/" + p.id : "/programs", body); o.close(); toast("Saved"); reloadLookups(); } catch (ex) { apiFail(ex); }
+        };
+      } });
+    $("#p-add", v).onclick = () => progForm(null);
+    $$("[data-p]", v).forEach(tr => tr.onclick = () => progForm(progs.find(p => p.id === +tr.dataset.p)));
   });
 
-  /* ---------- Pages ---------- */
-  const PAGES = [
-    ["home", "Homepage", "/", "Hero, impact ledger, section order, announcement banner"],
-    ["about", "About PIPS", "/about", "Mission & history, What we do, quick links"],
-    ["strategy", "Strategy 2025–2030", "/about/strategy", "Intro, embedded PDF, supported by, developed with"],
-    ["careers", "Careers (intro)", "/about/careers", "Intro copy; roles come from Careers"],
-    ["donors", "Donors (intro)", "/donors", "Thank-you line; logos come from Donors"],
-    ["contact", "Contact", "/contact", "Map pin and intro; details come from Settings"],
-    ["privacy", "Privacy notice", "/privacy", "Required for the application form"],
-    ["terms", "Terms of use", "/terms", ""]
-  ];
-  route(/^\/pages$/, (v) => {
-    if (!A.can("Pages & homepage")) { v.innerHTML = locked("pages"); return; }
-    S().pages = S().pages || {};
-    v.innerHTML = `${pageHead("Pages & homepage", "Single pages with fixed layouts from the spec. Lists (people, donors, roles) are managed in their own sections and placed here automatically.")}
-      <div class="card-a"><table class="tbl"><thead><tr><th>Page</th><th>URL</th><th>Languages</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>
-      ${PAGES.map(([k, t, u, d], i) => { const p = S().pages[k] || {}; const l = p.langs || { en: "on", sq: i === 0 ? "on" : i % 3 === 0 ? "part" : "on", sr: i < 2 ? "part" : "off" }; return `<tr class="is-click" data-k="${k}"><td><span class="t-title">${t}</span><span class="t-sub">${d}</span></td><td class="mono">${u}</td><td>${A.langs(l)}</td><td>${k === "privacy" || k === "terms" ? pill("Draft", "gray") : pill("Published", "ok")}</td><td>${ago(p.updated || "2026-10-0" + (1 + i % 8) + "T11:00")}</td><td class="right">${icon("chev", "i-sm muted")}</td></tr>`; }).join("")}</tbody></table></div>`;
-    $$("tr[data-k]", v).forEach(tr => tr.onclick = () => location.hash = "#/pages/" + tr.dataset.k);
+  /* ---------- Text blocks (DNN HTML modules) ---------- */
+  const frame = html => `<iframe sandbox="" style="width:100%;height:50vh;border:1px solid var(--ad-line);border-radius:8px" srcdoc="${esc("<meta charset=utf-8><body style='font:14px/1.6 system-ui'>" + html)}"></iframe>`;
+  route(/^\/blocks$/, async (v, _, q, live) => {
+    if (!can(READ)) { v.innerHTML = locked("text blocks"); return; }
+    loading(v);
+    const params = new URLSearchParams();
+    if (q.lang) params.set("lang", q.lang);
+    if (q.page) params.set("page", q.page);
+    if (q.all !== "1") params.set("live", "1");
+    const blocks = await api("GET", "/html-blocks?" + params);
+    if (!live()) return;
+    const pages = [...new Set(blocks.map(b => b.pageKey || "site"))].sort();
+    v.innerHTML = `${pageHead("Text blocks", "The fixed texts of the site's pages (DNN HTML modules): banners, numbers, addresses, footer. Every save is kept as a version.")}
+      <div class="card-a"><div class="toolbar">
+        <div class="seg">${[["", "All"], ["sq", "Shqip"], ["en", "English"]].map(([k, l]) => `<button type="button" data-lang="${k}" aria-pressed="${(q.lang || "") === k}">${l}</button>`).join("")}</div>
+        ${select("page", [["", "All pages"], ...pages.map(p => [p, p === "site" ? "Whole site (header, footer)" : p])], q.page || "", 'data-f="page"')}
+        <label class="check" style="margin-left:auto"><input type="checkbox" id="b-all" ${q.all === "1" ? "checked" : ""}> Include blocks no longer on a page</label></div>
+        ${blocks.length ? `<table class="tbl"><thead><tr><th>Block</th><th>Page</th><th>Lang</th><th>Updated</th><th class="right">Versions</th></tr></thead><tbody>${blocks.map(b => `<tr class="is-click" data-b="${b.id}"><td><span class="t-title">${esc(b.title || b.key)}</span><span class="t-sub">${esc(b.excerpt || "(empty)")}</span></td><td>${esc(b.pageKey || "site")}${b.pane ? `<span class="t-sub">${esc(b.pane)}</span>` : ""}</td><td>${b.lang.toUpperCase()}</td><td class="nowrap">${fmtD(b.updatedAt)}</td><td class="right num">${b.revisions}</td></tr>`).join("")}</tbody></table>` : `<div class="card-b">${empty("No text blocks", "Nothing matches these filters.")}</div>`}
+      </div>`;
+    $$("[data-lang]", v).forEach(b => b.onclick = () => setQuery({ lang: b.dataset.lang }));
+    $("[data-f=page]", v).onchange = e => setQuery({ page: e.target.value });
+    $("#b-all", v).onchange = e => setQuery({ all: e.target.checked ? "1" : "" });
+    $$("[data-b]", v).forEach(tr => tr.onclick = () => { location.hash = "#/blocks/" + tr.dataset.b; });
   });
-  route(/^\/pages\/home$/, (v) => {
-    if (!A.can("Pages & homepage")) { v.innerHTML = locked("the homepage"); return; }
-    const h = S().home, edit = A.can("Pages & homepage", "F");
-    v.innerHTML = `${pageHead("Homepage", "", `<a class="btn btn-secondary" href="../index.html" target="_blank" rel="noopener">${icon("external", "i-sm")} View</a>${edit ? `<button class="btn btn-primary" id="save">${icon("check", "i-sm")} Publish changes</button>` : ""}`, [["Pages", "#/pages"], "Homepage"])}
-      <div class="g g-main" id="hp"><div>
-        <div class="card-a"><div class="card-h"><h2>Announcement banner</h2><span class="sub">thin bar above the header, sitewide</span><div class="actions">${toggle("bannerOn", h.banner.on, "")}</div></div><div class="card-b g g-2">${field("Text", input("bannerText", h.banner.text), { span: false })}${field("Link", input("bannerLink", h.banner.link))}</div></div>
-        <div class="card-a"><div class="card-h"><h2>1 · Hero</h2><span class="open-item">${icon("info", "i-sm")} Hero copy pending PIPS approval</span></div><div class="card-b">
-          <div class="field"><label>Variant</label><div class="seg" role="group"><button type="button" data-hero="rings" aria-pressed="${h.hero === "rings"}">Round table (rings)</button><button type="button" data-hero="carousel" aria-pressed="${h.hero === "carousel"}">Carousel</button></div><span class="help">The carousel uses the 4 most recent items marked “Show on homepage”.</span></div>
-          <div style="margin-top:14px">${field("Headline", `<textarea class="textarea" name="headline" rows="2" style="min-height:60px">${esc(h.headline)}</textarea>`, { help: "Text after the period is set in gold." })}</div>
-          <div style="margin-top:14px">${field("Intro", `<textarea class="textarea" name="lede" rows="3">${esc(h.lede)}</textarea>`)}</div>
-          <div class="g g-2" style="margin-top:14px">${field("Primary button", input("ctaLabel", h.ctaLabel))}${field("Button link", input("ctaLink", h.ctaLink))}</div>
-        </div></div>
-        <div class="card-a"><div class="card-h"><h2>2 · Impact ledger</h2><span class="sub">4 numbers</span></div><div class="card-b"><div class="g g-2">${h.stats.map((s, i) => `<div class="row" style="align-items:flex-start"><input class="input" style="width:90px;font-family:var(--font-display);font-weight:800" data-st="${i}" data-k="0" value="${esc(s[0])}" aria-label="Number ${i + 1}"><input class="input grow" data-st="${i}" data-k="1" value="${esc(s[1])}" aria-label="Label ${i + 1}"></div>`).join("")}</div>
-          <div class="callout warn" style="margin-top:12px">${icon("alert", "i-sm")}<span>Founding year is inconsistent in PIPS's own materials (2003 vs 2004). Confirm before launch.</span></div></div></div>
-      </div><div>
-        <div class="card-a"><div class="card-h"><h2>Sections</h2><span class="sub">drag to reorder</span></div><div class="card-b"><div class="rep" id="secs">${h.sections.map(([n, on], i) => `<div class="rep-item" data-id="${i}"><span class="handle">${icon("drag", "i-sm")}</span><span>${esc(n)}</span><label class="toggle"><input type="checkbox" data-sec="${i}" ${on ? "checked" : ""} aria-label="Show ${esc(n)}"></label></div>`).join("")}</div><p class="small" style="margin:10px 0 0">Footer is global and always shown.</p></div></div>
-        <div class="card-a"><div class="card-h"><h2>Featured on homepage</h2></div><div class="card-b">${["activities", "research", "publications"].map(k => `<div class="row" style="padding:5px 0"><span class="grow">${TYPES[k].title}</span><b>${S().content[k].filter(x => x.featured && x.status === "Published").length}</b><a class="btn btn-ghost btn-sm" href="#/content/${k}">Manage</a></div>`).join("")}</div></div>
-      </div></div>`;
-    const f = $("#hp", v);
-    if (!edit) $$("input,textarea", f).forEach(x => x.disabled = true);
-    $$("[data-hero]", f).forEach(b => b.onclick = () => { if (!edit) return; h.hero = b.dataset.hero; $$("[data-hero]", f).forEach(x => x.setAttribute("aria-pressed", x === b)); });
-    $$("[data-st]", f).forEach(x => x.onchange = () => h.stats[+x.dataset.st][+x.dataset.k] = x.value);
-    $$("[data-sec]", f).forEach(x => x.onchange = () => h.sections[+x.dataset.sec][1] = x.checked);
-    if (edit) sortable($("#secs", f), ".rep-item", ids => { h.sections = ids.map(i => h.sections[+i]); A.save(); A.render(); });
-    const sv = $("#save", v); if (sv) sv.onclick = () => { const d = formData(f); Object.assign(h, { headline: d.headline, lede: d.lede, ctaLabel: d.ctaLabel, ctaLink: d.ctaLink }); h.banner = { on: d.bannerOn, text: d.bannerText, link: d.bannerLink }; try { localStorage.setItem("pips-hero", h.hero); } catch (e) {} A.log("Published page", "Homepage"); A.save(); toast("Homepage published"); };
-  });
-  route(/^\/pages\/(\w+)$/, (v, [k]) => {
-    if (k === "home") return;
-    if (!A.can("Pages & homepage")) { v.innerHTML = locked("pages"); return; }
-    const meta = PAGES.find(p => p[0] === k); if (!meta) { v.innerHTML = empty("Page not found", ""); return; }
-    S().pages = S().pages || {};
-    const p = S().pages[k] = S().pages[k] || { body: k === "about" ? `<p>${esc(A.DATA.about.mission)}</p><p>${esc(A.DATA.about.history)}</p>` : k === "strategy" ? "<p>Amid growing polarization, social fragmentation and geopolitical uncertainty, the strategy reaffirms PIPS's role as a trusted, independent platform for political education, dialogue and leadership development.</p>" : "<p></p>" };
-    const edit = A.can("Pages & homepage", "F");
-    v.innerHTML = `${pageHead(meta[1], meta[3], `<a class="btn btn-secondary" href="..${meta[2] === "/" ? "/index.html" : "/" + meta[2].split("/").pop() + ".html"}" target="_blank" rel="noopener">${icon("external", "i-sm")} View</a>${edit ? `<button class="btn btn-primary" id="save">${icon("check", "i-sm")} Publish</button>` : ""}`, [["Pages", "#/pages"], meta[1]])}
-      <div class="g g-main"><div class="card-a"><div class="card-b">${k === "about" ? `<div class="open-item" style="margin-bottom:10px">${icon("info", "i-sm")} Mission & history copy pending from PIPS</div>` : ""}${A.rte("body", p.body, 360)}</div></div>
-      <div>${k === "strategy" ? `<div class="card-a"><div class="card-h"><h2>Strategy PDF</h2></div><div class="card-b"><div class="doc-tile"><span class="ext">PDF</span><div><b>PIPS Organisational Strategy 2025–2030</b><small>Shown in the shared PDF viewer</small></div></div><button class="btn btn-secondary btn-sm btn-block" style="margin-top:10px" onclick="A.pickMedia(()=>A.toast('PDF replaced'),'pdf')">Replace PDF</button></div></div>` : ""}
-        ${k === "contact" ? `<div class="card-a"><div class="card-h"><h2>Map</h2></div><div class="card-b">${field("Map pin address", input("map", S().settings.address))}<p class="small" style="margin:8px 0 0">Phone, email and socials come from <a href="#/settings">Settings</a>. Form messages arrive in the <a href="#/inbox">Inbox</a>.</p></div></div>` : ""}
-        <div class="card-a"><div class="card-h"><h2>Languages</h2></div><div class="card-b">${["en", "sq", "sr"].map(l => `<div class="row" style="padding:5px 0"><span class="grow">${LANG_NAME[l]}</span>${A.statusPill(l === "en" ? "Published" : "Draft")}</div>`).join("")}</div></div></div></div>`;
-    A.bindRte(v);
-    const sv = $("#save", v); if (sv) sv.onclick = () => { p.body = $(".rte-body", v).innerHTML; p.updated = nowISO(); A.log("Published page", meta[1]); A.save(); toast(meta[1] + " published"); };
+
+  route(/^\/blocks\/(\d+)$/, async (v, [id], _, live) => {
+    if (!can(READ)) { v.innerHTML = locked("text blocks"); return; }
+    loading(v);
+    const b = await api("GET", "/html-blocks/" + id);
+    if (!live()) return;
+    const editable = can(EDIT) || (b.lang === "en" && can("content.translate_en"));
+    v.innerHTML = `${pageHead(esc(b.title || b.key), `${esc(b.pageKey || "Whole site")}${b.pane ? " · " + esc(b.pane) : ""} · ${b.lang.toUpperCase()}${b.legacyModuleId ? ` · DNN module ${b.legacyModuleId}` : ""}`, editable ? `<button class="btn btn-primary" id="save">${icon("check", "i-sm")} Save</button>` : "", [["Text blocks", "#/blocks"], "#" + b.id])}
+      <div class="edit-layout"><div class="card-a"><div class="card-b form-stack">
+        ${editable ? field("Title (admin only)", input("title", b.title, 'maxlength="300"')) + rte("html", b.html, 360) : `<div class="callout">${icon("lock", "i-sm")}<span>Read only for your role.</span></div>${frame(b.html)}`}
+      </div></div>
+      <div class="side-col"><div class="card-a"><div class="card-h"><h2>Versions</h2><span class="sub">${b.revisions.length}</span></div><div class="card-b"><ul class="rev-list">${b.revisions.slice(0, 40).map(r => `<li><span class="grow"><b>v${r.version}</b> · ${fmtDT(r.createdAt)}</span><button class="btn btn-ghost btn-sm" data-rv="${r.id}">View</button>${editable ? `<button class="btn btn-ghost btn-sm" data-rr="${r.id}">Restore</button>` : ""}</li>`).join("") || `<li class="small">No versions.</li>`}</ul></div></div></div></div>`;
+    bindRte(v);
+    const sv = $("#save", v); if (sv) sv.onclick = async () => { sv.disabled = true; try { const r = await api("PUT", "/html-blocks/" + b.id, { html: rteHtml(v, "html"), title: $("[name=title]", v).value.trim() || null }); toast(`Saved as version ${r.version}`); A.render(); } catch (ex) { apiFail(ex); } finally { sv.disabled = false; } };
+    $$("[data-rv]", v).forEach(x => x.onclick = async () => { const r = await api("GET", `/html-blocks/${b.id}/revisions/${x.dataset.rv}`); modal({ title: `Version ${r.version}`, wide: true, body: frame(r.html), foot: `<button class="btn btn-ghost" data-close>Close</button>` }); });
+    $$("[data-rr]", v).forEach(x => x.onclick = () => confirmBox({ title: "Restore this version?", text: "It is saved as a new version; nothing is lost.", ok: "Restore", async onOk() { try { await api("POST", `/html-blocks/${b.id}/revisions/${x.dataset.rr}/restore`); toast("Restored"); A.render(); } catch (ex) { apiFail(ex); } } }));
   });
 
   /* ---------- Media library ---------- */
-  route(/^\/media$/, (v, _, q) => {
-    if (!A.can("Media library")) { v.innerHTML = locked("the media library"); return; }
-    const all = S().media, edit = A.can("Media library", "F");
-    const list = all.filter(m => (!q.type || m.type === q.type) && (!q.alt || (m.type === "image" && !m.alt)) && (!q.q || (m.name + " " + m.alt).toLowerCase().includes(q.q.toLowerCase())));
-    const used = m => Object.values(S().content).flat().filter(c => [c.image, c.cover, c.pdf].concat(c.gallery || []).includes(m.url)).length + S().donors.filter(d => d.logo === m.url).length;
-    v.innerHTML = `${pageHead("Media library", `${all.length} files · ${all.filter(m => m.type === "image" && !m.alt).length} images missing alt text`, edit ? `<button class="btn btn-primary" id="up">${icon("upload", "i-sm")} Upload</button>` : "")}
-      <div class="card-a"><div class="toolbar"><div class="search">${icon("search", "i-sm")}<input class="input" id="q" placeholder="Search file name or alt text…" value="${esc(q.q || "")}"></div>
-        <div class="seg">${[["", "All"], ["image", "Photos"], ["logo", "Logos"], ["pdf", "Documents"]].map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${(q.type || "") === k}">${l}</button>`).join("")}</div>
-        <button class="btn btn-ghost btn-sm" id="altf" aria-pressed="${!!q.alt}">${icon("alert", "i-sm")} ${q.alt ? "Showing missing alt text" : "Missing alt text"}</button></div>
-        ${edit ? `<div style="padding:14px 14px 0"><div class="dropzone" id="drop" tabindex="0" role="button" style="padding:18px">${icon("upload")}<b>Drop files anywhere here to upload</b><p class="small">Images are resized to 2400 px and converted to WebP · PDFs up to 40 MB</p><input type="file" multiple accept="image/*,application/pdf"></div></div>` : ""}
-        ${list.length ? `<div class="media-grid">${list.map(m => `<button class="m-item" type="button" data-id="${m.id}">${m.type === "image" && !m.alt ? `<span class="warn pill pill-bad no-dot">No alt</span>` : ""}<div class="ph ${m.type === "logo" ? "contain" : ""}">${m.type === "pdf" ? '<span class="ext">PDF</span>' : `<img src="${esc(src(m.url))}" alt="" loading="lazy">`}</div><div class="cap"><b>${esc(m.name)}</b><small>${esc(m.size)} · ${used(m) ? "used " + used(m) + "×" : "unused"}</small></div></button>`).join("")}</div>` : `<div class="tbl-empty">No files match.</div>`}
-      </div>`;
-    let qt; $("#q", v).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { setQuery({ q: e.target.value }); const i = $("#q"); i.focus(); i.setSelectionRange(99, 99); }, 250); };
-    $$("[data-type]", v).forEach(b => b.onclick = () => setQuery({ type: b.dataset.type }));
-    $("#altf", v).onclick = () => setQuery({ alt: q.alt ? "" : "missing" });
-    $$(".m-item", v).forEach(b => b.onclick = () => mediaDrawer(all.find(m => m.id === b.dataset.id), used));
-    const dz = $("#drop", v);
-    if (dz) { const fi = $("input", dz); const go = files => { Array.from(files).forEach(f => A.addUpload(f)); toast(`${files.length} file${files.length > 1 ? "s" : ""} uploaded — add alt text`); A.render(); };
-      dz.onclick = () => fi.click(); fi.onchange = () => fi.files.length && go(fi.files);
-      dz.ondragover = e => { e.preventDefault(); dz.classList.add("is-over"); }; dz.ondragleave = () => dz.classList.remove("is-over"); dz.ondrop = e => { e.preventDefault(); dz.classList.remove("is-over"); go(e.dataTransfer.files); };
-      $("#up", v).onclick = () => fi.click(); if (q.upload) { setTimeout(() => fi.click(), 300); history.replaceState(null, "", "#/media"); } }
-  });
-  function mediaDrawer(m, used) {
-    const edit = A.can("Media library", "F"), n = used(m);
-    drawer({ title: esc(m.name), body: `<div style="background:var(--paper-2);border-radius:10px;overflow:hidden;display:grid;place-items:center;min-height:200px;margin-bottom:16px">${m.type === "pdf" ? '<span style="font-family:var(--font-display);font-weight:800;color:var(--gold);background:var(--ink);padding:24px 18px;border-radius:8px">PDF</span>' : `<img src="${esc(src(m.url))}" alt="${esc(m.alt)}" style="max-height:300px;${m.type === "logo" ? "padding:24px;background:#fff" : ""}">`}</div>
-      ${m.type !== "pdf" ? field("Alt text", `<textarea class="textarea" name="alt" rows="2" style="min-height:64px">${esc(m.alt)}</textarea>`, { req: m.type === "image", help: "Describe what's in the image for screen-reader users. Don't start with “Image of”." }) : field("Title", input("alt", m.alt))}
-      <div style="margin-top:12px">${field("Caption / credit", input("caption", m.caption || "", 'placeholder="Photo: PIPS"'))}</div>
-      <dl class="kv" style="margin-top:16px;grid-template-columns:120px 1fr"><dt>Type</dt><dd>${esc(m.type)}</dd><dt>Size</dt><dd>${esc(m.size)}</dd><dt>Dimensions</dt><dd>${esc(m.dims)}</dd><dt>Uploaded</dt><dd>${fmtD(m.uploaded)} · ${esc(A.userName(m.by))}</dd><dt>Used in</dt><dd>${n ? n + " place" + (n > 1 ? "s" : "") : '<span class="muted">Not used</span>'}</dd></dl>`,
-      foot: `${edit ? `<button class="btn btn-danger" data-del style="margin-right:auto">${icon("trash", "i-sm")} Delete</button>` : ""}<button class="btn btn-ghost" data-copy>${icon("copy", "i-sm")} Copy URL</button>${edit ? `<button class="btn btn-primary" data-ok>Save</button>` : ""}`,
-      onMount(el, o) {
-        if (!edit) $$("input,textarea", el).forEach(x => x.disabled = true);
-        $("[data-copy]", el).onclick = () => { try { navigator.clipboard.writeText(new URL(src(m.url), location.href).href); } catch (e) {} toast("URL copied"); };
-        const ok = $("[data-ok]", el); if (ok) ok.onclick = () => { const d = formData(el); if (m.type === "image" && !d.alt.trim()) { $("[name=alt]", el).closest(".field").classList.add("is-error"); $("[name=alt]", el).focus(); return; } m.alt = d.alt.trim(); m.caption = d.caption; A.save(); o.close(); toast("Saved"); A.render(); };
-        const dl = $("[data-del]", el); if (dl) dl.onclick = () => n ? toast(`Used in ${n} place${n > 1 ? "s" : ""} — replace it there first`) : confirmBox({ title: "Delete file?", text: `<b>${esc(m.name)}</b> will be permanently removed.`, ok: "Delete", danger: true, onOk() { S().media.splice(S().media.indexOf(m), 1); A.save(); o.close(); A.render(); toast("Deleted"); } });
-      } });
-  }
-
-  /* ---------- Taxonomies ---------- */
-  route(/^\/taxonomies$/, (v) => {
-    if (!A.can(PERM)) { v.innerHTML = locked("topics"); return; }
-    const t = S().taxonomies, edit = A.can(PERM, "F");
-    const usage = {
-      researchTopics: x => S().content.research.filter(r => (r.topics || []).includes(x)).length,
-      researchTypes: x => S().content.research.filter(r => r.kind === x).length,
-      activityCategories: x => S().content.activities.filter(r => r.category === x).length,
-      publicationTypes: x => S().content.publications.filter(r => r.kind === x).length,
-      alumniBackgrounds: x => S().alumni.filter(r => r.background === x).length,
-      programs: () => "—"
+  route(/^\/media$/, async (v, _, q, live) => {
+    if (!can(EDIT)) { v.innerHTML = locked("the media library"); return; }
+    loading(v);
+    const params = new URLSearchParams({ page: q.page || 1, pageSize: 48 });
+    if (q.type) params.set("type", q.type);
+    if (q.q) params.set("q", q.q);
+    const d = await api("GET", "/media?" + params);
+    if (!live()) return;
+    const pg = pager(d, p => setQuery({ page: p }));
+    v.innerHTML = `${pageHead("Media library", "Images and documents on the public site (the old Portals/0 folder). Applicants' files are never here.", `<label class="btn btn-primary">${icon("upload", "i-sm")} Upload<input type="file" multiple hidden id="m-up"></label>`)}
+      <div class="card-a"><div class="toolbar"><div class="seg">${[["", "All"], ["image", "Images"], ["document", "Documents"]].map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${(q.type || "") === k}">${l}</button>`).join("")}</div>
+        <form class="search" id="mq">${icon("search", "i-sm")}<input class="input" type="search" name="q" value="${esc(q.q || "")}" placeholder="Search file names…"></form><span class="small" style="margin-left:auto">${d.total.toLocaleString("en")} files</span></div>
+        ${d.items.length ? `<div class="media-grid">${d.items.map(m => `<div class="media-tile" data-m="${m.id}">${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : icon(/pdf/.test(m.mime) ? "pdf" : "doc")}<span title="${esc(m.name)}">${esc(m.name)}</span><span class="small" style="padding-top:0">${fmtSize(m.size)}${m.width ? ` · ${m.width}×${m.height}` : ""}</span>
+          <div class="tile-actions"><button class="icon-btn" data-copy aria-label="Copy link">${icon("link", "i-sm")}</button><a class="icon-btn" href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="Open">${icon("external", "i-sm")}</a><button class="icon-btn" data-del aria-label="Delete">${icon("trash", "i-sm")}</button></div></div>`).join("")}</div>${pg.html}` : `<div class="card-b">${empty("No files", "Nothing matches.")}</div>`}</div>`;
+    pg.bind(v);
+    $$("[data-type]", v).forEach(b => b.onclick = () => setQuery({ type: b.dataset.type, page: "" }));
+    $("#mq", v).onsubmit = e => { e.preventDefault(); setQuery({ q: e.target.q.value.trim(), page: "" }); };
+    $$("[data-m]", v).forEach(t => {
+      const m = d.items.find(x => x.id === +t.dataset.m);
+      $("[data-copy]", t).onclick = () => { navigator.clipboard.writeText(location.origin + m.url).then(() => toast("Link copied")); };
+      $("[data-del]", t).onclick = () => confirmBox({ title: "Delete this file?", text: `${esc(m.name)} will be removed from the library. Files used by an article, a text block or an old link can't be deleted.`, ok: "Delete", danger: true, async onOk() { try { await api("DELETE", "/media/" + m.id); toast("Deleted"); A.render(); } catch (ex) { apiFail(ex); } } });
+    });
+    $("#m-up", v).onchange = async e => {
+      const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f, f.name));
+      toast("Uploading…");
+      try { const r = await api("POST", "/media", fd); toast(r.rejected.length ? `${r.items.length} uploaded, ${r.rejected.length} not accepted` : `${r.items.length} uploaded`, null, r.rejected.length ? "bad" : undefined); A.render(); } catch (ex) { apiFail(ex, "Upload failed"); }
     };
-    const groups = [["researchTopics", "Research topics", "Filters on /research. Confirmed starter list from PIPS."], ["researchTypes", "Research types", ""], ["activityCategories", "Activity categories", "Filters on /activities."], ["publicationTypes", "Publication types", ""], ["alumniBackgrounds", "Alumni backgrounds", "Open item 8 — starter list, confirm with PIPS."], ["programs", "Programmes", "Used to group activities and research."]];
-    v.innerHTML = `${pageHead("Topics & categories", "Editable lists, not hard-coded — new topics go live without a developer release. Labels can be translated per language.")}
-      <div class="g g-3">${groups.map(([k, l, d]) => `<div class="card-a"><div class="card-h"><div><h2>${l}</h2>${d ? `<div class="sub">${d}</div>` : ""}</div></div><div class="card-b tight"><div class="rep" style="border:0;border-radius:0" data-tax="${k}">${t[k].map((x, i) => `<div class="rep-item" data-id="${i}"><span class="handle">${icon("drag", "i-sm")}</span><span>${esc(x)} <span class="muted" style="font-size:.75rem">· ${usage[k](x)}</span></span><span class="row" style="gap:2px">${edit ? `<button class="icon-btn" style="width:30px;height:30px" data-ren="${k}:${i}" aria-label="Rename">${icon("edit", "i-sm")}</button><button class="icon-btn" style="width:30px;height:30px" data-del="${k}:${i}" aria-label="Delete">${icon("trash", "i-sm")}</button>` : ""}</span></div>`).join("")}${edit ? `<button class="rep-add" data-add="${k}">${icon("plus", "i-sm")} Add</button>` : ""}</div></div></div>`).join("")}</div>`;
-    $$("[data-add]", v).forEach(b => b.onclick = () => { const n = prompt("New entry"); if (n && n.trim()) { t[b.dataset.add].push(n.trim()); A.log("Added taxonomy term", n.trim()); A.save(); A.render(); } });
-    $$("[data-ren]", v).forEach(b => b.onclick = () => { const [k, i] = b.dataset.ren.split(":"); const old = t[k][+i]; const n = prompt("Rename (updates all tagged items)", old); if (n && n.trim() && n !== old) { t[k][+i] = n.trim(); Object.values(S().content).flat().forEach(c => { if (c.topics) c.topics = c.topics.map(x => x === old ? n.trim() : x); if (c.topic === old) c.topic = n.trim(); if (c.kind === old) c.kind = n.trim(); if (c.category === old) c.category = n.trim(); }); S().alumni.forEach(a => { if (a.background === old) a.background = n.trim(); }); A.save(); A.render(); toast("Renamed"); } });
-    $$("[data-del]", v).forEach(b => b.onclick = () => { const [k, i] = b.dataset.del.split(":"); const x = t[k][+i], u = usage[k](x); confirmBox({ title: `Delete “${esc(x)}”?`, text: u && u !== "—" ? `${u} item${u > 1 ? "s use" : " uses"} it. They keep their other tags; you may want to re-tag them.` : "Nothing uses it.", ok: "Delete", danger: true, onOk() { t[k].splice(+i, 1); A.save(); A.render(); } }); });
-    if (edit) $$("[data-tax]", v).forEach(el => sortable(el, ".rep-item", ids => { const k = el.dataset.tax; t[k] = ids.map(i => t[k][+i]); A.save(); A.render(); }));
   });
 })();
