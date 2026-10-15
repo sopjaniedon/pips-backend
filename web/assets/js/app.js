@@ -222,7 +222,7 @@
           ${["All", "Research", "Publications", "Activities", "People", "Pages"].map((s, i) => `<button class="scope" type="button" data-scope="${s}" aria-pressed="${i === 0}">${s}</button>`).join("")}
         </div>
         <div class="search-results" role="listbox"></div>
-        <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span><span>Indexed across EN · SQ · SR</span></div>
+        <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span><span class="proto-only">Indexed across EN · SQ · SR</span></div>
       </div>
     </div>`;
   }

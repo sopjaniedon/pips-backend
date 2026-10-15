@@ -25,6 +25,7 @@ export interface RenderOptions {
   baseUrl: string;
   headHtml?: string | null; // site-wide analytics snippet (DNN PageHeadText)
   bodyScript?: string | null; // runs after the page scripts (interface translation)
+  nonce: string; // per-response CSP nonce for every <script> on the page
   data: unknown;
   page: unknown;
 }
@@ -69,10 +70,29 @@ export function renderPage(html: string, o: RenderOptions): string {
     );
   if (o.headHtml) out = out.replace("</head>", () => `${o.headHtml}\n</head>`);
   if (o.bodyScript) out = out.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${o.bodyScript}</script>\n</body>`);
+  // Prototype review notes and controls never show on the real site.
+  out = out.replace("</head>", () => `<style>.proto-note,.proto-only{display:none!important}</style>\n</head>`);
+  // Every script on the page (template, injected data, analytics) carries the nonce the CSP header allows.
+  out = out.replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${o.nonce}"`);
   // Static links in the template
   out = out.replace(/href="([a-z-]+\.html)(?:\?([^"#]*))?(#[^"]*)?"/g, (m, file: string, q: string | undefined, hash: string | undefined) => {
     const pretty = prettyFromFile(file, q ?? "", o.lang);
     return pretty ? `href="${pretty}${hash ?? ""}"` : m;
   });
   return out;
+}
+
+/** Content Security Policy for public pages: own scripts by nonce, analytics, and the embeds article bodies use. */
+export function publicCsp(nonce: string, production: boolean): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' https://www.googletagmanager.com https://www.google-analytics.com`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://www.facebook.com",
+    "media-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'", "report-uri /csp-report",
+    ...(production ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
 }

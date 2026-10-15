@@ -6,6 +6,16 @@
   const { icon, esc } = window.PIPS;
   const D = window.PIPS_DATA || {};
 
+  // Broken images fall back without inline handlers (the pages run under a Content Security Policy).
+  document.addEventListener("error", e => {
+    const img = e.target;
+    if (!img || img.tagName !== "IMG" || !img.dataset.fallback) return;
+    const f = img.dataset.fallback, ini = esc(img.dataset.initials || "");
+    if (f === "remove") img.remove();
+    else if (f.startsWith("monogram")) img.outerHTML = `<div class="monogram${f === "monogram-ink" ? " is-ink" : ""}"><span>${ini}</span></div>`;
+    else if (f === "initials") img.outerHTML = `<span>${ini}</span>`;
+  }, true);
+
   const TOPIC_TAG = "tag-navy";      // research topics
   const TYPE_TAG = "tag-ink";        // publication types
   const ACT_TAG = "tag-gold";        // activities
@@ -20,7 +30,7 @@
     return `<div class="cover-gen ${variant}"><span class="cg-type">${esc(item.kind || "")}</span><span class="cg-title">${esc(item.title)}</span><span class="cg-foot"><i></i>PIPS · ${esc(item.year || "")}</span></div>`;
   }
   function coverBox(item, lg) {
-    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fallback="remove">` : "";
     return `<div class="doc-cover${lg ? " doc-cover--lg" : ""}">${cover(item)}${img ? `<div style="position:absolute;inset:0">${img}</div>` : ""}</div>`;
   }
 
@@ -37,7 +47,7 @@
     const feature = opts.feature;
     const link = itemLink(a, `activity.html?id=${encodeURIComponent(a.id)}`);
     return `<article class="card${feature ? " card--feature" : ""} reveal">
-      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" data-fallback="remove">` : ""}</div>
       <div class="card-body">
         <div class="tag-row"><a class="tag ${ACT_TAG}" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>${a.year ? `<span class="tag tag-outline num">${a.year}</span>` : ""}</div>
         <h3 class="card-title">${linked(link, esc(a.title))}</h3>
@@ -67,7 +77,7 @@
 
   function photo(p, ink) {
     return p.photo
-      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;monogram${ink ? " is-ink" : ""}&quot;><span>${initials(p.name)}</span></div>'">`
+      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" data-fallback="monogram${ink ? "-ink" : ""}" data-initials="${esc(initials(p.name))}">`
       : `<div class="monogram${ink ? " is-ink" : ""}"><span>${initials(p.name)}</span></div>`;
   }
 
@@ -90,7 +100,7 @@
   function authorCard(name, bio) {
     const person = [...(D.staff || []), ...(D.board || []), ...(D.associates || [])].find(p => p.name === name) || {};
     return `<div class="author-card">
-      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" onerror="this.outerHTML='<span>${initials(name)}</span>'">` : `<span>${initials(name)}</span>`}</div>
+      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" data-fallback="initials" data-initials="${esc(initials(name))}">` : `<span>${initials(name)}</span>`}</div>
       <div><h4>${esc(name)}</h4><p>${esc(bio || person.role || "Author")}</p>
         <a class="link-arrow" href="${person.linkedin ? esc(person.linkedin) : "mailto:info@pips-ks.org"}">${icon(person.linkedin ? "linkedin" : "mail")} Connect</a></div>
     </div>`;

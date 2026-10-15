@@ -4,7 +4,8 @@ import fastifyStatic from "@fastify/static";
 import { Prisma } from "@prisma/client";
 import { PAGES, matchPath, pagePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
 import { siteData, articleDetail, docUrl, fmtDate, CAT } from "./data.js";
-import { renderPage, template } from "./render.js";
+import { publicCsp, renderPage, template } from "./render.js";
+import { randomBytes } from "node:crypto";
 import { clientScript, translateHtml } from "./i18n.js";
 import { BOT_UA, legacyKey, normPath } from "../lib/legacy.js";
 import { pageForms } from "../forms/plugin.js";
@@ -49,7 +50,10 @@ export async function sitePlugin(app: FastifyInstance) {
 
   async function sendPage(reply: FastifyReply, tpl: string, lang: Lang, opts: { title: string; description?: string | null; canonical: string; alternates: Partial<Record<Lang, string>>; ogImage?: string | null; ogType?: "website" | "article"; page: Record<string, unknown> }) {
     const [{ data }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
+    const nonce = randomBytes(16).toString("base64");
+    reply.header("Content-Security-Policy", publicCsp(nonce, !dev));
     const html = renderPage(pageTemplate(tpl, lang), {
+      nonce,
       lang, bodyScript: lang === "sq" ? clientScript(webDir, dev) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
       title: opts.title, description: opts.description ?? s.description[lang] ?? s.description.sq ?? null,
       canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates },
@@ -57,6 +61,16 @@ export async function sitePlugin(app: FastifyInstance) {
     if (!reply.getHeader("cache-control")) reply.header("Cache-Control", "no-cache");
     return reply.type("text/html; charset=utf-8").send(html);
   }
+
+  // ─── CSP violation reports (logged; nothing stored) ───
+  for (const type of ["application/csp-report", "application/reports+json"]) {
+    app.addContentTypeParser(type, { parseAs: "string", bodyLimit: 20_000 }, (_req, body, done) => { try { done(null, JSON.parse(String(body))); } catch { done(null, {}); } });
+  }
+  app.post("/csp-report", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const r = ((req.body as Record<string, unknown>)?.["csp-report"] ?? req.body) as Record<string, unknown>;
+    req.log.warn({ csp: { page: r["document-uri"], directive: r["violated-directive"] ?? r["effective-directive"], blocked: r["blocked-uri"], line: r["line-number"] } }, "csp violation");
+    return reply.code(204).send();
+  });
 
   // ─── Admin app (static files; all data comes from /api/admin with the session cookie) ───
   const ADMIN_CSP = [
