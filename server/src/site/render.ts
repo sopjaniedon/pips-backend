@@ -24,6 +24,7 @@ export interface RenderOptions {
   ogType?: "website" | "article";
   baseUrl: string;
   headHtml?: string | null; // site-wide analytics snippet (DNN PageHeadText)
+  bodyScript?: string | null; // runs after the page scripts (interface translation)
   data: unknown;
   page: unknown;
 }
@@ -60,13 +61,14 @@ export function renderPage(html: string, o: RenderOptions): string {
   let out = html
     .replace(/<html lang="[^"]*"/, `<html lang="${o.lang}"`)
     .replace(/<meta name="description"[^>]*>\n?/, "") // the template's own; ours is injected below
-    .replace(/<head>/, `<head>\n${head}`)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(o.title)}</title>`)
+    .replace(/<head>/, () => `<head>\n${head}`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(o.title)}</title>`)
     .replace(
       /<script src="assets\/js\/data\.js[^"]*"><\/script>/,
-      `<script>window.PIPS_DATA=${json(o.data)};window.PIPS_PAGE=${json(o.page)};window.PIPS_ROUTES=${json(routeTable(o.lang))};</script>\n<script>${LINK_REWRITER}</script>`,
+      () => `<script>window.PIPS_DATA=${json(o.data)};window.PIPS_PAGE=${json(o.page)};window.PIPS_ROUTES=${json(routeTable(o.lang))};</script>\n<script>${LINK_REWRITER}</script>`,
     );
-  if (o.headHtml) out = out.replace("</head>", `${o.headHtml}\n</head>`);
+  if (o.headHtml) out = out.replace("</head>", () => `${o.headHtml}\n</head>`);
+  if (o.bodyScript) out = out.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${o.bodyScript}</script>\n</body>`);
   // Static links in the template
   out = out.replace(/href="([a-z-]+\.html)(?:\?([^"#]*))?(#[^"]*)?"/g, (m, file: string, q: string | undefined, hash: string | undefined) => {
     const pretty = prettyFromFile(file, q ?? "", o.lang);

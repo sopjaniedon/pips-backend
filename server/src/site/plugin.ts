@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { PAGES, matchPath, pagePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
 import { siteData, articleDetail, docUrl, fmtDate, CAT } from "./data.js";
 import { renderPage, template } from "./render.js";
+import { clientScript, translateHtml } from "./i18n.js";
 import { BOT_UA, legacyKey, normPath } from "../lib/legacy.js";
 
 const isBot = (req: FastifyRequest) => BOT_UA.test(req.headers["user-agent"] ?? "");
@@ -37,10 +38,19 @@ export async function sitePlugin(app: FastifyInstance) {
     };
   };
 
+  // Templates are English; sq pages get the translated copy (cached outside development).
+  const translated = new Map<string, string>();
+  function pageTemplate(tpl: string, lang: Lang) {
+    const html = template(webDir, tpl, dev);
+    if (lang !== "sq") return html;
+    if (dev || !translated.has(tpl)) translated.set(tpl, translateHtml(html, webDir, dev));
+    return translated.get(tpl)!;
+  }
+
   async function sendPage(reply: FastifyReply, tpl: string, lang: Lang, opts: { title: string; description?: string | null; canonical: string; alternates: Partial<Record<Lang, string>>; ogImage?: string | null; ogType?: "website" | "article"; page: Record<string, unknown> }) {
     const [{ data }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
-    const html = renderPage(template(webDir, tpl, dev), {
-      lang, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
+    const html = renderPage(pageTemplate(tpl, lang), {
+      lang, bodyScript: lang === "sq" ? clientScript(webDir, dev) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
       title: opts.title, description: opts.description ?? s.description[lang] ?? s.description.sq ?? null,
       canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates },
     });

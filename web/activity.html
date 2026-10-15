@@ -98,7 +98,7 @@
       ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}"></figure>` : ""}
       <div class="act-layout">
         <div class="prose">
-          ${a.bodyHtml ? a.bodyHtml : (a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
+          ${a.bodyHtml ? `<div data-no-i18n>${a.bodyHtml}</div>` : (a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
           ${(a.videos || []).map(v => `<div class="video-embed" style="position:relative;aspect-ratio:16/9;margin:24px 0"><iframe src="${esc(v)}" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px"></iframe></div>`).join("")}
           ${gallery.length ? `<h2>Photos</h2><div class="gallery" data-lightbox>${gallery.map((g, k) => `<button type="button" aria-label="Open photo ${k + 1}"><img src="${esc(g)}" alt="${esc(a.title)}, photo ${k + 1}" loading="lazy"></button>`).join("")}</div>` :
             a.image && !PG.item ? `<div class="gallery mt-6" data-lightbox style="grid-template-columns:repeat(4,1fr)"><button type="button" aria-label="Open photo"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></button></div><p class="media-caption">Gallery strip — additional event photos appear here when PIPS uploads them.</p>` : ""}
