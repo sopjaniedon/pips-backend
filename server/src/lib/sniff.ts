@@ -16,6 +16,11 @@ export function sniff(head: Buffer, filename: string): Sniffed | null {
   // Word: .docx is a zip (only accepted with a .docx name), .doc is an OLE compound file.
   if (at([0x50, 0x4b, 0x03, 0x04]) && name.endsWith(".docx")) return { mime: DOCX, ext: "docx" };
   if (at([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) && name.endsWith(".doc")) return { mime: "application/msword", ext: "doc" };
+  // Other Office files are only accepted in the admin (documents attached to articles).
+  if (at([0x50, 0x4b, 0x03, 0x04]) && name.endsWith(".xlsx")) return { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" };
+  if (at([0x50, 0x4b, 0x03, 0x04]) && name.endsWith(".pptx")) return { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", ext: "pptx" };
+  if (at([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) && name.endsWith(".xls")) return { mime: "application/vnd.ms-excel", ext: "xls" };
+  if (at([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) && name.endsWith(".ppt")) return { mime: "application/vnd.ms-powerpoint", ext: "ppt" };
   return null;
 }
 

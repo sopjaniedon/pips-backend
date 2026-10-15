@@ -9,6 +9,8 @@ import { clientScript, translateHtml } from "./i18n.js";
 import { BOT_UA, legacyKey, normPath } from "../lib/legacy.js";
 import { pageForms } from "../forms/plugin.js";
 import { paths } from "../lib/paths.js";
+import { COOKIE, loadSession } from "../auth/session.js";
+import type { Permission } from "../auth/permissions.js";
 
 const isBot = (req: FastifyRequest) => BOT_UA.test(req.headers["user-agent"] ?? "");
 const textOf = (html: string | null | undefined) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -52,7 +54,8 @@ export async function sitePlugin(app: FastifyInstance) {
       title: opts.title, description: opts.description ?? s.description[lang] ?? s.description.sq ?? null,
       canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates },
     });
-    return reply.type("text/html; charset=utf-8").header("Cache-Control", "no-cache").send(html);
+    if (!reply.getHeader("cache-control")) reply.header("Cache-Control", "no-cache");
+    return reply.type("text/html; charset=utf-8").send(html);
   }
 
   // ─── Pages ───
@@ -62,8 +65,14 @@ export async function sitePlugin(app: FastifyInstance) {
       if (!path) continue;
       app.get(path, async (req, reply) => {
         if (p.requiredPermission) {
-          // Alumni was restricted to Editors in DNN. Staff login arrives with the admin (phase P6).
-          return reply.code(403).type("text/html; charset=utf-8").send(`<!doctype html><meta charset="utf-8"><title>PIPS</title><body style="font-family:system-ui;padding:48px"><h1>Kjo faqe kërkon hyrje</h1><p>Faqja e alumnive është e dukshme vetëm për stafin e PIPS.</p><p><a href="/">Ballina</a></p></body>`);
+          // Alumni was restricted to Editors in DNN: staff signed in to the admin with the permission see it.
+          const s = await loadSession(db, req.cookies[COOKIE]);
+          if (!s?.perms.has(p.requiredPermission as Permission)) {
+            const next = encodeURIComponent(path);
+            reply.header("Cache-Control", "no-store");
+            return reply.code(s ? 403 : 401).type("text/html; charset=utf-8").send(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>PIPS</title><body style="font-family:system-ui;padding:48px"><h1>Kjo faqe kërkon hyrje</h1><p>Faqja e alumnive është e dukshme vetëm për stafin e PIPS.</p><p>${s ? "Llogaria juaj nuk ka qasje në këtë faqe." : `<a href="/admin/#/login?next=${next}">Hyni si staf</a>`} · <a href="/">Ballina</a></p></body>`);
+          }
+          reply.header("Cache-Control", "private, no-store");
         }
         const meta = await db.pageMeta.findUnique({ where: { routeKey_lang: { routeKey: p.key, lang } } });
         const s = await settings();

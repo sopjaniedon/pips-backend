@@ -7,6 +7,7 @@ import { PrismaClient } from "@prisma/client";
 import type { Config } from "./config.js";
 import { sitePlugin } from "./site/plugin.js";
 import { formsPlugin } from "./forms/plugin.js";
+import { adminPlugin, ensureAccessModel } from "./admin/plugin.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -46,6 +47,8 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     }
   });
 
+  await ensureAccessModel(app);
+  await app.register(adminPlugin, { prefix: "/api/admin" });
   await app.register(formsPlugin);
   await app.register(sitePlugin);
   return app;

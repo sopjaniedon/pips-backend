@@ -39,11 +39,11 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  roles          UserRole[]
-  sessions       Session[]
-  resetTokens    PasswordResetToken[]
-  articles       Article[]            @relation("ArticleAuthor")
-  auditEntries   AuditLog[]
+  roles        UserRole[]
+  sessions     Session[]
+  resetTokens  PasswordResetToken[]
+  articles     Article[]            @relation("ArticleAuthor")
+  auditEntries AuditLog[]
 }
 
 model Role {
@@ -194,8 +194,8 @@ model ArticleTranslation {
   title            String
   subtitle         String?
   summary          String?
-  bodyHtml         String                    @default("")
-  bodyText         String                    @default("")
+  bodyHtml         String                   @default("")
+  bodyText         String                   @default("")
   slug             String
   legacySlug       String?
   metaTitle        String?
@@ -204,10 +204,10 @@ model ArticleTranslation {
   ogJson           Json?
   coverTitle       String?
   coverDescription String?
-  documentTitles   String                    @default("")
+  documentTitles   String                   @default("")
   search           Unsupported("tsvector")? // maintained by trigger (see migration SQL)
-  updatedAt        DateTime                  @default(now())
-  article          Article                   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  updatedAt        DateTime                 @default(now())
+  article          Article                  @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
   @@id([articleId, lang])
   @@index([lang, slug])
@@ -314,7 +314,7 @@ enum Bucket {
 }
 
 model File {
-  id           Int           @id @default(autoincrement())
+  id           Int               @id @default(autoincrement())
   bucket       Bucket
   sha256       String
   size         BigInt
@@ -323,13 +323,14 @@ model File {
   originalName String
   width        Int?
   height       Int?
-  storageKey   String        @unique
-  createdAt    DateTime      @default(now())
+  storageKey   String            @unique
+  createdAt    DateTime          @default(now())
   variants     FileVariant[]
   legacyPaths  LegacyPath[]
-  coverOf      Article[]     @relation("ArticleCover")
+  coverOf      Article[]         @relation("ArticleCover")
   documents    Document[]
   gallery      GalleryItem[]
+  answers      SubmissionValue[]
 
   @@unique([bucket, sha256])
 }
@@ -468,16 +469,16 @@ model FormField {
 }
 
 model FormEmailAction {
-  id            Int             @id @default(autoincrement())
-  formId        Int
-  legacyId      Int?            @unique
-  kind          EmailActionKind
-  toAddresses   String? // NOTIFY: comma-separated addresses
-  toFieldCode   String? // CONFIRM: email field of the applicant
-  subject       String
-  bodyHtml      String          @default("")
-  enabled       Boolean         @default(false)
-  form          Form            @relation(fields: [formId], references: [id], onDelete: Cascade)
+  id          Int             @id @default(autoincrement())
+  formId      Int
+  legacyId    Int?            @unique
+  kind        EmailActionKind
+  toAddresses String? // NOTIFY: comma-separated addresses
+  toFieldCode String? // CONFIRM: email field of the applicant
+  subject     String
+  bodyHtml    String          @default("")
+  enabled     Boolean         @default(false)
+  form        Form            @relation(fields: [formId], references: [id], onDelete: Cascade)
 }
 
 model ConsentNotice {
@@ -528,10 +529,12 @@ model SubmissionValue {
   valueEnc     Bytes? // AES-256-GCM ciphertext (iv|tag|data) for ENCRYPTED fields; valueText stays null
   encKid       String?
   fileId       Int?
+  file         File?      @relation(fields: [fileId], references: [id], onDelete: Restrict) // applicant files are never removed under an answer
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   field        FormField  @relation(fields: [fieldId], references: [id])
 
   @@unique([submissionId, fieldId])
+  @@index([fileId])
 }
 
 // ───────────────────────────── Contact (DNN Feedback parity) ─────────────────────────────
@@ -578,7 +581,7 @@ model Redirect {
 
 // Legacy EasyDNNNews friendly-URL registry (articles, categories, authors, RSS). Resolved by pattern at runtime.
 model LegacyUrl {
-  id         Int     @id // EasyDNNnewsUrlNewProviderData.ID
+  id         Int    @id // EasyDNNnewsUrlNewProviderData.ID
   linkType   Int // 0 article, 1 category, 2 author, 8 rss
   tabId      Int
   moduleId   Int?
