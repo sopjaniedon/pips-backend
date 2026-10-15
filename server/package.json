@@ -14,7 +14,9 @@
     "gen:secrets": "tsx src/cli/gen-secrets.ts",
     "db:migrate": "node --env-file=../.env ./node_modules/prisma/build/index.js migrate dev",
     "user:create-admin": "tsx --env-file=../.env src/cli/create-admin.ts",
-    "test:matrix": "tsx --env-file=../.env src/cli/test-db.ts && node --env-file=../.env ./node_modules/vitest/vitest.mjs run --config vitest.matrix.config.ts"
+    "test:matrix": "tsx --env-file=../.env src/cli/test-db.ts && node --env-file=../.env ./node_modules/vitest/vitest.mjs run --config vitest.matrix.config.ts",
+    "files:gc": "tsx --env-file=../.env src/cli/files-gc.ts",
+    "pii:rekey": "tsx --env-file=../.env src/cli/pii-rekey.ts"
   },
   "dependencies": {
     "@fastify/compress": "^8.3.1",

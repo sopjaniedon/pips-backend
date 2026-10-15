@@ -1,6 +1,7 @@
 packages:
   - server
   - migration
+  - e2e
 
 # Packages allowed to run install scripts (native binaries / engines). Keep this list explicit.
 allowBuilds:

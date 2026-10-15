@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import sharp from "sharp";
 import { select } from "../legacy/mssql.js";
@@ -93,6 +93,8 @@ export const fileCopyStep: Step = {
         if ((e as { code?: string }).code !== "P2002") throw e;
         return db.file.findUniqueOrThrow({ where });
       });
+      // Same content stored before under another extension: keep the one copy the row points to.
+      if (file.storageKey !== s.key) rmSync(join(STORAGE_DIR, s.key), { force: true });
       await db.legacyPath.update({ where: { path: lp.path }, data: { fileId: file.id } });
       copied++; bytes += s.size;
     });

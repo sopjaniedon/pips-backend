@@ -78,7 +78,7 @@ export async function sitePlugin(app: FastifyInstance) {
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob:", "connect-src 'self'", "frame-src 'self' https://www.youtube-nocookie.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
   ].join("; ");
-  const sendAdmin = (_req: FastifyRequest, reply: FastifyReply) => reply.header("Cache-Control", "no-store").header("Content-Security-Policy", ADMIN_CSP).header("X-Robots-Tag", "noindex, nofollow").sendFile("/admin/index.html", webDir);
+  const sendAdmin = (_req: FastifyRequest, reply: FastifyReply) => reply.header("Cache-Control", "no-store").header("Content-Security-Policy", ADMIN_CSP).header("X-Robots-Tag", "noindex, nofollow").sendFile("/admin/index.html", webDir, { cacheControl: false });
   app.get("/admin", (_req, reply) => reply.redirect("/admin/", 301));
   app.get("/admin/", sendAdmin);
   app.get("/admin/index.html", sendAdmin);
@@ -103,7 +103,7 @@ export async function sitePlugin(app: FastifyInstance) {
         const s = await settings();
         const site = s.name[lang] ?? s.name.sq ?? "PIPS";
         return sendPage(reply, p.template, lang, {
-          title: meta && p.key !== "home" ? (/PIPS/.test(meta.title) ? meta.title : `${meta.title} — PIPS`) : site,
+          title: (() => { const t = meta?.title ?? p.title?.[lang]; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
           description: meta?.description, canonical: path,
           alternates: { sq: p.sq, ...(p.en ? { en: p.en } : {}) },
           page: { key: p.key, lang, query: req.query, ...(await pageForms(app, p.key, lang)) },
