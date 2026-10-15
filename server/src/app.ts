@@ -2,8 +2,10 @@ import Fastify, { type FastifyInstance } from "fastify";
 import helmet from "@fastify/helmet";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
+import compress from "@fastify/compress";
 import { PrismaClient } from "@prisma/client";
 import type { Config } from "./config.js";
+import { sitePlugin } from "./site/plugin.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -21,6 +23,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     },
     trustProxy: true,
     bodyLimit: 1_000_000,
+    maxParamLength: 500, // legacy document file names can be long (up to ~170 characters)
   });
 
   const db = new PrismaClient();
@@ -31,6 +34,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   await app.register(helmet, { contentSecurityPolicy: false }); // CSP is set per page in the site renderer (P4)
   await app.register(cookie, { secret: config.SESSION_SECRET });
   await app.register(rateLimit, { global: false });
+  await app.register(compress, { global: true, threshold: 1024 });
 
   app.get("/health", async (_req, reply) => {
     try {
@@ -41,5 +45,6 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     }
   });
 
+  await app.register(sitePlugin);
   return app;
 }

@@ -22,7 +22,7 @@ const Env = z.object({
   }),
   PII_ACTIVE_KID: z.string(),
   STORAGE_DIR: z.string().default("./data/storage"),
-  WEB_DIR: z.string().default("../web"),
+  WEB_DIR: z.string().default("./web"),
   MAIL_MODE: z.enum(["capture", "live"]).default("capture"),
   SMTP_HOST: z.string().default("localhost"),
   SMTP_PORT: z.coerce.number().default(1025),

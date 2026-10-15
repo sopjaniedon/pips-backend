@@ -24,13 +24,23 @@
     return `<div class="doc-cover${lg ? " doc-cover--lg" : ""}">${cover(item)}${img ? `<div style="position:absolute;inset:0">${img}</div>` : ""}</div>`;
   }
 
+  /* Link target for an item. Server data provides href: canonical page, external URL (DNN "Link" items) or null
+     (DNN "None" items are list-only). Prototype data has no href and falls back to the prototype page. */
+  function itemLink(item, fallback) {
+    if (!("href" in item)) return { href: fallback, attrs: "" };
+    if (!item.href) return null;
+    return { href: item.href, attrs: item.external ? ' target="_blank" rel="noopener"' : "" };
+  }
+  function linked(link, html) { return link ? `<a href="${esc(link.href)}"${link.attrs}>${html}</a>` : html; }
+
   function activityCard(a, opts = {}) {
     const feature = opts.feature;
+    const link = itemLink(a, `activity.html?id=${encodeURIComponent(a.id)}`);
     return `<article class="card${feature ? " card--feature" : ""} reveal">
       <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
       <div class="card-body">
         <div class="tag-row"><a class="tag ${ACT_TAG}" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>${a.year ? `<span class="tag tag-outline num">${a.year}</span>` : ""}</div>
-        <h3 class="card-title"><a href="activity.html?id=${encodeURIComponent(a.id)}">${esc(a.title)}</a></h3>
+        <h3 class="card-title">${linked(link, esc(a.title))}</h3>
         <p class="card-excerpt">${esc(a.excerpt || "")}</p>
         <div class="card-meta"><span class="num">${esc(a.date || "")}</span>${a.location ? `<span class="dot"></span><span>${esc(a.location)}</span>` : ""}</div>
       </div>
@@ -39,7 +49,7 @@
 
   function docCard(item, type) {
     const isRes = type === "research";
-    const href = `item.html?type=${isRes ? "research" : "publication"}&id=${encodeURIComponent(item.id)}`;
+    const link = itemLink(item, `item.html?type=${isRes ? "research" : "publication"}&id=${encodeURIComponent(item.id)}`);
     const tags = isRes
       ? `<span class="tag ${TOPIC_TAG}">${esc(item.topic)}</span><span class="tag tag-gray">${esc(item.kind)}</span>`
       : `<span class="tag ${TYPE_TAG}">${esc(item.kind)}</span>`;
@@ -48,7 +58,7 @@
       ${coverBox(item)}
       <div class="card-body">
         <div class="tag-row">${tags}</div>
-        <h3 class="card-title"><a href="${href}">${esc(item.title)}</a></h3>
+        <h3 class="card-title">${linked(link, esc(item.title))}</h3>
         <p class="card-excerpt">${esc(item.summary || "")}</p>
         <div class="card-meta">${by}<span class="num">${esc(item.date || item.year || "")}</span></div>
       </div>

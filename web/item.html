@@ -47,9 +47,12 @@
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc, icon = P.icon;
   const qs = new URLSearchParams(location.search);
-  const isRes = qs.get("type") !== "publication";
+  const PG = window.PIPS_PAGE || {};
+  const isRes = (PG.type || qs.get("type")) !== "publication";
   const coll = (isRes ? D.research : D.publications) || [];
-  const item = coll.find(x => x.id === qs.get("id")) || coll[0];
+  const wanted = PG.id || qs.get("id");
+  const base = coll.find(x => x.id === wanted) || (D.publications || []).find(x => x.id === wanted) || (PG.item ? null : coll[0]);
+  const item = base || PG.item ? Object.assign({ kind: "", topics: [] }, base || {}, PG.item || {}) : null;
   document.body.dataset.section = isRes ? "research" : "publications";
   // re-mark the active nav item now that the section is known
   document.querySelectorAll(".nav-link").forEach(a => { if (a.getAttribute("href") === (isRes ? "research.html" : "publications.html")) a.setAttribute("aria-current", "page"); });
@@ -97,12 +100,12 @@
     <div class="container read-layout">
       <div>
         <h2 style="font-size:1.1rem;font-stretch:100%;color:var(--slate);font-weight:700">${isRes ? "Abstract" : "Summary"}</h2>
-        <p class="abstract">${esc(item.summary || "")}</p>
-        <div class="viewer-head">
-          <h2>Read the full document</h2>
-          <span class="proto-note">Preview — the real PDF renders here</span>
-        </div>
-        ${R.pdfViewer(item, pages)}
+        ${item.summaryHtml ? `<div class="abstract">${item.summaryHtml}</div>` : `<p class="abstract">${esc(item.summary || "")}</p>`}
+        ${item.bodyHtml ? `<div class="prose mt-6">${item.bodyHtml}</div>` : ""}
+        ${item.pdfInline ? `<div class="viewer-head"><h2>Read the full document</h2></div>
+        <div class="pdf-viewer"><iframe src="${esc(item.pdfInline)}" title="${esc(item.title)}" style="width:100%;height:80vh;border:0;background:#fff;border-radius:8px"></iframe></div>`
+        : PG.item ? "" : `<div class="viewer-head"><h2>Read the full document</h2><span class="proto-note">Preview — the real PDF renders here</span></div>${R.pdfViewer(item, pages)}`}
+        ${(item.documents || []).length > 1 ? `<ul class="doc-list" style="list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px">${item.documents.map(d => `<li><a class="link-arrow" href="${esc(d.url)}">${icon("download")} ${esc(d.title)} <span class="small">(${esc((d.ext || "").toUpperCase())}${d.size ? ", " + (d.size / 1048576).toFixed(1) + " MB" : ""})</span></a></li>`).join("")}</ul>` : ""}
         <div class="pdf-actions">
           ${item.pdf ? `<a class="btn btn-secondary" href="${esc(item.pdf)}" target="_blank" rel="noopener">${icon("download")} Download PDF</a>` : `<button class="btn btn-secondary" type="button" disabled>${icon("download")} PDF not available</button>`}
           <span class="small">Reading here never requires a download.</span>

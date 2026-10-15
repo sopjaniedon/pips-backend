@@ -95,8 +95,11 @@
       dAllActs: "Seminari, regionalni događaji, mediji", dFp: "Program analize spoljne politike", dEnergy: "Regionalni javni dijalog od 2012.", dEu: "Praćenje agende reformi", dGov: "Praćenje Programa Vlade",
       dOverview: "Generacija {n} · aktivna od 2003.", dApply: "Online prijava, 8 kratkih koraka", dMeetBoard: "Nalazi se pod O nama", dAlumni: "800+ alumnista kroz 24 generacije" }
   };
+  const PAGE = window.PIPS_PAGE || null; // set by the server for real pages
+  const LANGS = PAGE ? ["sq", "en"] : ["en", "sq", "sr"];
   let lang = "en";
   try { lang = localStorage.getItem("pips-lang") || "en"; } catch (e) {}
+  if (PAGE && PAGE.lang) lang = PAGE.lang;
   const HOVER_HINT = matchMedia("(hover: none)").matches ? "Tap a ring to open its year" : "Click a ring to open its year";
   const t = (k, n) => String((I18N[lang] && I18N[lang][k]) || I18N.en[k] || k).replace("{n}", n == null ? "" : n);
   /* L(): a translatable label. Every label rendered through it is re-translated when the language changes. */
@@ -160,7 +163,7 @@
       return `<li${hasDrop ? ' class="has-drop"' : ""}>
         <a class="nav-link" href="${it.href}" ${active ? 'aria-current="page"' : ""} ${hasDrop ? 'aria-haspopup="true" aria-expanded="false"' : ""}>${L(it.key)}${hasDrop ? icon("down") : ""}</a>${drop}</li>`;
     }).join("");
-    const langBtns = ["en", "sq", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join("");
+    const langBtns = LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join("");
     return `
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="topbar on-ink">
@@ -256,7 +259,7 @@
         </div>
         <div class="footer-bottom">
           <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a> · <a href="admin/index.html">Staff login</a></span>
-          <div class="lang" role="group" aria-label="Language">${["en", "sq", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
+          <div class="lang" role="group" aria-label="Language">${LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
           <div class="socials">
             <a href="https://www.facebook.com/" aria-label="Facebook">${icon("facebook")}</a><a href="https://www.linkedin.com/" aria-label="LinkedIn">${icon("linkedin")}</a>
             <a href="https://www.instagram.com/" aria-label="Instagram">${icon("instagram")}</a><a href="https://x.com/" aria-label="X">${icon("xsocial")}</a>
@@ -306,6 +309,11 @@
   if (lang !== "en") applyLang();
   $$("[data-lang]").forEach(b => b.addEventListener("click", () => {
     const l = b.dataset.lang;
+    if (PAGE) { // real site: go to this page in the other language
+      const alt = (PAGE.alternates || {})[l];
+      location.href = alt || (l === "en" ? "/en" : "/");
+      return;
+    }
     try { localStorage.setItem("pips-lang", l); } catch (e) {}
     lang = l;
     $$("[data-lang]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.lang === l)));
