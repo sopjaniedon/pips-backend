@@ -160,6 +160,7 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     pipsEngages: pick([CAT.pipsEngages], a => activityDto(a, lang)),
     programs: programDtos,
     generations: s.generations, sop: s.sop, about: s.about, contact: s.contact,
+    years: [...new Set(rows.map(a => a.publicationYear ?? a.publishAt.getUTCFullYear()))].sort((x, y) => y - x),
   };
   const value = { data, byId: new Map(rows.map(r => [r.id, r])) };
   cache.set(lang, { at: Date.now(), value });
@@ -191,4 +192,29 @@ export async function articleDetail(db: PrismaClient, id: number, lang: Lang) {
       pdfInline: (() => { const d = a.documents.map(x => x.document).find(x => x.visible && x.fileId && x.extension === "pdf"); return d ? `${docUrl(d)}?inline=1` : null; })(),
     },
   };
+}
+
+type Item = { id: string; featured?: boolean; kind?: string; title?: string };
+const BIG = ["activities", "publications", "research"] as const;
+/**
+ * The part of the site data a page template uses. List pages get the full lists; other pages get only the few
+ * items they show (the header search asks the API instead), which keeps every page small.
+ */
+export function dataFor(template: string, data: Record<string, unknown>, currentId?: number): Record<string, unknown> {
+  const lists = Object.fromEntries(BIG.map(k => [k, (data[k] ?? []) as Item[]])) as Record<(typeof BIG)[number], Item[]>;
+  const keep = (arr: Item[], n: number, extra: (x: Item) => boolean = () => false) => arr.filter((x, i) => i < n || extra(x) || (currentId != null && x.id === String(currentId)));
+  let pick: Partial<Record<(typeof BIG)[number], Item[]>>;
+  switch (template) {
+    case "activities.html": case "publications.html": case "research.html": case "news.html": case "programs.html": case "design-system.html":
+      return data;
+    case "index.html": pick = { activities: keep(lists.activities, 12, x => !!x.featured), publications: keep(lists.publications, 6), research: keep(lists.research, 6) }; break;
+    case "activity.html": pick = { activities: keep(lists.activities, 40) }; break;
+    case "item.html": pick = { publications: keep(lists.publications, 20), research: keep(lists.research, 20) }; break;
+    case "school-of-politics.html": pick = { activities: keep(lists.activities, 6, x => /strasbourg|strasburg|world forum|forumi bot/i.test(x.title ?? "")) }; break;
+    case "strategy.html": pick = { publications: lists.publications.filter(x => x.kind === "Strategy" || /strateg/i.test(x.title ?? "")) }; break;
+    default: pick = {};
+  }
+  const out: Record<string, unknown> = { ...data };
+  for (const k of BIG) out[k] = pick[k] ?? [];
+  return out;
 }

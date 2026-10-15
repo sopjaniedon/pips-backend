@@ -364,14 +364,29 @@
     if (i < 0) return esc(s);
     return esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + q.length)) + "</mark>" + esc(s.slice(i + q.length));
   }
-  function runSearch() {
+  // Real site: articles come from the search API (full text, both languages); pages and people stay local.
+  let apiSeq = 0, apiTimer = null, apiHits = [];
+  function apiSearch(q) {
+    clearTimeout(apiTimer);
+    const seq = ++apiSeq;
+    apiTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/public/search?${new URLSearchParams({ q, lang: PAGE.lang || "sq" })}`).then(x => x.json());
+        if (seq !== apiSeq) return;
+        apiHits = r.items.map(i => ({ type: i.kind === "activity" ? "Activities" : "Publications", title: i.title, sub: i.date, href: i.href, ic: i.kind === "activity" ? "calendar" : "book", text: i.title, api: true }));
+        runSearch(true);
+      } catch (e) { /* offline: local results only */ }
+    }, 180);
+  }
+  function runSearch(fromApi) {
     if (!S) return;
     const q = S.querySelector("input").value.trim();
     const box = S.querySelector(".search-results");
-    let res = index.filter(r => scope === "All" || r.type === scope);
+    if (PAGE && fromApi !== true) { apiHits = []; if (q) apiSearch(q); }
+    let res = [...index, ...apiHits].filter(r => scope === "All" || r.type === scope || (scope === "Research" && r.type === "Publications" && r.api));
     if (q) {
       const words = norm(q).split(/\s+/);
-      res = res.map(r => { const tx = norm(r.title + " " + r.text); let sc = 0; for (const w of words) { if (!tx.includes(w)) return null; sc += norm(r.title).includes(w) ? 3 : 1; } return { r, sc }; })
+      res = res.map(r => { if (r.api) return { r, sc: 2 }; const tx = norm(r.title + " " + r.text); let sc = 0; for (const w of words) { if (!tx.includes(w)) return null; sc += norm(r.title).includes(w) ? 3 : 1; } return { r, sc }; })
         .filter(Boolean).sort((a, b) => b.sc - a.sc).map(x => x.r);
     } else {
       res = res.filter(r => r.type !== "People").slice(0, 7);

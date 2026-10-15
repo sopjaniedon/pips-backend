@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { Prisma } from "@prisma/client";
 import { PAGES, matchPath, pagePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
-import { siteData, articleDetail, docUrl, fmtDate, CAT } from "./data.js";
+import { siteData, articleDetail, docUrl, fmtDate, CAT, dataFor } from "./data.js";
 import { publicCsp, renderPage, template } from "./render.js";
 import { randomBytes } from "node:crypto";
 import { clientScript, translateHtml } from "./i18n.js";
@@ -49,7 +49,8 @@ export async function sitePlugin(app: FastifyInstance) {
   }
 
   async function sendPage(reply: FastifyReply, tpl: string, lang: Lang, opts: { title: string; description?: string | null; canonical: string; alternates: Partial<Record<Lang, string>>; ogImage?: string | null; ogType?: "website" | "article"; page: Record<string, unknown> }) {
-    const [{ data }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
+    const [{ data: all }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
+    const data = dataFor(tpl, all, typeof opts.page.id === "number" ? opts.page.id : Number(opts.page.id) || undefined);
     const nonce = randomBytes(16).toString("base64");
     reply.header("Content-Security-Policy", publicCsp(nonce, !dev));
     const html = renderPage(pageTemplate(tpl, lang), {

@@ -55,7 +55,7 @@
   const $q = document.getElementById("q"), $p = document.getElementById("program"), $y = document.getElementById("year");
   $q.placeholder = T.ph; $q.value = qs.get("q") || "";
   $p.innerHTML = `<option value="">${T.allProg}</option>` + (D.programs || []).map(p => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("");
-  const years = [...new Set([...(D.activities || []), ...(D.publications || [])].map(x => x.year))].sort((a, b) => b - a);
+  const years = D.years || [...new Set([...(D.activities || []), ...(D.publications || [])].map(x => x.year))].sort((a, b) => b - a);
   $y.innerHTML = `<option value="">${T.allYear}</option>` + years.map(y => `<option>${y}</option>`).join("");
   $p.value = qs.get("program") || ""; $y.value = qs.get("year") || "";
   let page = 1;
