@@ -506,7 +506,84 @@
     "The message could not be sent. Please try again or write to info@pips-ks.org.": "Mesazhi nuk u dërgua. Provoni sërish ose shkruani në info@pips-ks.org.",
     "Newsletter sign-up is not available yet. Follow PIPS on Facebook for news.": "Abonimi në buletin nuk është ende në dispozicion. Ndiqni PIPS në Facebook për lajme.",
     "This form is not active yet. Please write to info@pips-ks.org.": "Ky formular nuk është ende aktiv. Ju lutemi shkruani në info@pips-ks.org.",
-    "Open calls are announced on this page. You can always write to": "Thirrjet e hapura shpallen në këtë faqe. Gjithmonë mund të na shkruani në"
+    "Open calls are announced on this page. You can always write to": "Thirrjet e hapura shpallen në këtë faqe. Gjithmonë mund të na shkruani në",
+    "Switch to dark theme": "Kalo te tema e errët",
+    "Switch to light theme": "Kalo te tema e çelët",
+    "Dark theme": "Tema e errët",
+    "Light theme": "Tema e çelët",
+    "Close search": "Mbyll kërkimin",
+    "Progressive leadership.": "Lidership progresiv.",
+    "Dialogue across divides.": "Dialog përtej ndarjeve.",
+    "Progressive leadership. Dialogue across divides.": "Lidership progresiv. Dialog përtej ndarjeve.",
+    "24 generations, one table": "24 gjenerata, një tryezë",
+    "Meet the alumni": "Njihuni me alumnët",
+    "Seminars of Generation 24": "Seminaret e Gjeneratës 24",
+    "All partners & donors": "Të gjithë partnerët dhe donatorët",
+    "Mission and vision": "Misioni dhe vizioni",
+    "Vision": "Vizioni",
+    "Our core work, as set out in the Strategy 2025–2030.": "Puna jonë kryesore, siç përcaktohet në Strategjinë 2025–2030.",
+    "Political Education & Leadership": "Edukimi politik dhe lidershipi",
+    "Dialogue & Inclusive Platforms": "Dialogu dhe platformat gjithëpërfshirëse",
+    "Policy Research & Debate": "Hulumtimi i politikave dhe debati",
+    "Policy Areas": "Fushat e politikave",
+    "Policy areas": "Fushat e politikave",
+    "The themes that connect our dialogue platforms, research and activities.": "Temat që lidhin platformat tona të dialogut, hulumtimet dhe aktivitetet.",
+    "Team and Board": "Ekipi dhe bordi",
+    "The staff, the Board and our associates.": "Stafi, Bordi dhe bashkëpunëtorët tanë.",
+    "Partners & Donors": "Partnerët dhe donatorët",
+    "Who makes the work possible.": "Ata që e bëjnë punën të mundur.",
+    "Annual reports, strategy, brochures.": "Raporte vjetore, strategjia, broshura.",
+    "On this page": "Në këtë faqe",
+    "The day-to-day PIPS team.": "Ekipi i PIPS-it në punën e përditshme.",
+    "Board members": "Anëtarët e bordit",
+    "Work with us.": "Punoni me ne.",
+    "The Board governs the institute and oversees its programs, the School of Politics first among them.": "Bordi e qeveris institutin dhe mbikëqyr programet e tij, në radhë të parë Shkollën Politike.",
+    "In this area": "Në këtë fushë",
+    "Browse activities": "Shfleto aktivitetet",
+    "Activities & Developments": "Aktivitete dhe zhvillime",
+    "All activities in this area": "Të gjitha aktivitetet në këtë fushë",
+    "Policy briefs and reports in this area.": "Analiza politikash dhe raporte në këtë fushë.",
+    "All research in this area": "Të gjitha hulumtimet në këtë fushë",
+    "News & Activities": "Lajme dhe aktivitete",
+    "Filter activities": "Filtro aktivitetet",
+    "Latest publications": "Publikimet e fundit",
+    "Search and filter research": "Kërko dhe filtro hulumtimet",
+    "Filter research by a word": "Filtro hulumtimet me një fjalë",
+    "Latest research": "Hulumtimi i fundit",
+    "Filter publications": "Filtro publikimet",
+    "No publications match these filters": "Asnjë publikim nuk përputhet me këto filtra",
+    "Try another type or year, or clear the filters.": "Provoni një lloj ose vit tjetër, ose pastroni filtrat.",
+    "Past issues of the PIPS newsletter, readable in the browser.": "Numrat e kaluar të buletinit të PIPS, të lexueshëm në shfletues.",
+    "Filter alumni": "Filtro alumnët",
+    "Search alumni by name": "Kërko alumnët me emër",
+    "Background": "Fusha",
+    "Journalism": "Gazetari",
+    "Civil Society": "Shoqëri civile",
+    "Media": "Media",
+    "Academia": "Akademi",
+    "Directory": "Lista",
+    "Find alumni by generation or background.": "Gjeni alumnët sipas gjeneratës ose fushës.",
+    "Featured stories": "Histori të veçuara",
+    "Are you an alumna or alumnus?": "A jeni alumne ose alumn?",
+    "Update your profile": "Përditësoni profilin",
+    "Send us your current role and a photo, and we'll add you to your generation's page.": "Na dërgoni rolin tuaj të tanishëm dhe një foto, dhe do t'ju shtojmë në faqen e gjeneratës suaj.",
+    "Some required answers are not filled in yet": "Disa përgjigje të detyrueshme nuk janë plotësuar ende",
+    "You can keep going; they are needed before you submit.": "Mund të vazhdoni; ato duhen para se ta dërgoni.",
+    "Before you start: what to have ready": "Para se të filloni: çfarë t'ju duhet",
+    "Add photo": "Shto foto",
+    "Clear all answers": "Fshi të gjitha përgjigjet",
+    "Click again to clear everything": "Klikoni sërish për të fshirë gjithçka",
+    "First meeting": "Takimi i parë",
+    "Reach us directly": "Na kontaktoni drejtpërdrejt",
+    "Write, call or visit the office in Prishtina.": "Na shkruani, na telefononi ose na vizitoni në zyrë në Prishtinë.",
+    "General questions": "Pyetje të përgjithshme",
+    "Copy": "Kopjo",
+    "Directions": "Udhëzime",
+    "Call": "Thirr",
+    "Follow PIPS": "Ndiqni PIPS",
+    "News from the School, events and new research.": "Lajme nga Shkolla, ngjarje dhe hulumtime të reja.",
+    "Open in Google Maps": "Hape në Google Maps",
+    "Google map of the PIPS office, Rexhep Luci 15/5, Prishtina": "Harta e zyrës së PIPS, Rexhep Luci 15/5, Prishtinë"
   },
   "patterns": [
     [
@@ -664,6 +741,46 @@
     [
       "^Step (\\d+) of (\\d+)$",
       "Hapi $1 nga $2"
+    ],
+    [
+      "^(\\d+) people$",
+      "$1 persona"
+    ],
+    [
+      "^(\\d+) members\\.$",
+      "$1 anëtarë."
+    ],
+    [
+      "^(\\d+) items$",
+      "$1 elemente"
+    ],
+    [
+      "^(\\d+)% filled in$",
+      "$1% e plotësuar"
+    ],
+    [
+      "^Application steps, (\\d+)% filled in$",
+      "Hapat e aplikimit, $1% e plotësuar"
+    ],
+    [
+      "^Step (\\d+): (.+)$",
+      "Hapi $1: $2"
+    ],
+    [
+      "^of (\\d+) listed alumni$",
+      "nga $1 alumnë të listuar"
+    ],
+    [
+      "^(\\d+) gens$",
+      "$1 gjenerata"
+    ],
+    [
+      "^more papers, newest first$",
+      "punime të tjera, më të rejat së pari"
+    ],
+    [
+      "^Copy (\\S+@\\S+)$",
+      "Kopjo $1"
     ]
   ]
 }

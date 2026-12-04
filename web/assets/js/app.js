@@ -114,8 +114,14 @@
       dOverview: "Generacija {n} · aktivna od 2003.", dApply: "Online prijava, 8 kratkih koraka", dMeetBoard: "Nalazi se pod O nama", dAlumni: "800+ alumnista kroz 24 generacije",
       fType: "Tip", fYear: "Godina", fTopic: "Tema", fCategory: "Kategorija", fProgram: "Program", fBackground: "Oblast", fClear: "Očisti", fSort: "Sortiraj", fNewest: "Najnovije prvo", fOldest: "Najstarije prvo", fWord: "Filtriraj po reči…", fName: "Pretraži po imenu", fSearchAll: "Pretraži sve", fAllGens: "Sve generacije", hAboutT: "O PIPS-u", hAboutL: "Nezavisni institut koji okuplja političke generacije Kosova za jednim stolom.", hActsL: "Seminari, okrugli stolovi i regionalni događaji iz pet programa.", hAlumniL: "Političari, novinari, pravnici i aktivisti koji su nekada delili isti sto.", hCareersT: "Karijera u PIPS-u", hCareersL: "Radite tamo gde se obučava sledeća politička generacija Kosova.", hContactT: "Kontaktirajte nas", hContactL: "Pitanja o Školi, našim istraživanjima ili partnerstvu? Pišite nam.", hDonorsT: "Naši partneri i donatori", hDonorsL: "Partneri koji omogućavaju svaku generaciju i svaku publikaciju.", hApplyT: "Prijavi se na Političku školu", hApplyL: "Osam kratkih koraka, čuvaju se na ovom uređaju dok popunjavate.", hNewsL: "Šta se dešava u PIPS-u, i mesečni bilten.", hPubsL: "Godišnji izveštaji, brošure, naša strategija, bilteni i otvoreni pozivi.", hResL: "Analize politika, radovi i izveštaji o praćenju, svaki čitljiv na stranici.", hTeamL: "Osoblje koje svakodnevno vodi PIPS i Odbor koji njime upravlja.", hDsT: "Dizajn sistem Okrugli sto", hDsL: "Svaki token i komponenta novog pips-ks.org, prikazani uživo.", hSopActive: "Aktivna od 2003.", hSopL: "Do 30 mladih lidera godišnje, iz suparničkih stranaka, medija i civilnog društva, za jednim stolom.", bStaff: "Osoblje", bBoard: "Odbor", bAssoc: "Saradnici", bAlumni: "Alumnista", bGens: "Generacija od 2003.", bSeats: "Mesta po generaciji", bNl: "PIPS bilten", bNlNote: "otprilike jednom mesečno, odjava u bilo kom trenutku" }
   };
+  // On the live site the address decides the language (/ Albanian, /en English) and the server says which;
+  // the static prototype keeps the visitor's choice in the browser.
+  const PAGE = window.PIPS_PAGE || null;
   let lang = "en";
-  try { lang = localStorage.getItem("pips-lang") || "en"; } catch (e) {}
+  if (PAGE && PAGE.lang) lang = PAGE.lang;
+  else try { lang = localStorage.getItem("pips-lang") || "en"; } catch (e) {}
+  // Serbian is not a rendered language on the live site yet (Latin or Cyrillic is still open)
+  const LANGS = PAGE ? ["sq", "en"] : ["en", "sq", "sr"];
   const SMALL_TABLE = matchMedia("(max-width: 900px), (pointer: coarse)");
   const HOVER_HINT = SMALL_TABLE.matches ? "Pick a year below" : "Click a ring to open its year";
   const t = (k, n) => String((I18N[lang] && I18N[lang][k]) || I18N.en[k] || k).replace("{n}", n == null ? "" : n);
@@ -176,7 +182,7 @@
       return `<li${hasDrop ? ' class="has-drop"' : ""}>
         <a class="nav-link" href="${it.href}" ${active ? 'aria-current="page"' : ""} ${hasDrop ? 'aria-haspopup="true" aria-expanded="false"' : ""}>${L(it.key)}${hasDrop ? icon("down") : ""}</a>${drop}</li>`;
     }).join("");
-    const langBtns = ["en", "sq", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join("");
+    const langBtns = LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join("");
     return `
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="topbar on-ink">
@@ -274,7 +280,7 @@
         </div>
         <div class="footer-bottom">
           <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a></span>
-          <div class="lang" role="group" aria-label="Language">${["en", "sq", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
+          <div class="lang" role="group" aria-label="Language">${LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
           <div class="socials">
             <a href="${(D.contact || {}).facebook || "https://www.facebook.com/pips2004/"}" aria-label="Facebook">${icon("facebook")}</a><a href="${(D.contact || {}).linkedin || "https://www.linkedin.com/company/pips2004/"}" aria-label="LinkedIn">${icon("linkedin")}</a>
             <a href="${(D.contact || {}).instagram || "https://www.instagram.com/shkollapolitike/"}" aria-label="Instagram">${icon("instagram")}</a><a href="${(D.contact || {}).twitter || "https://x.com/"}" aria-label="X">${icon("xsocial")}</a>
@@ -396,6 +402,12 @@
   if (lang !== "en") applyLang();
   $$("[data-lang]").forEach(b => b.addEventListener("click", () => {
     const l = b.dataset.lang;
+    // Live site: go to the same page in the other language (keeping filters and the #section)
+    if (PAGE) {
+      const to = (PAGE.alternates || {})[l];
+      if (l !== lang) location.href = (to || (l === "en" ? "/en" : "/")) + (to ? location.search + location.hash : "");
+      return;
+    }
     try { localStorage.setItem("pips-lang", l); } catch (e) {}
     lang = l;
     $$("[data-lang]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.lang === l)));
