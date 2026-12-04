@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read — PIPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<style>
+  .doc-head { padding: clamp(40px, 6vw, 80px) 0 clamp(32px, 4vw, 48px); }
+  .doc-head-grid { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: clamp(32px, 6vw, 80px); align-items: end; }
+  .doc-head h1 { color: var(--on-ink); font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem); font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.08; margin: 18px 0 20px; max-width: 26ch; }
+  .doc-head .meta-row { color: var(--on-ink-muted); }
+  .doc-head .doc-cover { box-shadow: 0 20px 50px rgba(0,0,0,.5); transform: rotate(2deg); }
+  @media (max-width: 760px) { .doc-head-grid { grid-template-columns: 1fr; } .doc-head .doc-cover { display: none; } }
+  .read-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: clamp(32px, 5vw, 64px); align-items: start; }
+  .read-aside { position: sticky; top: calc(var(--nav-h-compact) + 24px); display: grid; gap: 24px; }
+  .aside-block > h4 { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin-bottom: 12px; }
+  .abstract { font-size: 1.125rem; line-height: 1.7; color: var(--ink); max-width: 68ch; }
+  .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 40px 0 14px; }
+  .viewer-head h2 { margin: 0; font-size: 1.25rem; font-stretch: 100%; }
+  .cite { background: var(--paper); border-radius: var(--r-m); padding: 16px 18px; font-size: .85rem; line-height: 1.55; color: var(--text); position: relative; }
+  .cite p { margin: 0 0 12px; }
+  .facts { display: grid; gap: 10px; margin: 0; font-size: .9rem; }
+  .facts div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hairline); }
+  .facts dt { color: var(--slate); font-size: .8rem; }
+  .facts dd { margin: 0; color: var(--ink); font-weight: 600; }
+  @media (max-width: 1000px) { .read-layout { grid-template-columns: 1fr; } .read-aside { position: static; } }
+  .not-found { padding: 96px 0; text-align: center; }
+  .aside-h { font-size: 1.05rem; margin-bottom: 12px; text-transform: none; letter-spacing: -0.01em; color: var(--ink); }
+</style>
+</head>
+<body data-page="item">
+<div id="site-header-mount"></div>
+
+<main id="main"><div id="doc"></div></main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
+  const esc = P.esc, icon = P.icon;
+  const qs = new URLSearchParams(location.search);
+  const PG = window.PIPS_PAGE || {};
+  const isRes = (PG.type || qs.get("type")) !== "publication";
+  const coll = (isRes ? D.research : D.publications) || [];
+  const wanted = PG.id || qs.get("id");
+  const base = coll.find(x => x.id === wanted) || (D.publications || []).find(x => x.id === wanted) || (PG.item ? null : coll[0]);
+  const item = base || PG.item ? Object.assign({ kind: "", topics: [] }, base || {}, PG.item || {}) : null;
+  document.body.dataset.section = isRes ? "research" : "publications";
+  // re-mark the active nav item now that the section is known
+  document.querySelectorAll(".nav-link").forEach(a => { if (a.getAttribute("href") === (isRes ? "research.html" : "publications.html")) a.setAttribute("aria-current", "page"); });
+  const root = document.getElementById("doc");
+  if (!item) { root.innerHTML = `<div class="container not-found"><h1>Not found</h1><a class="btn btn-primary" href="${isRes ? "research.html" : "publications.html"}">Back to the list</a></div>`; return; }
+  document.title = item.title + " — PIPS";
+  const listHref = isRes ? "research.html" : "publications.html";
+  const topics = isRes ? (item.topics && item.topics.length ? item.topics : [item.topic]) : [];
+  const authors = item.authors || [];
+
+  // Synthetic preview pages built from the item's own summary (the real PDF renders here in production)
+  const sentences = (item.summary || "").split(/(?<=\.)\s+/).filter(Boolean);
+  const pages = [
+    { h: "Introduction", p: sentences.slice(0, 2), lines: 10 },
+    { h: isRes ? "Context and findings" : "Overview", p: sentences.slice(2, 4).length ? sentences.slice(2, 4) : sentences.slice(0, 1), lines: 14 },
+    { h: isRes ? "Recommendations" : "Next steps", p: [sentences[sentences.length - 1] || ""], lines: 12 }
+  ];
+
+  const related = coll.filter(x => x !== item && (isRes ? (x.topics || [x.topic]).some(t => topics.includes(t)) : x.kind === item.kind)).slice(0, 3);
+  const relatedFill = [...related, ...coll.filter(x => x !== item && !related.includes(x))].slice(0, 3);
+  const cite = `${authors.length ? authors.join(", ") : "Prishtina Institute for Political Studies"} (${item.year}). ${item.title}. ${item.kind}. Prishtina: PIPS.`;
+
+  root.innerHTML = `
+  <header class="page-header on-ink doc-head">
+    <span data-arcs="11"></span>
+    <div class="container doc-head-grid">
+      <div>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="${listHref}">${isRes ? "Research" : "Publications"}</a><span class="sep"></span><span>${esc(item.kind)}</span></nav>
+        <div class="tag-row">
+          ${isRes ? topics.map(t => `<a class="tag tag-navy" href="research.html?topic=${encodeURIComponent(t)}" style="background:#24365c">${esc(t)}</a>`).join("") + `<span class="tag" style="background:var(--ink-3);color:var(--on-ink);border-color:#3a3a37">${esc(item.kind)}</span>`
+                  : `<a class="tag tag-gold" href="publications.html?type=${encodeURIComponent(item.kind)}">${esc(item.kind)}</a>`}
+        </div>
+        <h1>${esc(item.title)}</h1>
+        <div class="meta-row">
+          <span>${icon("calendar")}<span class="num">${esc(item.date || item.year)}</span></span>
+          ${authors.length ? `<span>${icon("user")}${esc(authors.join(", "))}</span>` : `<span>${icon("users")}PIPS research team</span>`}
+          <span>${icon("globe")}EN · SQ · SR</span>
+        </div>
+      </div>
+      ${R.coverBox(item, true)}
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container read-layout">
+      <div>
+        <h2 style="font-size:1.1rem;font-stretch:100%;color:var(--slate);font-weight:700">${isRes ? "Abstract" : "Summary"}</h2>
+        ${item.summaryHtml ? `<div class="abstract" data-no-i18n>${item.summaryHtml}</div>` : `<p class="abstract">${esc(item.summary || "")}</p>`}
+        ${item.bodyHtml ? `<div class="prose mt-6" data-no-i18n>${item.bodyHtml}</div>` : ""}
+        ${item.pdfInline ? `<div class="viewer-head"><h2>Read the full document</h2></div>
+        <div class="pdf-viewer"><iframe src="${esc(item.pdfInline)}" title="${esc(item.title)}" style="width:100%;height:80vh;border:0;background:#fff;border-radius:8px"></iframe></div>`
+        : PG.item ? "" : `<div class="viewer-head"><h2>Read the full document</h2><span class="proto-note">Preview — the real PDF renders here</span></div>${R.pdfViewer(item, pages)}`}
+        ${(item.documents || []).length > 1 ? `<ul class="doc-list" style="list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px">${item.documents.map(d => `<li><a class="link-arrow" href="${esc(d.url)}">${icon("download")} ${esc(d.title)} <span class="small">(${esc((d.ext || "").toUpperCase())}${d.size ? ", " + (d.size / 1048576).toFixed(1) + " MB" : ""})</span></a></li>`).join("")}</ul>` : ""}
+        <div class="pdf-actions">
+          ${item.pdf ? `<a class="btn btn-secondary" href="${esc(item.pdf)}" target="_blank" rel="noopener">${icon("download")} Download PDF</a>` : `<button class="btn btn-secondary" type="button" disabled>${icon("download")} PDF not available</button>`}
+          <span class="small">Reading here never requires a download.</span>
+        </div>
+      </div>
+      <aside class="read-aside" aria-label="About this document">
+        <div class="aside-block">
+          <h3 class="aside-h">${authors.length > 1 ? "Authors" : "Author"}</h3>
+          <div class="stack">${authors.length ? authors.map(a => R.authorCard(a)).join("") : R.authorCard("PIPS research team", "Prishtina Institute for Political Studies")}</div>
+        </div>
+        <div class="aside-block">
+          <h3 class="aside-h">Details</h3>
+          <dl class="facts">
+            <div><dt>Type</dt><dd>${esc(item.kind)}</dd></div>
+            <div><dt>Published</dt><dd class="num">${esc(item.date || item.year)}</dd></div>
+            ${isRes ? `<div><dt>Topics</dt><dd>${esc(topics.join(", "))}</dd></div>` : ""}
+          </dl>
+        </div>
+        <div class="aside-block">
+          <h3 class="aside-h">Cite</h3>
+          <div class="cite"><p>${esc(cite)}</p>
+            <div class="row"><button class="btn btn-secondary btn-sm" type="button" data-cite>${icon("copy")} Copy citation</button><button class="btn btn-secondary btn-sm" type="button" data-link>${icon("copy")} Copy link</button></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  ${relatedFill.length ? `<section class="section section--paper" aria-labelledby="rel-title">
+    <div class="container">
+      <div class="section-head"><h2 id="rel-title">Related ${isRes ? "research" : "publications"}</h2><a class="link-arrow" href="${listHref}">See all ${icon("arrow")}</a></div>
+      <div class="grid grid-3">${relatedFill.map(x => R.docCard(x, isRes ? "research" : "publication")).join("")}</div>
+    </div>
+  </section>` : ""}`;
+
+  // arcs injected after mount
+  root.querySelectorAll("[data-arcs]").forEach(el => {
+    const n = +el.dataset.arcs || 9; let s = "";
+    for (let i = 0; i < n; i++) s += `<circle cx="310" cy="310" r="${(300 - i * (220 / n)).toFixed(1)}" class="${i === 0 ? "is-gold" : ""}"/>`;
+    el.outerHTML = `<svg class="arcs" viewBox="0 0 620 620" aria-hidden="true">${s}</svg>`;
+  });
+  const copy = (txt, msg) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => P.toast(msg), () => P.toast("Select and copy the text manually."));
+  root.querySelector("[data-cite]").addEventListener("click", () => copy(cite, "Citation copied."));
+  root.querySelector("[data-link]").addEventListener("click", () => copy(location.href, "Link copied."));
+  P.hydrateIcons(); window.PIPS_observe(); P.initPdf();
+})();
+</script>
+</body>
+</html>

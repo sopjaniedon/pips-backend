@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy 2025–2030 — PIPS</title>
+<meta name="description" content="The PIPS Organisational Strategy 2025–2030, readable in the page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="strategy" data-section="about">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header on-ink">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Strategy</span></nav>
+      <h1>Our Strategy 2025–2030</h1>
+      <p class="lede" id="strategy-lede">Five years of priorities for the School of Politics, our research and political dialogue, read it here or download it.</p>
+    </div>
+  </header>
+
+  <section class="section" aria-label="Strategy document">
+    <div class="container with-sidebar strategy-layout">
+      <aside class="strategy-aside">
+        <h2 class="h-small">At a glance</h2>
+        <dl class="facts">
+          <div><dt>Period</dt><dd class="num">2025–2030</dd></div>
+          <div><dt>Type</dt><dd>Organisational strategy</dd></div>
+          <div><dt>Languages</dt><dd>EN · SQ · SR</dd></div>
+          <div><dt>Format</dt><dd>PDF, in-page viewer</dd></div>
+        </dl>
+        <div class="pdf-actions">
+          <a class="btn btn-secondary btn-block" id="dl" href="#" download><span data-icon="download"></span> Download PDF</a>
+          <button class="link-arrow" type="button" data-copy><span data-icon="copy"></span> Copy link</button>
+        </div>
+      </aside>
+      <div>
+        <div class="row mb-4" style="justify-content:space-between"><span class="proto-note">Preview: page content rendered from the strategy summary</span></div>
+        <div id="viewer"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="sup-title">
+    <div class="container">
+      <div class="section-head"><div><h2 id="sup-title">Supported by</h2><p>Funders who supported the development of the strategy.</p></div></div>
+      <div class="donor-strip" id="supported"></div>
+      <p class="mt-4"><span class="proto-note">Confirm which donors funded the strategy</span></p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dev-title">
+    <div class="container split">
+      <div><h2 id="dev-title">Developed with</h2><p class="text-slate">Partner organisations consulted in shaping the strategy.</p></div>
+      <div>
+        <ul class="partner-list" id="partners"></ul>
+        <span class="proto-note">Partner list pending from PIPS</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .strategy-layout { grid-template-columns: 240px minmax(0, 1fr); }
+  .strategy-aside { position: sticky; top: calc(var(--nav-h-compact) + 24px); }
+  .h-small { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); font-stretch: 100%; margin-bottom: 14px; }
+  .facts { margin: 0 0 20px; border-top: 1px solid var(--hairline); }
+  .facts div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); font-size: .9rem; }
+  .facts dt { color: var(--slate); }
+  .facts dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+  .strategy-aside .pdf-actions { flex-direction: column; align-items: stretch; }
+  .strategy-aside .link-arrow { background-color: transparent; border: 0; align-self: flex-start; cursor: pointer; }
+  .partner-list { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--hairline); }
+  .partner-list li { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hairline); font-family: var(--font-display); font-weight: 700; color: var(--ink); font-size: 1.05rem; }
+  .partner-list li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--gold-dark); flex: none; }
+  .partner-list li.is-pending::before { border-color: var(--hairline-strong); }
+  @media (max-width: 1000px) { .strategy-aside { position: static; } }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R;
+  const doc = (D.publications || []).find(p => p.kind === "Strategy" || /strateg/i.test(p.title)) || { title: "PIPS Organisational Strategy 2025–2030", kind: "Strategy", year: 2025, summary: "" };
+  if (doc.pdf) document.getElementById("dl").href = doc.pdf;
+  // Synthetic preview pages built from the real summary text
+  const sentences = (doc.summary || "").split(/(?<=\.)\s+/).filter(Boolean);
+  const a = D.about || {};
+  const pages = [
+    { h: "Introduction", p: sentences.length ? sentences : ["Summary text pending."], lines: 12 },
+    { h: "Mission", p: [].concat(a.mission || []).slice(0, 2), lines: 10 },
+    { h: "Strategic objectives", p: (a.objectives || []).slice(0, 4).map((o, i) => `${i + 1}. ${o}`), lines: 8 },
+    { h: "Strategic objectives (continued)", p: (a.objectives || []).slice(4, 8).map((o, i) => `${i + 5}. ${o}`), lines: 8 }
+  ];
+  document.getElementById("viewer").innerHTML = R.pdfViewer(doc, pages);
+  document.getElementById("supported").innerHTML = (D.donors || []).filter(d => d.current).slice(0, 4).map(d => R.donorTile(d)).join("");
+  document.getElementById("partners").innerHTML = [1, 2, 3].map(() => `<li class="is-pending"><span class="pdf-line" style="width:${40 + Math.random() * 30}%;margin:0;height:.8em"></span></li>`).join("");
+  document.querySelector("[data-copy]").addEventListener("click", () => { try { navigator.clipboard.writeText(location.href); } catch (e) {} P.toast("Link copied."); });
+  P.hydrateIcons(); P.initPdf(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>

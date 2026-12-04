@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design System — PIPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<style>
+  .ds { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
+  .ds-nav { position: sticky; top: calc(var(--nav-h-compact) + 24px); display: grid; gap: 2px; font-size: .875rem; }
+  .ds-nav a { color: var(--slate); text-decoration: none; padding: 6px 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; }
+  .ds-nav a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); flex: none; }
+  .ds-nav a:hover { color: var(--ink); background: var(--paper); }
+  .ds-nav a.is-active { color: var(--ink); font-weight: 600; }
+  .ds-nav a.is-active::before { border-color: var(--gold-dark); background: var(--gold); }
+  .ds-sec { padding: 0 0 72px; margin-bottom: 72px; border-bottom: 1px solid var(--hairline); scroll-margin-top: 90px; }
+  .ds-sec:last-child { border-bottom: 0; }
+  .ds-sec > h2 { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem); font-stretch: 114%; letter-spacing: -.03em; }
+  .ds-sec > p.lede { margin-bottom: 32px; }
+  .ds-h { font-family: var(--font-display); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--slate); margin: 40px 0 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .sw { border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--hairline); background: var(--white); }
+  .sw .chip { height: 88px; }
+  .sw div:last-child { padding: 10px 12px 12px; }
+  .sw b { display: block; font-size: .85rem; color: var(--ink); }
+  .sw code { font-size: .72rem; color: var(--slate); }
+  .sw span { display: block; font-size: .72rem; color: var(--slate); margin-top: 4px; line-height: 1.35; }
+  .ratio { display: flex; height: 56px; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--hairline); }
+  .ratio div { display: flex; align-items: flex-end; padding: 8px 10px; font-size: .72rem; font-weight: 600; }
+  .type-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--hairline); align-items: baseline; }
+  .type-row .meta { font-size: .78rem; color: var(--slate); line-height: 1.5; }
+  .type-row .meta b { color: var(--ink); display: block; font-size: .85rem; }
+  .space-row { display: flex; align-items: center; gap: 16px; padding: 6px 0; font-size: .8rem; }
+  .space-row code { width: 56px; color: var(--slate); }
+  .space-row i { display: block; height: 14px; background: var(--gold); border-radius: 2px; }
+  .specimen { padding: 28px; border-radius: var(--r-l); border: 1px solid var(--hairline); background: var(--white); }
+  .specimen--paper { background: var(--paper); border-color: transparent; }
+  .specimen--ink { background: var(--ink); border-color: var(--ink); color: var(--on-ink-muted); }
+  .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .state-label { font-size: .7rem; color: var(--slate); margin-top: 8px; display: block; }
+  .elev { height: 96px; border-radius: var(--r-m); background: var(--white); display: grid; place-items: center; font-size: .8rem; color: var(--slate); }
+  .motion-demo { display: flex; gap: 12px; flex-wrap: wrap; }
+  .motion-demo button { border: 1px solid var(--hairline); background: var(--white); border-radius: var(--r-m); padding: 14px 16px; text-align: left; font-size: .8rem; width: 200px; }
+  .motion-demo .track { height: 6px; background: var(--paper-2); border-radius: 6px; margin-top: 10px; position: relative; overflow: hidden; }
+  .motion-demo .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 30%; background: var(--ink); border-radius: 6px; }
+  .rule-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--hairline); }
+  .rule-list li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); font-size: .95rem; }
+  .rule-list li .ring-mark { margin-top: 5px; color: var(--gold-dark); }
+  .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .do-dont > div { border-radius: var(--r-m); padding: 18px; font-size: .9rem; }
+  .do-dont .do { background: #EAF4EA; } .do-dont .dont { background: #FBEAE8; }
+  .do-dont b { display: block; margin-bottom: 6px; }
+  @media (max-width: 1000px) { .ds { grid-template-columns: 1fr; } .ds-nav { display: none; } .type-row { grid-template-columns: 1fr; gap: 6px; } .do-dont { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="design-system">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header on-ink">
+    <span data-arcs="11"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Design System</span></nav>
+      <h1>The Round Table design system</h1>
+      <p class="lede">Every token and component behind the new pips-ks.org, built once and reused on every page. The values come from the PIPS Developer Spec. This page shows the live components, not pictures of them.</p>
+      <div class="header-stats">
+        <div><b class="num">9</b><span>Colour tokens</span></div>
+        <div><b class="num">2</b><span>Typefaces</span></div>
+        <div><b class="num">8px</b><span>Base unit</span></div>
+        <div><b class="num">30+</b><span>Components</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="container ds">
+      <nav class="ds-nav" aria-label="Design system sections" id="ds-nav">
+        <a href="#principles">Principles</a><a href="#color">Colour</a><a href="#type">Typography</a><a href="#space">Spacing &amp; grid</a>
+        <a href="#shape">Radius &amp; elevation</a><a href="#motion">Motion</a><a href="#ring">The ring</a><a href="#icons">Icons</a>
+        <a href="#buttons">Buttons &amp; links</a><a href="#tags">Tags &amp; chips</a><a href="#forms">Forms</a><a href="#wizard">Wizard</a>
+        <a href="#cards">Cards</a><a href="#people">People</a><a href="#nav">Navigation</a><a href="#reading">Reading</a><a href="#feedback">Feedback &amp; states</a>
+      </nav>
+
+      <div>
+        <!-- PRINCIPLES -->
+        <section class="ds-sec" id="principles">
+          <h2>Principles</h2>
+          <p class="lede">PIPS seats Kosovo's political class at one table, a generation at a time. The system draws that table as concentric rings, with the current generation lit in gold.</p>
+          <ul class="rule-list">
+            <li><span class="ring-mark"></span><span><b>Two inks do the work.</b> Ink Black and Signal Gold carry the identity. Navy is for links only, and green and red only for status. No third accent colour.</span></li>
+            <li><span class="ring-mark"></span><span><b>Gold means "act" or "now".</b> Use it for the primary action, the active state, the current generation and activity tags. Never for body text, and never behind long text (the 60/30/10 rule).</span></li>
+            <li><span class="ring-mark"></span><span><b>The ring is the identity.</b> It appears as the generations table on the homepage, the arcs in page headers, the active-nav dot, timeline nodes, the loader and empty states. Use one ring at a time; it is not decoration.</span></li>
+            <li><span class="ring-mark"></span><span><b>Read in the page.</b> Research opens in the embedded viewer. Downloading is a secondary action.</span></li>
+            <li><span class="ring-mark"></span><span><b>Phone first, three languages.</b> Every component is checked at 390px and with long Albanian and Serbian strings.</span></li>
+          </ul>
+        </section>
+
+        <!-- COLOR -->
+        <section class="ds-sec" id="color">
+          <h2>Colour</h2>
+          <p class="lede">Taken from the official PIPS logo (Ink Black, Signal Gold), plus the neutrals and functional colours a full site needs.</p>
+          <div class="ds-h">Brand</div>
+          <div class="swatches">
+            <div class="sw"><div class="chip" style="background:#111"></div><div><b>Ink Black</b><code>--ink · #111111</code><span>Text, header bar, dark sections, footer</span></div></div>
+            <div class="sw"><div class="chip" style="background:#FFCC02"></div><div><b>Signal Gold</b><code>--gold · #FFCC02</code><span>Primary CTA, active state, current generation</span></div></div>
+            <div class="sw"><div class="chip" style="background:#E6B800"></div><div><b>Gold Dark</b><code>--gold-dark · #E6B800</code><span>Button hover, gold on light grounds</span></div></div>
+            <div class="sw"><div class="chip" style="background:#FFFAE6"></div><div><b>Gold Wash</b><code>--gold-wash · #FFFAE6</code><span>Newsletter band, drop-zone hover</span></div></div>
+          </div>
+          <div class="ds-h">Neutrals</div>
+          <div class="swatches">
+            <div class="sw"><div class="chip" style="background:#fff"></div><div><b>White</b><code>--white</code><span>Main reading ground</span></div></div>
+            <div class="sw"><div class="chip" style="background:#F7F7F5"></div><div><b>Paper</b><code>--paper · #F7F7F5</code><span>Alternate sections</span></div></div>
+            <div class="sw"><div class="chip" style="background:#F0F0EE"></div><div><b>Paper 2</b><code>--paper-2 · #F0F0EE</code><span>Wells, monograms</span></div></div>
+            <div class="sw"><div class="chip" style="background:#E0E0DE"></div><div><b>Hairline</b><code>--hairline · #E0E0DE</code><span>Rules and dividers</span></div></div>
+            <div class="sw"><div class="chip" style="background:#6B6B6B"></div><div><b>Slate</b><code>--slate · #6B6B6B</code><span>Captions and metadata (4.9:1 on white)</span></div></div>
+            <div class="sw"><div class="chip" style="background:#333"></div><div><b>Text</b><code>--text · #333333</code><span>Body copy (12.6:1)</span></div></div>
+          </div>
+          <div class="ds-h">Functional</div>
+          <div class="swatches">
+            <div class="sw"><div class="chip" style="background:#1B2A4A"></div><div><b>Deep Navy</b><code>--navy · #1B2A4A</code><span>Links, focus rings, research topic tags</span></div></div>
+            <div class="sw"><div class="chip" style="background:#2E7D32"></div><div><b>Confirm Green</b><code>--green</code><span>Success, autosaved</span></div></div>
+            <div class="sw"><div class="chip" style="background:#B3261E"></div><div><b>Alert Red</b><code>--red</code><span>Errors, required marks</span></div></div>
+          </div>
+          <div class="ds-h">Usage ratio, per screen</div>
+          <div class="ratio" aria-label="60 percent white and paper, 30 percent ink, 10 percent gold">
+            <div style="flex:60;background:var(--paper)">White / Paper · 60%</div>
+            <div style="flex:30;background:var(--ink);color:#fff">Ink · 30%</div>
+            <div style="flex:10;background:var(--gold)">Gold · 10%</div>
+          </div>
+        </section>
+
+        <!-- TYPE -->
+        <section class="ds-sec" id="type">
+          <h2>Typography</h2>
+          <p class="lede">Archivo for display and headings, set wide (its variable width axis runs from 62 to 125). Inter for body and interface text. Every number uses tabular figures.</p>
+          <div class="type-row"><div class="meta"><b>Display</b>Archivo 800 · width 118%<br>42 → 86px fluid · −0.03em</div><div class="display">One table.</div></div>
+          <div class="type-row"><div class="meta"><b>H1 · Page title</b>Archivo 800 · width 112%<br>30 → 40px / 1.2</div><h1 class="mb-0">School of Politics 2026</h1></div>
+          <div class="type-row"><div class="meta"><b>H2 · Section</b>Archivo 800 · width 108%<br>24 → 28px / 1.2</div><h2 class="mb-0">Latest activities</h2></div>
+          <div class="type-row"><div class="meta"><b>H3 · Card</b>Archivo 700<br>20px / 1.3</div><h3 class="mb-0">Seminar III: Peace, Diplomacy and Security</h3></div>
+          <div class="type-row"><div class="meta"><b>Lede</b>Inter 400<br>17 → 19px / 1.6</div><p class="lede mb-0">PIPS brings young politicians from every party to the same table.</p></div>
+          <div class="type-row"><div class="meta"><b>Body</b>Inter 400<br>16px / 26px · #333</div><p class="mb-0" style="max-width:62ch">Shkolla Politike vlerëson gjithëpërfshirjen dhe diversitetin. Politička škola ceni inkluzivnost i raznolikost. The School values inclusion and diversity, and the body face covers Albanian, Serbian Latin and Cyrillic.</p></div>
+          <div class="type-row"><div class="meta"><b>Small / caption</b>Inter 400<br>13px / 18px · Slate</div><p class="small mb-0">15 Jul 2026 · Prishtina · Supported by the European Union</p></div>
+          <div class="type-row"><div class="meta"><b>Nav / button</b>Archivo 700 · uppercase<br>13–14px · +0.02em</div><div class="row"><span class="nav-link" style="padding:0">School of Politics</span><a class="btn btn-primary btn-sm" href="#">Apply</a></div></div>
+          <div class="type-row"><div class="meta"><b>Figures</b>Archivo 800 · tabular</div><div class="ledger" style="border-top:0;grid-template-columns:repeat(3,1fr)"><div style="padding-top:0"><b class="num">2026</b><span>Year</span></div><div style="padding-top:0"><b class="num">24</b><span>Generations</span></div><div style="padding-top:0"><b class="num">800+</b><span>Alumni</span></div></div></div>
+        </section>
+
+        <!-- SPACE -->
+        <section class="ds-sec" id="space">
+          <h2>Spacing &amp; grid</h2>
+          <p class="lede">Everything sits on an 8px grid, with 4px for micro gaps. Containers are 1240px wide, with gutters of 48px on desktop, 24px on tablet and 16px on mobile.</p>
+          <div class="split--even split">
+            <div>
+              <div class="space-row"><code>--s-1</code><i style="width:4px"></i>4</div>
+              <div class="space-row"><code>--s-2</code><i style="width:8px"></i>8</div>
+              <div class="space-row"><code>--s-3</code><i style="width:12px"></i>12</div>
+              <div class="space-row"><code>--s-4</code><i style="width:16px"></i>16</div>
+              <div class="space-row"><code>--s-5</code><i style="width:24px"></i>24</div>
+              <div class="space-row"><code>--s-6</code><i style="width:32px"></i>32</div>
+              <div class="space-row"><code>--s-7</code><i style="width:48px"></i>48</div>
+              <div class="space-row"><code>--s-8</code><i style="width:64px"></i>64</div>
+              <div class="space-row"><code>--s-9</code><i style="width:96px"></i>96</div>
+            </div>
+            <div>
+              <table style="width:100%;border-collapse:collapse;font-size:.875rem">
+                <tbody>
+                  <tr style="border-bottom:1px solid var(--hairline)"><td style="padding:10px 0;color:var(--slate)">Section padding</td><td class="num">80px · 48px mobile</td></tr>
+                  <tr style="border-bottom:1px solid var(--hairline)"><td style="padding:10px 0;color:var(--slate)">Container</td><td class="num">1240px max</td></tr>
+                  <tr style="border-bottom:1px solid var(--hairline)"><td style="padding:10px 0;color:var(--slate)">Mobile</td><td class="num">&lt; 640</td></tr>
+                  <tr style="border-bottom:1px solid var(--hairline)"><td style="padding:10px 0;color:var(--slate)">Tablet</td><td class="num">641 – 1024</td></tr>
+                  <tr style="border-bottom:1px solid var(--hairline)"><td style="padding:10px 0;color:var(--slate)">Desktop</td><td class="num">1025 – 1440</td></tr>
+                  <tr><td style="padding:10px 0;color:var(--slate)">Wide</td><td class="num">&gt; 1440</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SHAPE -->
+        <section class="ds-sec" id="shape">
+          <h2>Radius &amp; elevation</h2>
+          <p class="lede">Each element gets one source of depth: either a hairline or a shadow, never both.</p>
+          <div class="grid grid-4">
+            <div><div class="elev" style="border-radius:4px;border:1px solid var(--hairline)">4px</div><span class="state-label">Buttons, inputs</span></div>
+            <div><div class="elev" style="border-radius:8px;box-shadow:var(--shadow-card)">8px · resting</div><span class="state-label">Cards: shadow-card</span></div>
+            <div><div class="elev" style="border-radius:8px;box-shadow:var(--shadow-hover);transform:translateY(-2px)">8px · hover</div><span class="state-label">shadow-hover + 2px lift</span></div>
+            <div><div class="elev" style="border-radius:14px;box-shadow:var(--shadow-pop)">14px · overlay</div><span class="state-label">Search panel, wizard</span></div>
+          </div>
+        </section>
+
+        <!-- MOTION -->
+        <section class="ds-sec" id="motion">
+          <h2>Motion</h2>
+          <p class="lede">There is one signature moment: the generation rings draw out from the centre. Everything else is a quiet exponential ease-out that starts from an already-visible state. Pages cross-fade with view transitions, and the header stays in place.</p>
+          <div class="motion-demo" id="motion-demo">
+            <button type="button" data-ease="cubic-bezier(.16,1,.3,1)" data-dur="600"><b>--ease-out</b><br>.16, 1, .3, 1 · 600ms<div class="track"><i></i></div></button>
+            <button type="button" data-ease="cubic-bezier(.16,1,.3,1)" data-dur="220"><b>--t-base</b><br>220ms · hovers, menus<div class="track"><i></i></div></button>
+            <button type="button" data-ease="cubic-bezier(.65,0,.35,1)" data-dur="600"><b>--ease-in-out</b><br>.65, 0, .35, 1<div class="track"><i></i></div></button>
+          </div>
+          <p class="small mt-4">Click a sample to play it. Everything is turned off under <code>prefers-reduced-motion</code>.</p>
+        </section>
+
+        <!-- RING -->
+        <section class="ds-sec" id="ring">
+          <h2>The ring</h2>
+          <p class="lede">The ring is a portable identity: one idea used at several scales. Gold marks the present, and hairline rings stand for the past.</p>
+          <div class="spec-grid">
+            <div class="specimen specimen--ink on-ink" style="grid-column:1/-1">
+              <div style="max-width:420px;margin:0 auto" class="table-wrap" data-gen-table></div>
+              <p class="small" style="color:var(--on-ink-muted);text-align:center;margin-top:16px">Generation table: 24 rings from 2003 to 2026, with up to 30 seats per generation. Hover isolates a single ring; click opens that year.</p>
+            </div>
+            <div class="specimen" style="position:relative;overflow:hidden;min-height:160px;background:var(--ink)"><span data-arcs="9"></span><p class="small" style="color:var(--on-ink-muted);position:relative;max-width:20ch">Header arcs: the table seen from its edge</p></div>
+            <div class="specimen"><div class="row" style="gap:18px"><span class="ring-mark ring-mark--gold"></span><span class="ring-mark" style="color:var(--ink)"></span><span class="ring-mark ring-mark--filled"></span><span class="nav-link" aria-current="page" style="padding:0">Research</span></div><p class="small mt-4">Marks: active nav, list bullets, quotes</p></div>
+            <div class="specimen"><div class="row" style="gap:18px"><span class="loader"></span><span class="loader loader--gold" style="background:var(--ink);box-shadow:0 0 0 8px var(--ink)"></span></div><p class="small mt-4">Loading state</p></div>
+            <div class="specimen"><div class="timeline">
+              <div class="tl-item is-done"><div class="tl-when num">Apr</div><div class="tl-dot"></div><div class="tl-body"><h4>Seminar I</h4></div></div>
+              <div class="tl-item is-next"><div class="tl-when num">Nov</div><div class="tl-dot"></div><div class="tl-body"><h4>Strasbourg</h4></div></div>
+            </div><p class="small">Timeline nodes: done, next</p></div>
+          </div>
+        </section>
+
+        <!-- ICONS -->
+        <section class="ds-sec" id="icons">
+          <h2>Icons</h2>
+          <p class="lede">One stroke family on a 24px grid with a 1.75 stroke and round caps, drawn inline as SVG. No emoji, and no icon tiles above headings.</p>
+          <div class="row" id="icon-grid" style="gap:10px"></div>
+        </section>
+
+        <!-- BUTTONS -->
+        <section class="ds-sec" id="buttons">
+          <h2>Buttons &amp; links</h2>
+          <div class="spec-grid">
+            <div class="specimen"><a class="btn btn-primary" href="#">Apply now <span data-icon="arrow" class="i-arrow"></span></a><span class="state-label">Primary: gold, hover gold-dark</span></div>
+            <div class="specimen"><a class="btn btn-secondary" href="#">Read more</a><span class="state-label">Secondary: ink outline, hover fills ink</span></div>
+            <div class="specimen specimen--ink"><a class="btn btn-on-ink" href="#">Explore research</a><span class="state-label" style="color:var(--on-ink-muted)">On ink</span></div>
+            <div class="specimen"><button class="btn btn-primary" disabled>Submit</button> <button class="btn btn-secondary" disabled>Back</button><span class="state-label">Disabled</span></div>
+            <div class="specimen"><button class="btn btn-primary" id="btn-loading">Click to load</button><span class="state-label">Loading: the ring loader</span></div>
+            <div class="specimen"><a class="link-arrow" href="#">See all activities <span data-icon="arrow"></span></a><br><br><a href="#">Inline navy link</a><span class="state-label">Arrow link: gold underline draws on hover</span></div>
+          </div>
+        </section>
+
+        <!-- TAGS -->
+        <section class="ds-sec" id="tags">
+          <h2>Tags &amp; chips</h2>
+          <div class="tag-row"><span class="tag tag-navy">Energy</span><span class="tag tag-navy">Rule of Law</span><span class="tag tag-ink">Annual Report</span><span class="tag tag-gold">Seminar</span><span class="tag tag-gray">Alumni</span><span class="tag tag-outline num">2026</span></div>
+          <p class="small mt-4">Navy marks research topics, Ink marks publication types, Gold marks activities, and Gray is used for alumni and press.</p>
+          <div class="ds-h">Filter chips</div>
+          <div class="row" id="chip-demo"><button class="chip-filter" aria-pressed="true">Politics</button><button class="chip-filter" aria-pressed="false">Journalism</button><button class="chip-filter" aria-pressed="false">Law</button><button class="chip-filter" aria-pressed="false">Civil Society</button></div>
+          <div class="ds-h">Tabs</div>
+          <div class="tabs" role="tablist" data-tabs><button class="tab" role="tab" aria-controls="dt1">Research</button><button class="tab" role="tab" aria-controls="dt2">Publications</button></div>
+          <div id="dt1" class="tab-panel small mt-4">Research panel</div><div id="dt2" class="tab-panel small mt-4" hidden>Publications panel</div>
+        </section>
+
+        <!-- FORMS -->
+        <section class="ds-sec" id="forms">
+          <h2>Forms</h2>
+          <p class="lede">Inputs are 44px tall with the label above the field, never as a placeholder alone. Focus shows a navy border; errors show a red border with help text underneath.</p>
+          <div class="field-row">
+            <div class="field"><label for="d1">Full name <span class="req">*</span></label><input id="d1" class="input" placeholder="Your full name"></div>
+            <div class="field is-error"><label for="d2">Email <span class="req">*</span></label><input id="d2" class="input" value="arta@" aria-invalid="true" aria-describedby="d2h"><span class="help" id="d2h">Enter a full email address, like name@example.com</span></div>
+            <div class="field"><label for="d3">Role</label><select id="d3" class="select"><option>General / Open Call</option><option>Project Officer</option></select></div>
+            <div class="field"><label for="d4">Disabled</label><input id="d4" class="input" disabled value="Generation 24"></div>
+            <div class="field field-span"><label for="d5">Cover note</label><textarea id="d5" class="textarea" placeholder="Optional"></textarea><span class="counter num">0 / 1500</span></div>
+          </div>
+          <div class="row mt-5" style="gap:24px"><label class="check"><input type="checkbox" checked> Checkbox</label><label class="check"><input type="radio" name="r" checked> Radio</label><label class="check"><input type="radio" name="r"> Radio</label></div>
+          <div class="ds-h">File upload</div>
+          <div class="dropzone" tabindex="0" role="button"><span data-icon="upload" class="i-lg"></span><b>Drop your CV here or click to browse</b><p class="small">PDF or DOC, up to 10 MB</p><input type="file"></div>
+          <div class="file-out mt-2"></div>
+          <div class="ds-h">Subscribe</div>
+          <form class="subscribe" data-subscribe><label class="sr-only" for="ds-em">Email</label><input id="ds-em" class="input" type="email" placeholder="name@example.com" required><button class="btn btn-primary" type="submit">Subscribe</button></form>
+        </section>
+
+        <!-- WIZARD -->
+        <section class="ds-sec" id="wizard">
+          <h2>Multi-step wizard</h2>
+          <p class="lede">Used for the School of Politics application. Completed steps are filled gold, the current step has an ink outline, and upcoming steps are grey. Progress autosaves between steps.</p>
+          <div class="wizard-card">
+            <div class="stepper">
+              <div class="step is-done"><span class="step-dot"><span data-icon="check" class="i-sm"></span></span><span class="step-name">Personal</span></div>
+              <div class="step is-done"><span class="step-dot"><span data-icon="check" class="i-sm"></span></span><span class="step-name">Education</span></div>
+              <div class="step is-current"><span class="step-dot">3</span><span class="step-name">Work</span></div>
+              <div class="step"><span class="step-dot">4</span><span class="step-name">Activities</span></div>
+              <div class="step"><span class="step-dot">5</span><span class="step-name">Languages</span></div>
+            </div>
+            <div class="level-row mt-5"><b style="color:var(--ink)">English</b><div class="levels"><label><input type="radio" name="lv"><span>Basic</span></label><label><input type="radio" name="lv"><span>Intermediate</span></label><label><input type="radio" name="lv" checked><span>Advanced</span></label><label><input type="radio" name="lv"><span>Native</span></label></div></div>
+            <div class="wizard-nav"><span class="autosave"><i></i>Saved just now</span><div class="row"><button class="btn btn-secondary">Back</button><button class="btn btn-primary">Continue <span data-icon="arrow" class="i-arrow"></span></button></div></div>
+          </div>
+          <p class="mt-4"><a class="link-arrow" href="apply.html">Open the full application <span data-icon="arrow"></span></a></p>
+        </section>
+
+        <!-- CARDS -->
+        <section class="ds-sec" id="cards">
+          <h2>Cards</h2>
+          <p class="lede">The listing pattern is: image (16:9), tag row, title, a two-line excerpt, then metadata. Cards rest on a shadow and lift 2px on hover. The first card in a row can run as a feature card across two columns.</p>
+          <div class="grid grid-3" id="ds-cards"></div>
+          <div class="ds-h">Document card: research &amp; publications</div>
+          <div class="grid grid-2" id="ds-docs"></div>
+          <div class="ds-h">Donor tiles</div>
+          <div class="donor-strip" id="ds-donors"></div>
+        </section>
+
+        <!-- PEOPLE -->
+        <section class="ds-sec" id="people">
+          <h2>People</h2>
+          <p class="lede">Photos are square and shown in greyscale, turning to colour on hover. When there is no photo, a monogram on rings takes its place, so a generation page never has an empty frame.</p>
+          <div class="grid grid-4" id="ds-people"></div>
+          <div class="ds-h">Author card: shared by research and publications</div>
+          <div id="ds-author" style="max-width:520px"></div>
+          <div class="ds-h">Quote</div>
+          <figure class="quote" id="ds-quote" style="max-width:640px"></figure>
+        </section>
+
+        <!-- NAV -->
+        <section class="ds-sec" id="nav">
+          <h2>Navigation</h2>
+          <p class="lede">A slim black top bar holds the EN · SQ · SR switch and the one search (⌘K or /). Below it, a full-width white header holds only the PIPS logo, a spacious sentence-case menu and a gold "Apply now"; past 40px of scroll it compacts and turns to frosted glass. On phones the top bar folds into the full-screen menu. School of Politics opens a mega-menu with the generation years. Below 1000px the menu becomes a full-screen ink overlay.</p>
+          <div class="ds-h">Year rail: generation pages</div>
+          <div style="border:1px solid var(--hairline);border-radius:var(--r-m);overflow:hidden"><div class="year-rail" style="position:static"><div class="container" style="padding:0 16px"><span class="year-rail-label">Generation</span><div class="year-scroll">
+            <a class="year-chip" aria-current="page" href="generation.html?y=2026">2026<small>Gen 24</small></a><a class="year-chip" href="generation.html?y=2025">2025<small>Gen 23</small></a><a class="year-chip" href="generation.html?y=2024">2024<small>Gen 22</small></a><a class="year-chip" href="generation.html?y=2023">2023<small>Gen 21</small></a><a class="year-chip" href="generation.html?y=2022">2022<small>Gen 20</small></a><a class="year-chip" href="generation.html?y=2021">2021<small>Gen 19</small></a></div></div></div></div>
+          <div class="ds-h">Breadcrumb · instant search</div>
+          <div class="specimen specimen--ink on-ink"><nav class="crumbs" style="margin:0 0 20px"><a href="#">Home</a><span class="sep"></span><a href="#">School of Politics</a><span class="sep"></span><span>2026</span></nav>
+            <button class="hero-search" type="button" data-open-search><span data-icon="search"></span><span>Search research, publications and activities</span><kbd>/</kbd></button></div>
+        </section>
+
+        <!-- READING -->
+        <section class="ds-sec" id="reading">
+          <h2>Reading</h2>
+          <p class="lede">The in-page PDF viewer (PDF.js in production) has page controls and zoom. Download sits below it as a secondary action. The same viewer is used on Research, Publications and Strategy.</p>
+          <div id="ds-pdf"></div>
+          <div class="pdf-actions"><a class="btn btn-secondary btn-sm" href="#"><span data-icon="download"></span> Download PDF</a><span class="small">PDF · 1.2 MB</span></div>
+        </section>
+
+        <!-- FEEDBACK -->
+        <section class="ds-sec" id="feedback">
+          <h2>Feedback &amp; states</h2>
+          <div class="stack">
+            <div class="notice"><span data-icon="info"></span><p><b>Data handling.</b> We collect your passport details only to arrange travel to Strasbourg. Data is encrypted and deleted 12 months after the generation ends.</p></div>
+            <div class="notice notice--success"><span data-icon="check"></span><p><b>Application received.</b> We'll email you a confirmation within a few minutes.</p></div>
+            <div class="notice notice--gold"><span data-icon="clock"></span><p>Applications for Generation 25 open soon.</p></div>
+          </div>
+          <div class="ds-h">Empty state</div>
+          <div class="empty-state"><div class="ring-stack"></div><h3>No results for these filters</h3><p class="small">Try removing a topic, or search across everything.</p><button class="btn btn-secondary btn-sm" type="button">Clear filters</button></div>
+          <div class="ds-h">Toast</div>
+          <button class="btn btn-secondary" type="button" id="toast-demo">Show toast</button>
+          <div class="ds-h">Do &amp; don't</div>
+          <div class="do-dont">
+            <div class="do"><b>Do</b>Use gold for one action per view, plus the current generation.</div>
+            <div class="dont"><b>Don't</b>Use gold for body text or large fields behind text, or turn the old site's yellow bars into backgrounds.</div>
+            <div class="do"><b>Do</b>Label sample or pending content clearly until PIPS supplies it.</div>
+            <div class="dont"><b>Don't</b>Stack cards inside cards, or put a tracked label above every heading.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer-mount"></div>
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
+  const $ = s => document.querySelector(s);
+  ["search","arrow","down","menu","x","mail","phone","pin","calendar","user","users","file","book","download","upload","external","filter","plus","check","info","clock","globe","expand","lock","facebook","linkedin","instagram","xsocial"].forEach(n => {
+    $("#icon-grid").insertAdjacentHTML("beforeend", `<div title="${n}" style="width:72px;height:72px;border:1px solid var(--hairline);border-radius:8px;display:grid;place-items:center;gap:4px;font-size: .75rem;color:var(--slate)">${P.icon(n, "i-lg").replace('class="i i-lg"','class="i i-lg" style="color:var(--ink)"')}<span>${n}</span></div>`);
+  });
+  $("#ds-cards").innerHTML = (D.activities || []).slice(0, 3).map((a, i) => R.activityCard(a, { feature: i === 0 })).join("");
+  $("#ds-docs").innerHTML = [(D.research || [])[0], (D.publications || [])[0]].filter(Boolean).map((x, i) => R.docCard(x, i === 0 ? "research" : "publication")).join("");
+  $("#ds-donors").innerHTML = (D.donors || []).slice(0, 4).map(d => R.donorTile(d)).join("");
+  const g26 = (D.generations || []).find(g => g.year === 2026) || { participants: [] };
+  const ppl = [(D.staff || [])[0], (D.board || [])[0], g26.participants[0], g26.participants[1]].filter(Boolean);
+  $("#ds-people").innerHTML = ppl.map((p, i) => R.personCard(p, { contact: i === 0 })).join("");
+  const r0 = (D.research || [])[0];
+  $("#ds-author").innerHTML = R.authorCard(r0 && r0.authors && r0.authors[0] ? r0.authors[0] : "Leonora Kryeziu", "Author bio sits here in two sentences, with a single connect link.");
+  const tq = (D.testimonials || [])[0];
+  if (tq) $("#ds-quote").innerHTML = `<blockquote>${P.esc(tq.quote.length > 220 ? tq.quote.slice(0, 220).replace(/\s\S*$/, "") + "…" : tq.quote)}</blockquote><figcaption><b>${P.esc(tq.name)}</b>School of Politics alumna</figcaption>`;
+  const item = (D.publications || []).find(p => p.kind === "Strategy") || (D.publications || [])[0] || { title: "PIPS Organisational Strategy 2025–2030", kind: "Strategy", year: 2025 };
+  $("#ds-pdf").innerHTML = R.pdfViewer(item, [
+    { h: "Introduction", p: ["The viewer renders each page of the PDF in place, so readers never leave the page to read the whole document."], lines: 10 },
+    { h: "Chapter 1", p: ["Page controls, zoom and full screen are always visible in the ink toolbar."], lines: 12 }
+  ]);
+  P.hydrateIcons(); P.initPdf(); P.initTabs(); window.PIPS_observe();
+  document.querySelectorAll("[data-gen-table]").forEach(el => { if (!el.querySelector("svg")) P.genTable(el); });
+  document.querySelectorAll("#chip-demo .chip-filter").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+  $("#toast-demo").addEventListener("click", () => P.toast("Saved. You can continue your application later."));
+  $("#btn-loading").addEventListener("click", e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Loading'; setTimeout(() => { b.disabled = false; b.textContent = "Click to load"; }, 1400); });
+  document.querySelectorAll("#motion-demo button").forEach(b => b.addEventListener("click", () => {
+    const i = b.querySelector("i"); i.animate([{ transform: "translateX(0)" }, { transform: "translateX(233%)" }], { duration: +b.dataset.dur, easing: b.dataset.ease, fill: "forwards" });
+  }));
+  // scroll-spy
+  const links = [...document.querySelectorAll("#ds-nav a")];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(l => l.classList.toggle("is-active", l.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-30% 0px -60% 0px" });
+  document.querySelectorAll(".ds-sec").forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>

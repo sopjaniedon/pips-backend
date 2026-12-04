@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search — PIPS</title>
+<meta name="description" content="Search PIPS activities, research and publications.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="search" data-section="">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header page-header--paper">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <h1 data-t="title">Search</h1>
+      <form class="subscribe mt-5" id="sform" role="search">
+        <label class="sr-only" for="q" data-t="label">Search</label>
+        <input id="q" name="q" class="input" type="search" autocomplete="off">
+        <select id="program" name="program" class="select" style="max-width:220px"></select>
+        <select id="year" name="year" class="select" style="max-width:120px"></select>
+        <button class="btn btn-primary" type="submit" data-t="go">Search</button>
+      </form>
+    </div>
+  </header>
+  <section class="section">
+    <div class="container">
+      <p class="text-slate" id="summary" aria-live="polite"></p>
+      <div class="list-rows" id="results"></div>
+      <div class="mt-6" id="more"></div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  // DNN search parity: keyword search over titles, text and attached documents, filtered by program and year.
+  const D = window.PIPS_DATA || {}, P = window.PIPS, esc = P.esc;
+  const lang = (window.PIPS_PAGE || {}).lang || "sq";
+  const T = lang === "sq"
+    ? { title: "Kërkimi", label: "Kërko", go: "Kërko", ph: "Shkruani fjalë kyçe…", allProg: "Të gjitha programet", allYear: "Çdo vit", found: n => `${n} rezultate`, none: "Nuk u gjet asgjë. Provoni fjalë të tjera.", more: "Më shumë", act: "Aktivitet", pub: "Publikim" }
+    : { title: "Search", label: "Search", go: "Search", ph: "Type keywords…", allProg: "All programs", allYear: "Any year", found: n => `${n} results`, none: "Nothing found. Try other keywords.", more: "Load more", act: "Activity", pub: "Publication" };
+  document.querySelectorAll("[data-t]").forEach(el => { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
+  const qs = new URLSearchParams(location.search);
+  const $q = document.getElementById("q"), $p = document.getElementById("program"), $y = document.getElementById("year");
+  $q.placeholder = T.ph; $q.value = qs.get("q") || "";
+  $p.innerHTML = `<option value="">${T.allProg}</option>` + (D.programs || []).map(p => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("");
+  const years = D.years || [...new Set([...(D.activities || []), ...(D.publications || [])].map(x => x.year))].sort((a, b) => b - a);
+  $y.innerHTML = `<option value="">${T.allYear}</option>` + years.map(y => `<option>${y}</option>`).join("");
+  $p.value = qs.get("program") || ""; $y.value = qs.get("year") || "";
+  let page = 1;
+  async function run(append) {
+    if (!$q.value.trim()) { document.getElementById("summary").textContent = ""; return; }
+    const u = new URLSearchParams({ q: $q.value.trim(), lang, page: String(page) });
+    if ($p.value) u.set("program", $p.value);
+    if ($y.value) u.set("year", $y.value);
+    const r = await fetch("/api/public/search?" + u).then(x => x.json());
+    document.getElementById("summary").textContent = r.total ? T.found(r.total) : T.none;
+    const html = r.items.map(i => `<a class="list-row" href="${esc(i.href)}"><div><h3>${esc(i.title)}</h3><p class="small">${i.kind === "activity" ? T.act : T.pub} · <span class="num">${esc(i.date)}</span></p><p>${i.snippet.replace(/<(?!\/?mark>)[^>]*>/g, "")}</p></div>${P.icon("arrow")}</a>`).join("");
+    const box = document.getElementById("results");
+    box.innerHTML = append ? box.innerHTML + html : html;
+    document.getElementById("more").innerHTML = page * 20 < r.total ? `<button class="btn btn-secondary" type="button" id="loadmore">${T.more}</button>` : "";
+    const lm = document.getElementById("loadmore");
+    if (lm) lm.onclick = () => { page++; run(true); };
+    P.hydrateIcons();
+  }
+  document.getElementById("sform").addEventListener("submit", e => {
+    e.preventDefault(); page = 1;
+    const u = new URLSearchParams({ q: $q.value.trim() });
+    if ($p.value) u.set("program", $p.value);
+    if ($y.value) u.set("year", $y.value);
+    history.replaceState(null, "", "?" + u);
+    run(false);
+  });
+  run(false);
+})();
+</script>
+</body>
+</html>

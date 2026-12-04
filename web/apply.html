@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply to the School of Politics — PIPS</title>
+<meta name="description" content="Apply online to the PIPS School of Politics in eight short steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="apply" data-section="sop">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="page-header page-header--paper apply-head" aria-labelledby="ap-title">
+    <span data-arcs="8"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="school-of-politics.html">School of Politics</a><span class="sep"></span><span>Apply</span></nav>
+      <h1 id="ap-title">Apply to the School of Politics</h1>
+      <p class="lede">Eight short steps. Fields marked * are required.</p>
+    </div>
+  </section>
+
+  <section class="section apply-section">
+    <div class="container apply-layout">
+      <div class="apply-main">
+        <div class="stepper" id="stepper" role="list" aria-label="Application steps"></div>
+
+        <div class="notice mt-5" id="closed" hidden><span data-icon="lock"></span><p>Applications are closed at the moment.</p></div>
+
+        <form class="wizard-card mt-5" id="wizard" novalidate>
+          <div id="steps"></div>
+          <fieldset class="wstep" data-review hidden>
+            <legend class="wstep-title">Review and submit</legend>
+            <p class="text-slate">Check your answers. Use Edit to go back to any step; nothing is lost.</p>
+            <div id="review"></div>
+            <div class="notice mt-6" id="notice-box" hidden><span data-icon="lock"></span><p data-no-i18n id="notice-text"></p></div>
+            <label class="check consent mt-4" id="consent-row" hidden><input type="checkbox" id="consent"> <span>I agree that PIPS processes my data for this application, as described above.</span></label>
+            <p class="help consent-help" hidden style="color:var(--red);font-size:.8rem;margin:4px 0 0">Please confirm the data-processing consent to submit.</p>
+          </fieldset>
+          <div class="hp" aria-hidden="true"><label for="hp-website">Website</label><input id="hp-website" name="website" tabindex="-1" autocomplete="off"></div>
+          <p class="notice notice--error mt-4" id="form-error" role="alert" hidden></p>
+
+          <div class="wizard-nav">
+            <span class="autosave" aria-live="polite"><span id="step-of"></span></span>
+            <div class="row">
+              <button class="btn btn-secondary" type="button" id="back"><span data-icon="arrow-left"></span> Back</button>
+              <button class="btn btn-primary" type="button" id="next">Continue <span data-icon="arrow" class="i-arrow"></span></button>
+            </div>
+          </div>
+        </form>
+
+        <div class="wizard-card mt-5 done-card" id="done" hidden tabindex="-1">
+          <div class="done-ring" aria-hidden="true"></div>
+          <h2>Application received</h2>
+          <div class="prose" id="done-text" data-no-i18n></div>
+          <p class="mt-4" id="done-ref-row" hidden><span>Reference number:</span> <b class="num" id="done-ref"></b></p>
+          <div class="row mt-5" style="gap:20px"><a class="btn btn-secondary" href="school-of-politics.html">Back to the School</a></div>
+        </div>
+      </div>
+
+      <aside class="apply-aside" aria-label="Application help">
+        <div class="aside-card">
+          <div class="aside-progress"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="track"/><circle cx="32" cy="32" r="27" class="bar" id="prog-bar"/></svg><b class="num" id="prog-pct">0%</b></div>
+          <h3 class="mt-4">Before you start</h3>
+          <ul class="aside-list">
+            <li>Passport details (for travel to Strasbourg)</li>
+            <li>Your CV as PDF or DOC</li>
+            <li>A recommendation letter, if you have one</li>
+            <li>About 30 minutes for the motivational letter</li>
+          </ul>
+          <p class="small">Questions? <a href="mailto:shkolla.politike@gmail.com">shkolla.politike@gmail.com</a></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<style>
+  .apply-head { padding-bottom: 40px; }
+  .apply-head h1 { max-width: 22ch; }
+  .apply-section { padding-top: 40px; background: linear-gradient(var(--paper) 0, var(--white) 240px); }
+  .apply-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; align-items: start; }
+  .apply-main { min-width: 0; }
+  .apply-aside { position: sticky; top: calc(var(--nav-h-compact) + 24px); }
+  .aside-card { padding: 24px; border-radius: var(--r-l); background: var(--white); border: 1px solid var(--hairline); }
+  .aside-progress { position: relative; width: 72px; height: 72px; }
+  .aside-progress svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+  .aside-progress circle { fill: none; stroke-width: 4; }
+  .aside-progress .track { stroke: var(--paper-2); }
+  .aside-progress .bar { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 169.6; stroke-dashoffset: 169.6; transition: stroke-dashoffset 600ms var(--ease-out); }
+  .aside-progress b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; color: var(--ink); font-size: .95rem; }
+  .aside-list { padding-left: 18px; margin: 0 0 16px; font-size: .9rem; }
+  .aside-list li { margin-bottom: 6px; }
+  @media (max-width: 1000px) { .apply-layout { grid-template-columns: 1fr; } .apply-aside { position: static; order: -1; display: none; } }
+
+  .wstep { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .wstep-title { font-family: var(--font-display); font-weight: 800; font-stretch: 110%; color: var(--ink); font-size: clamp(1.4rem, 1.2rem + .8vw, 1.75rem); letter-spacing: -0.02em; padding: 0; margin-bottom: 10px; line-height: 1.2; }
+  .wstep-title span { display: block; font-family: var(--font-body); font-stretch: 100%; font-weight: 500; font-size: .8rem; color: var(--slate); letter-spacing: 0; margin-bottom: 6px; }
+  .wstep:focus { outline: none; }
+  .sub-h { font-size: 1rem; margin: 32px 0 14px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+  .sub-h .req { color: var(--red); }
+  .edu-block:first-of-type .sub-h { border-top: 0; padding-top: 0; margin-top: 20px; }
+  .photo-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .photo-drop { width: 150px; height: 150px; padding: 12px; border-radius: 50%; }
+  .photo-drop b { font-size: .82rem; }
+  .photo-drop .small { font-size: .75rem; }
+  .photo-row .file-out:empty { display: none; }
+  .period { display: flex; align-items: center; gap: 8px; }
+  .period .input { min-width: 0; }
+  .repeat-item header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .repeat-item header b { font-family: var(--font-display); font-size: .85rem; color: var(--ink); }
+  .repeat-item .remove { position: static; width: 34px; height: 34px; color: var(--slate); }
+  .repeat-item .remove:hover { color: var(--red); background: #FBEDEC; }
+  .langs { margin-top: 8px; }
+  .q-block { padding: 22px 0; border-top: 1px solid var(--hairline); }
+  .q-block:first-child { border-top: 0; }
+  .q-block label { display: block; font-family: var(--font-display); font-weight: 700; color: var(--ink); font-size: 1.02rem; line-height: 1.4; margin-bottom: 4px; }
+  .q-block .q-sq { font-size: .8rem; color: var(--slate); margin: 0 0 12px; font-style: italic; }
+  .counter.is-over { color: var(--gold-dark); font-weight: 600; }
+  .docs { display: grid; gap: 24px; margin-top: 16px; }
+  .doc-field .label { font-size: var(--fs-small); color: var(--slate); font-weight: 500; }
+  .doc-field.is-error .dropzone { border-color: var(--red); background: #FDF3F2; }
+  .review-block h4 { margin: 0; font-size: .95rem; }
+  .review-block .edit { font-size: .8rem; font-weight: 600; background: none; border: 0; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .review-block .muted { color: var(--slate); font-style: italic; }
+  .review-block dd { overflow-wrap: anywhere; }
+  .consent { align-items: flex-start; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .section-info { color: var(--slate); margin: -4px 0 16px; }
+  .field .enc { display: inline-flex; gap: 6px; align-items: center; font-size: .75rem; color: var(--slate); margin-top: 4px; }
+  .field .enc .i { width: 14px; height: 14px; }
+  .field .err-msg { color: var(--red); font-size: .8rem; margin-top: 4px; }
+  .field .err-msg[hidden] { display: none; }
+  .doc-field .file-out:empty { display: none; }
+  .notice--error { background: #FDF3F2; border-color: var(--red); color: var(--ink); padding: 12px 16px; border-radius: var(--r-m); }
+  .consent input { margin-top: 3px; }
+  .wizard-nav .row { margin-left: auto; }
+  .done-card { text-align: left; }
+  .done-ring { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--gold); background: var(--ink); box-shadow: 0 0 0 8px var(--white), 0 0 0 9px var(--hairline-strong), 0 0 0 18px var(--white), 0 0 0 19px var(--hairline); margin: 12px 0 32px 12px; display: grid; place-items: center; }
+  .done-ring::after { content: ""; width: 18px; height: 10px; border-left: 3px solid var(--gold); border-bottom: 3px solid var(--gold); transform: rotate(-45deg) translate(2px, -2px); }
+  @media (max-width: 640px) {
+    .wizard-card { padding: 20px 16px; border-radius: var(--r-m); }
+    .stepper .step { min-width: 76px; }
+    .stepper .step-name { font-size: .75rem; }
+    .wizard-nav { flex-direction: column-reverse; align-items: stretch; }
+    .wizard-nav .row { margin-left: 0; display: grid; grid-template-columns: 1fr 1.6fr; }
+    .wizard-nav .autosave { justify-content: center; }
+  }
+</style>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/apply-form.js?v=1"></script>
+</body>
+</html>
