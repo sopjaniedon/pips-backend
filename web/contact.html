@@ -145,6 +145,42 @@
     navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy).then(done, done) : done();
   });
 
+  // Live site: the message goes to the backend (Admin › Inbox), with its token and spam trap
+  const PG = window.PIPS_PAGE || {};
+  if (PG.contact && PG.formToken) {
+    const f = document.querySelector("form.cf-card");
+    f.dataset.live = "1";
+    const msg = document.getElementById("m-msg");
+    if (PG.contact.maxMessage) msg.maxLength = PG.contact.maxMessage;
+    f.insertAdjacentHTML("beforeend", '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="m-website">Website</label><input id="m-website" type="text" tabindex="-1" autocomplete="off"></div>');
+    const FIELD = { name: "m-name", email: "m-email", subject: "m-topic", message: "m-msg" };
+    let token = PG.formToken;
+    const post = body => fetch("/api/public/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }), () => ({ status: 0, body: {} }));
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      let ok = true;
+      f.querySelectorAll("[required]").forEach(inp => { const bad = !inp.value.trim() || (inp.type === "email" && !/^\S+@\S+\.\S+$/.test(inp.value)); inp.closest(".field").classList.toggle("is-error", bad); if (bad) ok = false; });
+      if (!ok) { const first = f.querySelector(".is-error input, .is-error textarea"); first && first.focus(); return; }
+      const btn = f.querySelector("[type=submit]"), label = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Sending';
+      const body = () => ({ lang: PG.lang || "sq", name: document.getElementById("m-name").value.trim(), email: document.getElementById("m-email").value.trim(),
+        telephone: "", street: "", subject: document.getElementById("m-topic").value, message: msg.value.trim(), website: document.getElementById("m-website").value, _t: token });
+      let r = await post(body());
+      if (r.status === 400 && (r.body.error === "tooFast" || r.body.error === "expired")) {
+        // The backend refuses messages sent within 3 seconds of opening the page; wait, then send once more
+        await new Promise(res => setTimeout(res, 3200));
+        if (r.body.error === "expired") { location.reload(); return; }
+        r = await post(body());
+      }
+      btn.disabled = false; btn.innerHTML = label;
+      const done = f.querySelector(".form-success");
+      if (r.status === 200 && r.body.ok) { done.hidden = false; done.scrollIntoView({ block: "nearest", behavior: "smooth" }); P.toast("Message sent. We'll get back to you soon."); f.reset(); return; }
+      if (r.status === 422 && r.body.errors) { Object.keys(r.body.errors).forEach(k => { const el = document.getElementById(FIELD[k]); el && el.closest(".field").classList.add("is-error"); }); return; }
+      P.toast(r.status === 429 ? "Too many messages from this connection. Please try again in an hour." : "The message could not be sent. Check your connection and try again.");
+    });
+  }
+
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

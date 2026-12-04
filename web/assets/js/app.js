@@ -480,11 +480,27 @@
     if (i < 0) return esc(s);
     return esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + q.length)) + "</mark>" + esc(s.slice(i + q.length));
   }
-  function runSearch() {
+  // Live site: articles come from the backend's search (pages only carry a few of them); pages and people stay local
+  let searchSeq = 0, searchT;
+  const REMOTE = ["Research", "Publications", "Activities"];
+  function remoteSearch(q) {
+    const seq = ++searchSeq;
+    clearTimeout(searchT);
+    searchT = setTimeout(async () => {
+      let items = [];
+      try { items = (await (await fetch(`/api/public/search?q=${encodeURIComponent(q)}&lang=${lang === "en" ? "en" : "sq"}`)).json()).items || []; } catch (e) { items = []; }
+      if (seq !== searchSeq) return; // a newer search replaced this one
+      runSearch(items.map(it => ({ type: it.kind === "activity" ? "Activities" : "Publications", title: it.title, sub: it.date, href: it.href,
+        ic: it.kind === "activity" ? "calendar" : "file", snippet: it.snippet })));
+    }, 180);
+  }
+  function runSearch(remote) {
     if (!S) return;
     const q = S.querySelector("input").value.trim();
     const box = S.querySelector(".search-results");
+    if (PAGE && q && !Array.isArray(remote)) remoteSearch(q);
     let res = index.filter(r => scope === "All" || r.type === scope);
+    if (PAGE && q) res = res.filter(r => !REMOTE.includes(r.type)).concat((remote || []).filter(r => scope === "All" || r.type === scope || (scope === "Research" && r.type === "Publications")));
     if (q) {
       const words = norm(q).split(/\s+/);
       res = res.map(r => { const tx = norm(r.title + " " + r.text); let sc = 0; for (const w of words) { if (!tx.includes(w)) return null; sc += norm(r.title).includes(w) ? 3 : 1; } return { r, sc }; })
@@ -510,7 +526,7 @@
   }
   function closeSearch() { if (!S) return; S.classList.remove("is-open"); document.body.style.overflow = ""; }
   if (S) {
-    S.querySelector("input").addEventListener("input", runSearch);
+    S.querySelector("input").addEventListener("input", () => runSearch());
     S.addEventListener("click", e => { if (e.target === S || e.target.closest("[data-close-search]")) closeSearch(); });
     $$(".scope", S).forEach(b => b.addEventListener("click", () => { scope = b.dataset.scope; $$(".scope", S).forEach(x => x.setAttribute("aria-pressed", String(x === b))); runSearch(); S.querySelector("input").focus(); }));
     S.addEventListener("keydown", e => {
@@ -729,6 +745,7 @@
   /* ---------------- Generic demo forms ---------------- */
   $$("form[data-demo]").forEach(f => f.addEventListener("submit", e => {
     e.preventDefault();
+    if (f.dataset.live) return; // the page sends this one to the backend itself
     let ok = true;
     $$("[required]", f).forEach(inp => { const fld = inp.closest(".field"); const bad = !inp.value.trim() || (inp.type === "email" && !/^\S+@\S+\.\S+$/.test(inp.value)); if (fld) fld.classList.toggle("is-error", bad); if (bad) ok = false; });
     if (!ok) { const first = f.querySelector(".is-error input, .is-error textarea, .is-error select"); first && first.focus(); return; }
