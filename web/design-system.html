@@ -7,15 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
   .ds { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
-  .ds-nav { position: sticky; top: calc(var(--nav-h-compact) + 24px); display: grid; gap: 2px; font-size: .875rem; }
-  .ds-nav a { color: var(--slate); text-decoration: none; padding: 6px 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; }
-  .ds-nav a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); flex: none; }
-  .ds-nav a:hover { color: var(--ink); background: var(--paper); }
-  .ds-nav a.is-active { color: var(--ink); font-weight: 600; }
-  .ds-nav a.is-active::before { border-color: var(--gold-dark); background: var(--gold); }
+  .ds-nav { position: sticky; top: calc(var(--nav-h-compact) + 24px); display: grid; gap: 0; font-size: .875rem; border-left: 1px solid var(--hairline); }
+  .ds-nav a { color: var(--slate); text-decoration: none; padding: 7px 16px; margin-left: -1px; border-left: 3px solid transparent; display: block; }
+  .ds-nav a:hover { color: var(--ink); }
+  .ds-nav a.is-active { color: var(--ink); font-weight: 600; border-left-color: var(--gold); }
   .ds-sec { padding: 0 0 72px; margin-bottom: 72px; border-bottom: 1px solid var(--hairline); scroll-margin-top: 90px; }
   .ds-sec:last-child { border-bottom: 0; }
   .ds-sec > h2 { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem); font-stretch: 114%; letter-spacing: -.03em; }
@@ -47,12 +47,13 @@
   .motion-demo .track { height: 6px; background: var(--paper-2); border-radius: 6px; margin-top: 10px; position: relative; overflow: hidden; }
   .motion-demo .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 30%; background: var(--ink); border-radius: 6px; }
   .rule-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--hairline); }
-  .rule-list li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); font-size: .95rem; }
+  .rule-list li { display: block; padding: 14px 0; border-bottom: 1px solid var(--hairline); font-size: .95rem; }
   .rule-list li .ring-mark { margin-top: 5px; color: var(--gold-dark); }
   .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .do-dont > div { border-radius: var(--r-m); padding: 18px; font-size: .9rem; }
   .do-dont .do { background: #EAF4EA; } .do-dont .dont { background: #FBEAE8; }
   .do-dont b { display: block; margin-bottom: 6px; }
+  .ds > *, .type-row > * { min-width: 0; } @media (max-width: 640px) { .type-row .ledger > div { padding-right: 12px; } .type-row .ledger > div + div { padding-left: 12px; } .type-row .ledger b { font-size: 1.9rem; } } #ring .specimen { overflow: hidden; min-width: 0; } #ring .table-wrap { max-width: 100%; }
   @media (max-width: 1000px) { .ds { grid-template-columns: 1fr; } .ds-nav { display: none; } .type-row { grid-template-columns: 1fr; gap: 6px; } .do-dont { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -60,12 +61,15 @@
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="11"></span>
+  <header class="page-header">
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Design System</span></nav>
-      <h1>The Round Table design system</h1>
-      <p class="lede">Every token and component behind the new pips-ks.org, built once and reused on every page. The values come from the PIPS Developer Spec. This page shows the live components, not pictures of them.</p>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="palette"></span></span><h1 data-i18n="hDsT">The Round Table design system</h1></div>
+      <p class="lede" data-i18n="hDsL">Every token and component behind the new pips-ks.org, shown live.</p>
+    </div>
+  </header>
+  <div class="page-bar">
+    <div class="container page-bar-in">
       <div class="header-stats">
         <div><b class="num">9</b><span>Colour tokens</span></div>
         <div><b class="num">2</b><span>Typefaces</span></div>
@@ -73,7 +77,7 @@
         <div><b class="num">30+</b><span>Components</span></div>
       </div>
     </div>
-  </header>
+  </div>
 
   <div class="section">
     <div class="container ds">
@@ -92,7 +96,7 @@
           <ul class="rule-list">
             <li><span class="ring-mark"></span><span><b>Two inks do the work.</b> Ink Black and Signal Gold carry the identity. Navy is for links only, and green and red only for status. No third accent colour.</span></li>
             <li><span class="ring-mark"></span><span><b>Gold means "act" or "now".</b> Use it for the primary action, the active state, the current generation and activity tags. Never for body text, and never behind long text (the 60/30/10 rule).</span></li>
-            <li><span class="ring-mark"></span><span><b>The ring is the identity.</b> It appears as the generations table on the homepage, the arcs in page headers, the active-nav dot, timeline nodes, the loader and empty states. Use one ring at a time; it is not decoration.</span></li>
+            <li><span class="ring-mark"></span><span><b>The ring is the identity.</b> It appears as the generations table on the homepage, the arcs in page headers, timeline nodes, the loader and empty states. Use one ring at a time; it is not decoration.</span></li>
             <li><span class="ring-mark"></span><span><b>Read in the page.</b> Research opens in the embedded viewer. Downloading is a secondary action.</span></li>
             <li><span class="ring-mark"></span><span><b>Phone first, three languages.</b> Every component is checked at 390px and with long Albanian and Serbian strings.</span></li>
           </ul>
@@ -214,10 +218,10 @@
             <div class="specimen" style="position:relative;overflow:hidden;min-height:160px;background:var(--ink)"><span data-arcs="9"></span><p class="small" style="color:var(--on-ink-muted);position:relative;max-width:20ch">Header arcs: the table seen from its edge</p></div>
             <div class="specimen"><div class="row" style="gap:18px"><span class="ring-mark ring-mark--gold"></span><span class="ring-mark" style="color:var(--ink)"></span><span class="ring-mark ring-mark--filled"></span><span class="nav-link" aria-current="page" style="padding:0">Research</span></div><p class="small mt-4">Marks: active nav, list bullets, quotes</p></div>
             <div class="specimen"><div class="row" style="gap:18px"><span class="loader"></span><span class="loader loader--gold" style="background:var(--ink);box-shadow:0 0 0 8px var(--ink)"></span></div><p class="small mt-4">Loading state</p></div>
-            <div class="specimen"><div class="timeline">
-              <div class="tl-item is-done"><div class="tl-when num">Apr</div><div class="tl-dot"></div><div class="tl-body"><h4>Seminar I</h4></div></div>
-              <div class="tl-item is-next"><div class="tl-when num">Nov</div><div class="tl-dot"></div><div class="tl-body"><h4>Strasbourg</h4></div></div>
-            </div><p class="small">Timeline nodes: done, next</p></div>
+            <div class="specimen"><ol class="htl" style="margin:0;--cols: minmax(0, 1fr) auto">
+              <li class="is-done"><span class="htl-m">Apr <span class="htl-y">2026</span></span><span class="htl-dot"></span><b>Seminar I</b><span class="htl-t">Kosovo</span></li>
+              <li class="is-next"><span class="htl-m">Nov <span class="htl-y">2026</span></span><span class="htl-dot"></span><b>Strasbourg</b></li>
+            </ol><p class="small mt-4">Timeline: done, next</p></div>
           </div>
         </section>
 
@@ -318,7 +322,7 @@
           <p class="lede">A slim black top bar holds the EN · SQ · SR switch and the one search (⌘K or /). Below it, a full-width white header holds only the PIPS logo, a spacious sentence-case menu and a gold "Apply now"; past 40px of scroll it compacts and turns to frosted glass. On phones the top bar folds into the full-screen menu. School of Politics opens a mega-menu with the generation years. Below 1000px the menu becomes a full-screen ink overlay.</p>
           <div class="ds-h">Year rail: generation pages</div>
           <div style="border:1px solid var(--hairline);border-radius:var(--r-m);overflow:hidden"><div class="year-rail" style="position:static"><div class="container" style="padding:0 16px"><span class="year-rail-label">Generation</span><div class="year-scroll">
-            <a class="year-chip" aria-current="page" href="generation.html?y=2026">2026<small>Gen 24</small></a><a class="year-chip" href="generation.html?y=2025">2025<small>Gen 23</small></a><a class="year-chip" href="generation.html?y=2024">2024<small>Gen 22</small></a><a class="year-chip" href="generation.html?y=2023">2023<small>Gen 21</small></a><a class="year-chip" href="generation.html?y=2022">2022<small>Gen 20</small></a><a class="year-chip" href="generation.html?y=2021">2021<small>Gen 19</small></a></div></div></div></div>
+            <a class="year-chip" aria-current="page" href="alumni.html?gen=2026">2026<small>Gen 24</small></a><a class="year-chip" href="alumni.html?gen=2025">2025<small>Gen 23</small></a><a class="year-chip" href="alumni.html?gen=2024">2024<small>Gen 22</small></a><a class="year-chip" href="alumni.html?gen=2023">2023<small>Gen 21</small></a><a class="year-chip" href="alumni.html?gen=2022">2022<small>Gen 20</small></a><a class="year-chip" href="alumni.html?gen=2021">2021<small>Gen 19</small></a></div></div></div></div>
           <div class="ds-h">Breadcrumb · instant search</div>
           <div class="specimen specimen--ink on-ink"><nav class="crumbs" style="margin:0 0 20px"><a href="#">Home</a><span class="sep"></span><a href="#">School of Politics</a><span class="sep"></span><span>2026</span></nav>
             <button class="hero-search" type="button" data-open-search><span data-icon="search"></span><span>Search research, publications and activities</span><kbd>/</kbd></button></div>
@@ -358,9 +362,9 @@
 </main>
 
 <div id="site-footer-mount"></div>
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;

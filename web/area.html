@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Areas — PIPS</title>
+<meta name="description" content="PIPS policy areas: the themes that connect our dialogue platforms, research and activities.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
+<style>
+  /* Area hero: bigger than a page header, smaller than the School of Politics hero */
+  .ah { background: var(--paper); border-bottom: 1px solid var(--hairline); border-top: var(--hdr-h, 85px) solid transparent; } /* room for the overlaid menu */
+  .ah-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 4vw, 64px); align-items: center; padding-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(32px, 4vw, 56px); } /* only top and bottom: the container keeps its side gutters */
+  .ah-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--slate); margin: 0 0 14px; }
+  .ah-eyebrow .ph-icon { width: 40px; height: 40px; }
+  .ah h1 { font-size: clamp(1.9rem, 1.3rem + 2vw, 3rem); font-stretch: 112%; letter-spacing: -.035em; line-height: 1.05; margin: 0 0 14px; max-width: 18ch; }
+  .ah-lede { font-size: clamp(1.02rem, .95rem + .35vw, 1.2rem); color: var(--text); max-width: 46ch; margin: 0; }
+  .ah-partner { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--hairline-strong); background: var(--white); font-size: .85rem; color: var(--text); }
+  .ah-partner b { color: var(--ink); }
+  .ah-photos { position: relative; height: clamp(240px, 26vw, 360px); }
+  .ah-photos figure { position: absolute; margin: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-hover); }
+  .ah-photos figure:first-child { left: 0; top: 0; width: 76%; height: 84%; }
+  .ah-photos figure:nth-child(2) { right: 0; bottom: 0; width: 46%; height: 58%; border: 6px solid var(--paper); }
+  .ah-photos figure:only-child { width: 100%; height: 100%; }
+  .ah-photos img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 860px) { .ah-in { grid-template-columns: 1fr; } .ah-photos { height: 240px; } }
+
+  .area-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .area-body .prose > h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-stretch: 110%; letter-spacing: -.025em; margin: 0 0 6px; }
+  .area-tag { font-family: var(--font-display); font-weight: 700; color: var(--gold-ink); margin: 0 0 20px; }
+  .area-body .prose h3 { font-size: 1.2rem; margin: 36px 0 10px; padding-top: 28px; border-top: 1px solid var(--hairline); }
+  .area-body .prose h3 small { display: block; font-family: var(--font-body); font-weight: 600; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin-bottom: 6px; }
+  .area-side { position: sticky; top: calc(var(--nav-h-compact) + 70px); display: grid; gap: 16px; }
+  .area-card { padding: 22px; border-radius: 16px; background: var(--white); border: 1px solid var(--hairline); }
+  .area-card h4 { margin: 0 0 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); }
+  .area-card p { margin: 0 0 12px; font-size: .92rem; color: var(--text); }
+  .area-card .big { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--ink); margin: 0 0 4px; }
+  @media (max-width: 960px) { .area-body { grid-template-columns: 1fr; } .area-side { position: static; } }
+  /* As many columns as there are activities (up to three), so two cards fill the row instead of leaving a gap */
+  #area-acts { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+  @media (max-width: 1000px) { #area-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { #area-acts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="area" data-section="policyAreas">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="ah" aria-labelledby="ah-title" id="ah">
+    <div class="container ah-in">
+      <div>
+        <p class="ah-eyebrow"><span class="ph-icon" id="ah-icon"></span><span data-i18n="policyAreas">Policy Areas</span></p>
+        <h1 id="ah-title"></h1>
+        <p class="ah-lede" id="ah-lede"></p>
+        <p class="ah-partner" id="ah-partner" hidden></p>
+      </div>
+      <div class="ah-photos" id="ah-photos"></div>
+    </div>
+  </section>
+  <!-- Every policy area, one click away -->
+  <nav class="page-bar" aria-label="Policy areas">
+    <div class="container page-bar-in"><div class="page-tabs" id="area-tabs"></div></div>
+  </nav>
+
+  <section class="section">
+    <div class="container area-body">
+      <article class="prose" id="area-text"></article>
+      <aside class="area-side" id="area-side"></aside>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="acts-title" id="acts">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="acts-title">Activities &amp; Developments</h2><p id="acts-sub"></p></div>
+        <a class="link-arrow" id="acts-all" href="activities.html">All activities in this area <span data-icon="arrow"></span></a>
+      </div>
+      <div class="grid" id="area-acts"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="res-title" id="res">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="res-title">Related research</h2><p>Policy briefs and reports in this area.</p></div>
+        <a class="link-arrow" id="res-all" href="research.html">All research in this area <span data-icon="arrow"></span></a>
+      </div>
+      <div class="grid grid-3" id="area-res"></div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const areas = D.policyAreas || [];
+  // The backend passes the area in PIPS_PAGE.query (/fushat/<key>); the static prototype uses ?a=<key>
+  const key = ((window.PIPS_PAGE || {}).query || {}).a || new URLSearchParams(location.search).get("a");
+  const area = areas.find(a => a.key === key) || areas[0];
+  if (!area) return;
+  const acts = (D.activities || []).filter(a => (a.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
+  const res = (D.research || []).filter(r => (r.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
+  const pg = area.page;
+
+  document.title = `${area.name} — PIPS`;
+  if (area.key !== key && !window.PIPS_PAGE) history.replaceState(null, "", `area.html?a=${area.key}`);
+  document.getElementById("ah-icon").innerHTML = P.icon(area.icon || "globe");
+  document.getElementById("ah-title").textContent = area.name;
+  document.getElementById("ah-lede").textContent = pg ? pg.tagline : area.short;
+  if (area.partner) { const p = document.getElementById("ah-partner"); p.hidden = false; p.innerHTML = `With the support of <b>${esc(area.partner)}</b>`; }
+
+  // Hero: the area's own photos, else the pictures of its latest activities (two at most)
+  const imgs = (area.hero || []).map(f => ({ src: "assets/img/photos/" + f })).concat(acts.filter(a => a.image).map(a => ({ src: a.image, legacy: a.legacyId })))
+    .filter((v, i, x) => x.findIndex(y => y.src === v.src) === i).slice(0, 2);
+  document.getElementById("ah-photos").innerHTML = imgs.map((im, i) => `<figure><img src="${esc(im.src)}" alt="" data-fb="default" data-legacy="${esc(im.legacy || "")}" ${i ? 'loading="lazy"' : ""}></figure>`).join("");
+  if (!imgs.length) document.getElementById("ah-photos").hidden = true;
+
+  document.getElementById("area-tabs").innerHTML = areas.map(a => `<a href="area.html?a=${a.key}"${a.key === area.key ? ' aria-current="page"' : ""}>${esc(a.name)}</a>`).join("");
+
+  // Text: the area's own page copy, or for now the summaries of the programmes it took over
+  // On the live site the text is the admin's text block "area.<key>" (pageHtml), written by PIPS staff
+  const progs = (D.programs || []).filter(p => (area.programs || []).includes(p.key));
+  document.getElementById("area-text").innerHTML = area.pageHtml ? area.pageHtml : pg
+    ? `<h2>${esc(pg.title)}</h2><p class="area-tag">${esc(pg.tagline)}</p>${pg.intro.map(p => `<p>${esc(p)}</p>`).join("")}
+       ${pg.sections.map(s => `<h3>${s.since ? `<small>${esc(s.since)}</small>` : ""}${esc(s.h)}</h3>${s.p.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}`
+    : `<h2>${esc(area.name)}</h2><p class="area-tag">${esc(area.short)}</p>
+       ${progs.map(p => `<p>${esc(p.summary)}</p>`).join("")}
+       <span class="proto-note">Page text for this area to come from PIPS</span>`;
+
+  document.getElementById("area-side").innerHTML = `
+    <div class="area-card"><h4>In this area</h4><p class="big num">${acts.length} ${acts.length === 1 ? "activity" : "activities"}</p>${res.length ? `<p>${res.length} research ${res.length === 1 ? "paper" : "papers"}</p>` : ""}
+      <a class="link-arrow" href="activities.html?area=${area.key}">Browse activities <span data-icon="arrow"></span></a></div>
+    ${area.partner ? `<div class="area-card"><h4>Partner</h4><p class="big">${esc(area.partner)}</p><p>Supporting the Multi-Party Dialogue Platform since January 2025.</p><a class="link-arrow" href="donors.html">Partners &amp; donors <span data-icon="arrow"></span></a></div>` : ""}`;
+
+  // Activities & Developments lead on to the activities list, filtered to this area
+  document.getElementById("acts-sub").textContent = (pg && pg.activitiesIntro) || `Explore the latest activities and developments related to ${area.name.toLowerCase()}.`;
+  document.getElementById("acts-all").href = `activities.html?area=${area.key}`;
+  document.getElementById("area-acts").style.setProperty("--n", Math.min(Math.max(acts.length, 1), 3));
+  document.getElementById("area-acts").innerHTML = acts.length ? acts.slice(0, 6).map(a => R.activityCard(a)).join("")
+    : `<div class="empty-state" style="grid-column:1/-1"><div class="ring-stack"></div><p class="mb-0">Activities in this area will appear here.</p></div>`;
+  document.getElementById("res-all").href = `research.html?area=${area.key}`;
+  document.getElementById("area-res").innerHTML = res.slice(0, 3).map(r => R.docCard(r, "research")).join("");
+  document.getElementById("res").hidden = !res.length;
+
+  P.hydrateIcons(); window.PIPS_observe();
+  if (window.PIPS_tabsFit) PIPS_tabsFit();
+})();
+</script>
+</body>
+</html>

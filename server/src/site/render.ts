@@ -38,7 +38,7 @@ export function routeTable(lang: Lang) {
 }
 
 // Rewrites prototype links added later by page scripts (cards, header, search…). Mirrors prettyFromFile().
-const LINK_REWRITER = `(function(){var R=window.PIPS_ROUTES;function fix(a){var h=a.getAttribute("href");if(!h)return;var m=/^([a-z-]+\\.html)(?:\\?([^#]*))?(#.*)?$/.exec(h);if(!m)return;var k=R.files[m[1]];if(!k)return;var q=new URLSearchParams(m[2]||""),p;if(k==="activity"||k==="item"){var id=q.get("id");p=(k==="activity"?R.paths.activities:R.paths.publications)+(id&&/^\\d+$/.test(id)?"/"+id:"");}else{p=R.paths[k];var s=q.toString();if(s)p+="?"+s;}a.setAttribute("href",p+(m[3]||""));}
+const LINK_REWRITER = `(function(){var R=window.PIPS_ROUTES;function fix(a){var h=a.getAttribute("href");if(!h)return;var m=/^([a-z-]+\\.html)(?:\\?([^#]*))?(#.*)?$/.exec(h);if(!m)return;var k=R.files[m[1]];if(!k)return;var q=new URLSearchParams(m[2]||""),p;if(k==="activity"||k==="item"){var id=q.get("id");p=(k==="activity"?R.paths.activities:R.paths.publications)+(id&&/^\\d+$/.test(id)?"/"+id:"");}else if(k==="area"){var ak=q.get("a");p=R.paths.area+(ak&&/^[a-z0-9-]{2,40}$/.test(ak)?"/"+ak:"");}else{p=R.paths[k];var s=q.toString();if(s)p+="?"+s;}a.setAttribute("href",p+(m[3]||""));}
 function scan(n){if(!n||n.nodeType!==1)return;if(n.tagName==="A")fix(n);if(n.querySelectorAll)n.querySelectorAll('a[href*=".html"]').forEach(fix);}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fix(m.target);else m.addedNodes.forEach(scan);});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});})();`;
 

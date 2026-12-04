@@ -8,20 +8,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
 <body data-page="sop" data-section="sop">
 <div id="site-header-mount"></div>
 
 <main id="main">
   <!-- Hero -->
-  <section class="hero on-ink" aria-labelledby="sop-title">
+  <section class="hero hero--page" aria-labelledby="sop-title">
     <div class="container hero-grid">
       <div>
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>School of Politics</span></nav>
-        <h1 id="sop-title" class="display">School of Politics</h1>
-        <p class="sop-gen"><span class="ring-mark ring-mark--gold"></span><span class="num" id="hero-gen">Generation 24</span> · active since 2003</p>
-        <p class="lede" id="hero-lede">Up to 30 young leaders a year, from rival parties, media and civil society, at one table.</p>
+        <div class="sop-eyebrow">
+          <span class="ph-icon ph-icon--lg"><span data-icon="landmark"></span></span>
+          <p class="sop-gen"><b class="num" id="hero-gen">Generation 24</b><span class="sep" aria-hidden="true"></span><span data-i18n="hSopActive">Active since 2003</span></p>
+        </div>
+        <h1 id="sop-title" class="display" data-i18n="sop">School of Politics</h1>
+        <p class="lede" id="hero-lede" data-i18n="hSopL">Up to 30 young leaders a year, from rival parties, media and civil society, at one table.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a>
           <a class="link-arrow" href="#generations">Browse all generations <span data-icon="arrow"></span></a>
@@ -53,11 +57,15 @@
 
   <!-- The year at a glance -->
   <section class="section section--paper" aria-labelledby="yr-title">
-    <div class="container split">
+    <!-- Heading, then the year as one horizontal line across the page, then the Strasbourg closing -->
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="yr-title">The year at a glance</h2>
+        <p>Generation <span class="num" id="yr-gen">24</span>'s modules for 2026. The page is updated each year by PIPS.</p></div>
+      </div>
+      <div class="sop-year"><ol class="htl" id="year-list" aria-label="Seminars of the year"></ol></div>
       <div>
-        <h2 id="yr-title">The year at a glance</h2>
-        <p class="text-slate" style="max-width:44ch">Generation <span class="num" id="yr-gen">24</span>'s modules for 2026. The page is updated each year by PIPS.</p>
-        <div class="wfd mt-6 on-ink">
+        <div class="wfd on-ink" style="max-width:760px">
           <span class="wfd-ring" aria-hidden="true"></span>
           <div>
             <h3>World Forum for Democracy</h3>
@@ -66,7 +74,6 @@
           </div>
         </div>
       </div>
-      <div class="timeline" id="year-list"></div>
     </div>
   </section>
 
@@ -107,7 +114,7 @@
         <h2>Meet the Board</h2>
         <p class="text-slate">The School is guided by the PIPS Board. Their profiles live under About Us.</p>
         <div class="board-strip" id="board-strip"></div>
-        <a class="link-arrow mt-5" href="board.html">Meet the full Board <span data-icon="arrow"></span></a>
+        <a class="link-arrow mt-5" href="team.html#board">Meet the full Board <span data-icon="arrow"></span></a>
       </div>
     </div>
   </section>
@@ -117,7 +124,7 @@
     <div class="container">
       <div class="section-head" style="margin-bottom:20px">
         <h2 id="sp-title" style="font-size:1.1rem;font-stretch:100%">This year's School is supported by</h2>
-        <a class="link-arrow" href="donors.html">All donors &amp; partners <span data-icon="arrow"></span></a>
+        <a class="link-arrow" href="donors.html">All partners &amp; donors <span data-icon="arrow"></span></a>
       </div>
       <div class="donor-strip" id="sop-donors"></div>
     </div>
@@ -139,7 +146,12 @@
 <div id="site-footer-mount"></div>
 
 <style>
-  .sop-gen { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; color: var(--on-ink); letter-spacing: .02em; margin: -4px 0 18px; }
+  /* Opening line: the topic badge with the current generation beside it, the title below */
+  .sop-eyebrow { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .sop-gen { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-display); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); }
+  .sop-gen b { font-weight: 800; color: var(--gold-ink); }
+  .sop-gen .sep { width: 18px; height: 1px; background: var(--hairline-strong); }
+  #sop-title { margin-bottom: 20px; }
   .sop-table { max-width: 520px; }
   .ov-facts { background: var(--paper); border-radius: var(--r-l); padding: 8px 28px; }
   .ov-facts dl { margin: 0; }
@@ -148,7 +160,7 @@
   .ov-facts dt { font-family: var(--font-display); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); padding-top: 2px; }
   .ov-facts dd { margin: 0; color: var(--ink); font-weight: 500; }
 
-  .wfd { display: grid; grid-template-columns: 56px 1fr; gap: 18px; background: var(--ink); color: var(--on-ink-muted); border-radius: var(--r-l); padding: 24px; max-width: 480px; }
+  .wfd { display: grid; grid-template-columns: 56px 1fr; gap: 18px; background: var(--ink-bg); color: var(--on-ink-muted); border-radius: var(--r-l); padding: 24px; max-width: 480px; }
   .wfd h3 { color: var(--on-ink); margin-bottom: 6px; }
   .wfd p { font-size: .92rem; }
   .wfd-ring { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 7px var(--ink), 0 0 0 8px #3a3a37, 0 0 0 15px var(--ink), 0 0 0 16px #2c2c2a; margin: 8px; }
@@ -156,7 +168,7 @@
   .gx-legend { display: flex; gap: 18px; flex-wrap: wrap; }
   .gx-legend span { display: inline-flex; align-items: center; gap: 8px; }
   .lg { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); display: inline-block; }
-  .lg-on { border: 3px solid var(--gold); background: var(--ink); }
+  .lg-on { border: 3px solid var(--gold); background: var(--ink-bg); }
 
   .gx-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   .gx { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; padding: 16px; border-radius: var(--r-m); border: 1px solid var(--hairline); background: var(--white); text-decoration: none; color: var(--ink); overflow: hidden; transition: border-color var(--t-fast), transform var(--t-base) var(--ease-out), box-shadow var(--t-base); }
@@ -166,7 +178,7 @@
   .gx .gx-status { font-size: .72rem; color: var(--slate); display: flex; align-items: center; gap: 6px; }
   .gx .gx-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--hairline-strong); }
   .gx::after { content: ""; position: absolute; right: -38px; top: -38px; width: 96px; height: 96px; border-radius: 50%; border: 1px solid var(--hairline); box-shadow: 0 0 0 10px var(--white), 0 0 0 11px var(--hairline); transition: border-color var(--t-base); }
-  .gx.has-list { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+  .gx.has-list { background: var(--ink-bg); color: var(--on-ink); border-color: var(--ink-bg); }
   .gx.has-list .gx-n, .gx.has-list .gx-status { color: var(--on-ink-muted); }
   .gx.has-list .gx-status::before { border: 2px solid var(--gold); background: var(--gold); }
   .gx.has-list::after { border-color: #3a3a37; box-shadow: 0 0 0 10px var(--ink), 0 0 0 11px #2c2c2a; }
@@ -187,16 +199,25 @@
   .board-strip a { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; position: relative; border: 3px solid var(--white); margin-left: -14px; background: var(--paper-2); transition: transform var(--t-base) var(--ease-out); }
   .board-strip a:first-child { margin-left: 0; }
   .board-strip a:hover { transform: translateY(-4px); z-index: 1; }
-  .board-strip img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+  .board-strip img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
   .board-strip .monogram span { font-size: 1.1rem; }
-  .board-strip .more { display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-family: var(--font-display); font-weight: 800; font-size: .9rem; text-decoration: none; }
+  .board-strip .more { display: grid; place-items: center; background: var(--ink-bg); color: var(--on-ink); font-family: var(--font-display); font-weight: 800; font-size: .9rem; text-decoration: none; }
+  /* Light theme: no dark blocks. The Strasbourg card, the listed generations and the "+N" tile turn light; dark keeps its zinc */
+  :root:not([data-theme="dark"]) .wfd { --on-ink: var(--ink); --on-ink-muted: var(--text); background: var(--white); border: 1px solid var(--hairline); max-width: 760px; }
+  :root:not([data-theme="dark"]) .wfd .link-arrow { color: var(--ink); }
+  :root:not([data-theme="dark"]) .wfd-ring { box-shadow: 0 0 0 7px var(--white), 0 0 0 8px var(--hairline-strong), 0 0 0 15px var(--white), 0 0 0 16px var(--hairline); }
+  :root:not([data-theme="dark"]) .gx.has-list { background: var(--gold-wash); color: var(--ink); border-color: var(--gold-dark); }
+  :root:not([data-theme="dark"]) .gx.has-list .gx-n, :root:not([data-theme="dark"]) .gx.has-list .gx-status { color: var(--text); }
+  :root:not([data-theme="dark"]) .gx.has-list::after { border-color: #F0DC8C; box-shadow: 0 0 0 10px var(--gold-wash), 0 0 0 11px #F0DC8C; }
+  :root:not([data-theme="dark"]) .lg-on { background: var(--gold-wash); }
+  :root:not([data-theme="dark"]) .board-strip .more { background: var(--paper-2); color: var(--ink); }
   .board-teaser .link-arrow { display: inline-flex; }
   @media (max-width: 640px) { .founder { grid-template-columns: 1fr; } .founder-photo { width: 120px; } }
 </style>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
@@ -220,20 +241,13 @@
   else wl.remove();
 
   // Year at a glance
-  const today = new Date("2026-10-11");
-  let nextMarked = false;
-  document.getElementById("year-list").innerHTML = (cur.seminars || []).map(s => {
-    const d = new Date(s.iso || s.date);
-    const done = !isNaN(d) && d < today;
-    const next = !done && !nextMarked && !isNaN(d); if (next) nextMarked = true;
-    return `<div class="tl-item ${done ? "is-done" : next ? "is-next" : ""}"><div class="tl-when num">${esc(s.date || "")}</div><div class="tl-dot"></div><div class="tl-body"><h4>${esc(s.title)}</h4><p>${esc(s.place || "")}${done ? "" : next ? " · up next" : ""}</p></div></div>`;
-  }).join("");
+  R.seminarLine(document.getElementById("year-list"), cur.seminars || []);
 
   // Generations index
   document.getElementById("gx-grid").innerHTML = gens.map((g, i) => {
     const n = (g.participants || []).length;
     const has = n > 0;
-    return `<li style="display:contents"><a class="gx${has ? " has-list" : ""}${i === 0 ? " is-current" : ""}" href="generation.html?y=${g.year}" aria-label="School of Politics ${g.year}, generation ${g.n}${has ? `, ${n} participants listed` : ", list coming"}">
+    return `<li style="display:contents"><a class="gx${has ? " has-list" : ""}${i === 0 ? " is-current" : ""}" href="alumni.html?gen=${g.year}" aria-label="School of Politics ${g.year}, generation ${g.n}${has ? `, ${n} participants listed` : ", list coming"}">
       <span><span class="gx-year num">${g.year}</span><span class="gx-n num" style="display:block">Gen ${g.n}${i === 0 ? " · now" : ""}</span></span>
       <span class="gx-status num">${has ? `${n}${g.partial ? "+" : ""} participants` : "List coming"}</span></a></li>`;
   }).join("");
@@ -246,8 +260,8 @@
 
   // Board strip
   const board = (D.board || []).slice(0, 4);
-  document.getElementById("board-strip").innerHTML = board.map(b => `<a href="board.html" title="${esc(b.name)}">${R.photo(b)}</a>`).join("") +
-    ((D.board || []).length > 4 ? `<a class="more num" href="board.html" aria-label="See all board members">+${D.board.length - 4}</a>` : "");
+  document.getElementById("board-strip").innerHTML = board.map(b => `<a href="team.html#board" title="${esc(b.name)}">${R.photo(b)}</a>`).join("") +
+    ((D.board || []).length > 4 ? `<a class="more num" href="team.html#board" aria-label="See all board members">+${D.board.length - 4}</a>` : "");
 
   // Supported by: Council of Europe first, then current donors
   const ds = (D.donors || []).filter(d => d.current || /council of europe/i.test(d.name));

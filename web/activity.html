@@ -7,14 +7,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
-  .act-head { padding: clamp(32px, 5vw, 64px) 0 32px; }
-  .act-head h1 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem); font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.08; max-width: 24ch; margin: 18px 0 20px; }
+  .act-head { padding-top: 18px; padding-bottom: 24px; }
+  .act-head .crumbs-light { display: none; } /* no breadcrumb, as in every page header */
+  .act-head .tag-row { margin-top: 0 !important; }
+  .act-head .ph-title { margin: 10px 0 8px; }
+  .act-head h1 { font-size: clamp(1.55rem, 1.2rem + 1.2vw, 2.2rem); font-stretch: 112%; letter-spacing: -0.025em; line-height: 1.12; max-width: 40ch; margin: 0; }
   .crumbs-light { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .78rem; color: var(--slate); }
   .crumbs-light a { color: var(--slate); text-decoration: none; }
   .crumbs-light a:hover { color: var(--ink); }
-  .crumbs-light .sep { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .crumbs-light .sep::before { content: "/"; opacity: .6; }
   .act-hero { aspect-ratio: 16 / 9; border-radius: var(--r-l); overflow: hidden; background: var(--paper-2); }
   .act-hero img { width: 100%; height: 100%; object-fit: cover; }
   .act-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s-8); margin-top: var(--s-7); align-items: start; }
@@ -51,20 +56,17 @@
 
 <div id="site-footer-mount"></div>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc, icon = P.icon;
   const all = (D.activities || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
-  const PG = window.PIPS_PAGE || {};
-  const id = PG.id || new URLSearchParams(location.search).get("id");
-  const found = all.findIndex(a => a.id === id);
-  const i = Math.max(0, found);
-  // Server pages add the article's body, gallery and videos (PG.item) to the list entry.
-  const a = found >= 0 ? Object.assign({}, all[found], PG.item || {}) : PG.item ? Object.assign({ category: "", date: "" }, PG.item) : all[0];
+  const id = new URLSearchParams(location.search).get("id");
+  const i = Math.max(0, all.findIndex(a => a.id === id));
+  const a = all[i];
   const root = document.getElementById("activity");
   if (!a) {
     root.innerHTML = `<div class="container not-found"><h1>Activity not found</h1><p class="text-slate">It may have moved. Browse the full archive instead.</p><a class="btn btn-primary" href="activities.html">All activities</a></div>`;
@@ -73,6 +75,8 @@
   document.title = a.title + " — PIPS";
   const progs = D.programs || [];
   const prog = progs.find(p => p.key === a.program);
+  // Policy areas this activity belongs to (the School of Politics stays a programme of its own)
+  const areas = (D.policyAreas || []).filter(x => (a.areas || []).includes(x.key));
   const donors = (a.donors || []).map(n => (D.donors || []).find(d => d.name === n || (d.short && d.short === n) || d.name.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes((d.short || "~~").toLowerCase())) || { name: n });
   const prev = all[i + 1], next = all[i - 1];
   const rel0 = all.filter(x => x !== a && (x.program === a.program || x.category === a.category));
@@ -82,12 +86,12 @@
   root.innerHTML = `
   <article>
     <div class="container act-head">
-      <nav class="crumbs-light" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="activities.html">Activities</a><span class="sep"></span><span>${esc(a.category)}</span></nav>
+      <nav class="crumbs-light" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="activities.html">News &amp; Activities</a><span class="sep"></span><span>${esc(a.category)}</span></nav>
       <div class="tag-row" style="margin-top:22px">
         <a class="tag tag-gold" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>
-        ${prog ? `<a class="tag tag-outline" href="activities.html?program=${prog.key}">${esc(prog.name)}</a>` : ""}
+        ${prog && prog.key === "sop" ? `<a class="tag tag-outline" href="school-of-politics.html">${esc(prog.name)}</a>` : ""}${areas.map(x => `<a class="tag tag-outline" href="area.html?a=${x.key}">${esc(x.name)}</a>`).join("")}
       </div>
-      <h1>${esc(a.title)}</h1>
+      <div class="ph-title"><span class="ph-icon">${icon("calendar")}</span><h1>${esc(a.title)}</h1></div>
       <div class="meta-row">
         <span>${icon("calendar")}<span class="num">${esc(a.date)}</span></span>
         ${a.location ? `<span>${icon("pin")}${esc(a.location)}</span>` : ""}
@@ -95,13 +99,12 @@
       </div>
     </div>
     <div class="container">
-      ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}"></figure>` : ""}
+      ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}" data-fb="remove" data-legacy="${esc(a.legacyId || "")}"></figure>` : ""}
       <div class="act-layout">
         <div class="prose">
-          ${a.bodyHtml ? `<div data-no-i18n>${a.bodyHtml}</div>` : (a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
-          ${(a.videos || []).map(v => `<div class="video-embed" style="position:relative;aspect-ratio:16/9;margin:24px 0"><iframe src="${esc(v)}" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px"></iframe></div>`).join("")}
+          ${(a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
           ${gallery.length ? `<h2>Photos</h2><div class="gallery" data-lightbox>${gallery.map((g, k) => `<button type="button" aria-label="Open photo ${k + 1}"><img src="${esc(g)}" alt="${esc(a.title)}, photo ${k + 1}" loading="lazy"></button>`).join("")}</div>` :
-            a.image && !PG.item ? `<div class="gallery mt-6" data-lightbox style="grid-template-columns:repeat(4,1fr)"><button type="button" aria-label="Open photo"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></button></div><p class="media-caption">Gallery strip — additional event photos appear here when PIPS uploads them.</p>` : ""}
+            a.image ? `<div class="gallery mt-6" data-lightbox style="grid-template-columns:repeat(4,1fr)"><button type="button" aria-label="Open photo"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></button></div><p class="media-caption">Gallery strip — additional event photos appear here when PIPS uploads them.</p>` : ""}
           ${a.url ? `<p class="small mt-6">Source: <a href="${esc(a.url)}" target="_blank" rel="noopener">original article on pips-ks.org</a></p>` : ""}
         </div>
         <aside class="act-aside" aria-label="Event details">
@@ -111,7 +114,7 @@
               <div><dt>Date</dt><dd class="num">${esc(a.date)}</dd></div>
               ${a.location ? `<div><dt>Location</dt><dd>${esc(a.location)}</dd></div>` : ""}
               <div><dt>Category</dt><dd>${esc(a.category)}</dd></div>
-              ${prog ? `<div><dt>Program</dt><dd><a href="activities.html?program=${prog.key}">${esc(prog.name)}</a></dd></div>` : ""}
+              ${areas.length ? `<div><dt>Policy area</dt><dd>${areas.map(x => `<a href="area.html?a=${x.key}">${esc(x.name)}</a>`).join("<br>")}</dd></div>` : prog && prog.key === "sop" ? `<div><dt>Program</dt><dd><a href="school-of-politics.html">${esc(prog.name)}</a></dd></div>` : ""}
             </dl>
           </div>
           ${donors.length ? `<div class="aside-block"><h4>Supported by</h4><div class="supported">${donors.map(d => `<a href="donors.html">${esc(d.name)} ${icon("arrow", "i-sm")}</a>`).join("")}</div></div>` : ""}

@@ -43,3 +43,17 @@ These are review notes from the prototype, for example:
 - the sample newsletter issues on `/lajme`
 
 They are hidden on the real site (CSS class `proto-note` / `proto-only`); they only show when the templates are opened as plain files.
+
+## New design (December 2026): editorial copy still in English on sq pages
+
+The interface text of the new pages (headings, buttons, filters, counters) is in `sq.json`. These longer texts are PIPS's to translate:
+
+| Page | Text |
+|---|---|
+| `/` | Hero intro ("PIPS is an independent non-governmental organisation working towards…"), the four "PIPS in numbers" sentences, the School of Politics block intro, the newsletter line |
+| `/per-ne` | The three "What we do" descriptions, the Strategy intro, the 8 objectives (official wording is in the Albanian strategy PDF), photo caption |
+| `/per-ne/ekipi` | "Researchers and practitioners who work with PIPS…" |
+| `/fushat/<area>` | Each area's page text: Admin › Text blocks › `area.<key>` (add an Albanian version of the block). The Multi-Party Dialogue text is English only for now. |
+| `/aplikimi` | Step help texts, the 4 motivation questions, the data notice (replaced by the form's own Albanian labels once the form comes from the admin) |
+| `/alumni` | Directory note, background tag help text |
+| Generations | Seminar titles and participants' roles for generations 23–24 (from `assets/js/data.js`) |

@@ -8,28 +8,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
 <body data-page="about" data-section="about">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="9"></span>
+  <header class="page-header">
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span aria-current="page">About Us</span></nav>
-      <h1>About PIPS</h1>
-      <p class="lede">An independent institute in Prishtina that brings Kosovo's political generations to one table, and backs the debate with research.</p>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="building"></span></span><h1 data-i18n="hAboutT">About PIPS</h1></div>
+      <p class="lede" data-i18n="hAboutL">An independent institute bringing Kosovo's political generations to one table.</p>
     </div>
   </header>
 
-  <!-- Mission & history -->
+  <!-- About PIPS: the organisation in PIPS's own words -->
   <section class="section" aria-labelledby="mission-title">
     <div class="container split">
       <div class="prose">
-        <h2 id="mission-title">Mission &amp; history</h2>
+        <h2 id="mission-title">About PIPS</h2>
         <div id="mission"></div>
-        <span class="proto-note">Full history copy pending from PIPS</span>
       </div>
       <figure class="about-figure">
         <div class="media-frame" style="aspect-ratio:4/5"><img src="assets/img/photos/2026-04-meeting-24th-generation.jpg" alt="Participants of the 24th generation of the School of Politics at their first meeting" loading="lazy"></div>
@@ -38,32 +38,66 @@
     </div>
   </section>
 
+  <!-- Mission and vision: bold uppercase labels, the statements large -->
+  <section class="section section--paper mv" aria-label="Mission and vision">
+    <div class="container mv-in">
+      <div class="mv-item"><h2 class="mv-label">Mission</h2><p class="mv-text" id="mv-mission"></p></div>
+      <div class="mv-item"><h2 class="mv-label">Vision</h2><p class="mv-text" id="mv-vision"></p></div>
+    </div>
+  </section>
+
   <!-- What we do -->
   <section class="section section--paper" aria-labelledby="what-title">
     <div class="container">
-      <div class="section-head"><div><h2 id="what-title">What we do</h2><p>Four lines of work, one purpose: a democratic political culture in Kosovo.</p></div></div>
-      <div class="ruled-2x2">
-        <div><span class="ring-mark ring-mark--gold"></span><h3>Capacity building</h3><p>The School of Politics trains young leaders from political parties, media and civil society, one generation a year since 2003.</p><a class="link-arrow" href="school-of-politics.html">School of Politics <span data-icon="arrow"></span></a></div>
-        <div><span class="ring-mark ring-mark--gold"></span><h3>Policy research</h3><p>Policy briefs, monitoring reports and analysis on foreign policy, energy, governance and the rule of law.</p><a class="link-arrow" href="research.html">Research <span data-icon="arrow"></span></a></div>
-        <div><span class="ring-mark ring-mark--gold"></span><h3>Political dialogue</h3><p>Roundtables and platforms where parties, institutions and citizens in Kosovo and the region talk across divides.</p><a class="link-arrow" href="activities.html">Activities <span data-icon="arrow"></span></a></div>
-        <div><span class="ring-mark ring-mark--gold"></span><h3>Euro-Atlantic integration</h3><p>Monitoring Kosovo's obligations on the EU agenda and supporting the reforms that bring it closer to Europe.</p><a class="link-arrow" href="activities.html?program=eu">European Integration <span data-icon="arrow"></span></a></div>
-      </div>
+      <div class="section-head"><div><h2 id="what-title">What we do</h2><p>Our core work, as set out in the Strategy 2025–2030.</p></div></div>
+      <!-- One line of work per row: icon, name, what it is, where to go. Each row is a link -->
+      <ul class="work-list" role="list">
+        <li><a class="work" href="school-of-politics.html"><span class="work-ico"><span data-icon="graduation-cap"></span></span><h3>Political Education &amp; Leadership</h3><p>School of Politics, leadership development and empowering young and diverse professionals.</p><span class="work-go">School of Politics <span data-icon="arrow"></span></span></a></li>
+        <li><a class="work" href="area.html?a=multi-party-dialogue"><span class="work-ico"><span data-icon="handshake"></span></span><h3>Dialogue &amp; Inclusive Platforms</h3><p>Multi-party dialogue, bringing actors together across divides, and creating inclusive spaces for policy debate and cooperation.</p><span class="work-go">Multi-Party Dialogue <span data-icon="arrow"></span></span></a></li>
+        <li><a class="work" href="research.html"><span class="work-ico"><span data-icon="flask"></span></span><h3>Policy Research &amp; Debate</h3><p>Research, analysis, policy briefs, monitoring and contributing to informed policy debate.</p><span class="work-go">Research <span data-icon="arrow"></span></span></a></li>
+      </ul>
     </div>
   </section>
 
   <!-- Objectives -->
-  <section class="section" aria-labelledby="obj-title">
-    <div class="container split">
-      <div><h2 id="obj-title">Our objectives</h2><p class="text-slate">As set out in the PIPS statute.</p></div>
+  <section class="section section--tight" aria-labelledby="obj-title">
+    <div class="container">
+      <div class="obj-head"><h2 id="obj-title">Our objectives</h2><p class="text-slate">As set out in the PIPS statute.</p></div>
       <ol class="objectives" id="objectives"></ol>
     </div>
   </section>
 
-  <!-- Programs -->
-  <section class="section section--ink on-ink" aria-labelledby="prog-title">
+  <!-- Strategy 2025–2030 (moved here from its own page) -->
+  <section class="section section--paper" id="strategy" aria-labelledby="strategy-title">
     <div class="container">
-      <div class="section-head"><div><h2 id="prog-title">Programs</h2><p style="color:var(--on-ink-muted)">Program pages are being updated by PIPS.</p></div><a class="link-arrow" href="activities.html">All activities <span data-icon="arrow"></span></a></div>
-      <div class="programs" id="programs"></div>
+      <div class="section-head"><div><h2 id="strategy-title">Our Strategy 2025–2030</h2><p>Five years of priorities for the School of Politics, our research and political dialogue. Read it here or download it.</p></div></div>
+      <div class="with-sidebar strategy-layout">
+        <aside class="strategy-aside">
+          <h3 class="h-small">At a glance</h3>
+          <dl class="facts">
+            <div><dt>Period</dt><dd class="num">2025–2030</dd></div>
+            <div><dt>Type</dt><dd>Organisational strategy</dd></div>
+            <div><dt>Languages</dt><dd>EN · SQ · SR</dd></div>
+            <div><dt>Format</dt><dd>PDF, in-page viewer</dd></div>
+          </dl>
+          <div class="pdf-actions">
+            <a class="btn btn-secondary btn-block" id="dl" href="#" download><span data-icon="download"></span> Download PDF</a>
+            <button class="link-arrow" type="button" data-copy><span data-icon="copy"></span> Copy link</button>
+          </div>
+        </aside>
+        <div>
+          <div class="row mb-4"><span class="proto-note">Preview: page content rendered from the strategy summary</span></div>
+          <div id="viewer"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Policy Areas (formerly Programs): themes that tie research and activities together -->
+  <section class="section" aria-labelledby="prog-title">
+    <div class="container">
+      <div class="section-head"><div><h2 id="prog-title">Policy Areas</h2><p>The themes that connect our dialogue platforms, research and activities.</p></div><a class="link-arrow" href="activities.html">All activities <span data-icon="arrow"></span></a></div>
+      <ul class="work-list" role="list" id="programs"></ul>
     </div>
   </section>
 
@@ -72,10 +106,10 @@
     <div class="container">
       <h2 id="ql-title" class="mb-6">The institute</h2>
       <div class="grid grid-4" id="quick-links">
-        <a class="card reveal" href="board.html"><div class="card-media"><img src="assets/img/photos/2024-12-graduation-ceremony-gen22.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Board Members</h3><p class="card-excerpt">The governance of the institute.</p></div></a>
-        <a class="card reveal" href="staff.html"><div class="card-media"><img src="assets/img/photos/2026-07-roundtable-responsible-reporting.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Staff</h3><p class="card-excerpt">The team behind the daily work.</p></div></a>
+        <a class="card reveal" href="team.html"><div class="card-media"><img src="assets/img/photos/2026-07-roundtable-responsible-reporting.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Team and Board</h3><p class="card-excerpt">The staff, the Board and our associates.</p></div></a>
+        <a class="card reveal" href="donors.html"><div class="card-media"><img src="assets/img/photos/2026-09-finnish-delegation-dialogue.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Partners &amp; Donors</h3><p class="card-excerpt">Who makes the work possible.</p></div></a>
+        <a class="card reveal" href="publications.html"><div class="card-media"><img src="assets/img/photos/2024-12-graduation-ceremony-gen22.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Publications</h3><p class="card-excerpt">Annual reports, strategy, brochures.</p></div></a>
         <a class="card reveal" href="careers.html"><div class="card-media"><img src="assets/img/photos/2026-09-multiparty-youth-dialogue-gjakova.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Careers</h3><p class="card-excerpt">Open positions and an open call.</p></div></a>
-        <a class="card reveal" href="strategy.html"><div class="card-media"><img src="assets/img/photos/2026-09-finnish-delegation-dialogue.jpg" alt="" loading="lazy"></div><div class="card-body"><h3 class="card-title">Strategy 2025–2030</h3><p class="card-excerpt">Where PIPS is headed next.</p></div></a>
       </div>
     </div>
   </section>
@@ -84,6 +118,13 @@
 <div id="site-footer-mount"></div>
 
 <style>
+  /* Mission and vision */
+  .mv { padding: clamp(48px, 5vw, 80px) 0; }
+  .mv-in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 80px); }
+  .mv-item { padding-top: 20px; border-top: 3px solid var(--gold); }
+  .mv-label { margin: 0 0 14px; font-family: var(--font-body); font-size: .8rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
+  .mv-text { margin: 0; font-family: var(--font-display); font-weight: 700; font-stretch: 108%; font-size: clamp(1.35rem, 1rem + 1.2vw, 1.9rem); line-height: 1.3; letter-spacing: -.02em; color: var(--ink); text-wrap: pretty; }
+  @media (max-width: 800px) { .mv-in { grid-template-columns: 1fr; } }
   .about-figure { margin: 0; }
   .ruled-2x2 { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--ink); }
   .ruled-2x2 > div { padding: 32px 32px 32px 0; border-bottom: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
@@ -92,33 +133,62 @@
   .ruled-2x2 h3 { margin: 6px 0 0; font-size: 1.4rem; font-stretch: 110%; }
   .ruled-2x2 p { margin: 0 0 6px; max-width: 46ch; }
   @media (max-width: 760px) { .ruled-2x2 { grid-template-columns: 1fr; } .ruled-2x2 > div, .ruled-2x2 > div:nth-child(even) { padding: 24px 0; border-right: 0; } }
-  .objectives { list-style: none; margin: 0; padding: 0; counter-reset: obj; border-top: 1px solid var(--hairline); }
-  .objectives li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--hairline); color: var(--ink); align-items: start; }
-  .objectives li::before { content: ""; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; border: 2px solid var(--gold-dark); }
-  .programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink-line); }
-  .programs article { padding: 28px 28px 28px 0; border-bottom: 1px solid var(--ink-line); }
-  .programs article:nth-child(odd) { border-right: 1px solid var(--ink-line); }
+  /* Objectives: eight short statements as a numbered four-column grid, not one long column beside an empty one */
+  .obj-head { display: flex; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; margin-bottom: 24px; }
+  .obj-head h2, .obj-head p { margin: 0; }
+  .objectives { list-style: none; margin: 0; padding: 0; counter-reset: obj; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
+  .objectives li { counter-increment: obj; padding: 16px 0 18px; border-top: 1px solid var(--hairline); color: var(--ink); font-size: .95rem; line-height: 1.5; }
+  .objectives li::before { content: counter(obj, decimal-leading-zero) !important; display: block !important; margin-bottom: 6px; font-family: var(--font-display); font-weight: 800; font-size: .8rem; letter-spacing: .04em; color: var(--gold-ink); }
+  @media (max-width: 1000px) { .objectives { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .objectives { grid-template-columns: 1fr; } }
+  .programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--hairline); }
+  .programs article { padding: 28px 28px 28px 0; border-bottom: 1px solid var(--hairline); }
+  .programs article:nth-child(odd) { border-right: 1px solid var(--hairline); }
   .programs article:nth-child(even) { padding-left: 28px; }
-  .programs h3 { color: var(--on-ink); margin-bottom: 4px; }
-  .programs .since { font-size: .78rem; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .programs p { margin: 10px 0 0; color: var(--on-ink-muted); font-size: .95rem; }
+  .programs h3 { color: var(--ink); margin-bottom: 4px; }
+  .programs .since { font-size: .78rem; color: var(--gold-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .programs p { margin: 10px 0 0; color: var(--text); font-size: .95rem; }
+  .strategy-layout { grid-template-columns: 240px minmax(0, 1fr); }
+  .strategy-aside { position: sticky; top: calc(var(--nav-h-compact) + 24px); align-self: start; }
+  .h-small { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); font-stretch: 100%; margin-bottom: 14px; }
+  .facts { margin: 0 0 20px; border-top: 1px solid var(--hairline); }
+  .facts div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); font-size: .9rem; }
+  .facts dt { color: var(--slate); }
+  .facts dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+  .strategy-aside .pdf-actions { flex-direction: column; align-items: stretch; }
+  .strategy-aside .link-arrow { background-color: transparent; border: 0; align-self: flex-start; cursor: pointer; }
+  @media (max-width: 1000px) { .strategy-aside { position: static; } }
   @media (max-width: 760px) { .programs { grid-template-columns: 1fr; } .programs article, .programs article:nth-child(even) { padding: 22px 0; border-right: 0; } }
 </style>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
-  const D = window.PIPS_DATA || {}, P = window.PIPS, esc = P.esc;
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R, esc = P.esc;
   const a = D.about || {};
-  const paras = [].concat(a.mission || [], a.history || []).filter(Boolean);
-  document.getElementById("mission").innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join("") || "<p>Mission text pending from PIPS.</p>";
+  document.getElementById("mission").innerHTML = `<p>${esc(a.intro || a.mission || "")}</p>`;
+  document.getElementById("mv-mission").textContent = a.missionStatement || "";
+  document.getElementById("mv-vision").textContent = a.vision || "";
   document.getElementById("objectives").innerHTML = (a.objectives || []).map(o => `<li>${esc(o)}</li>`).join("");
-  document.getElementById("programs").innerHTML = (D.programs || []).filter(p => p.key !== "sop").map(p => `
-    <article class="reveal"><h3>${esc(p.name)}</h3>${p.since ? `<span class="since">Since ${esc(p.since)}</span>` : ""}<p>${esc(p.summary || "")}</p>
-    <a class="link-arrow mt-4" href="activities.html?program=${encodeURIComponent(p.key)}">Activities <span data-icon="arrow"></span></a></article>`).join("");
-  P.hydrateIcons(); window.PIPS_observe();
+  document.getElementById("programs").innerHTML = (D.policyAreas || []).map(p => {
+    const n = (D.activities || []).filter(x => (x.areas || []).includes(p.key)).length + (D.research || []).filter(x => (x.areas || []).includes(p.key)).length;
+    return `<li><a class="work" href="area.html?a=${p.key}"><span class="work-ico"><span data-icon="${p.icon || "globe"}"></span></span><h3>${esc(p.name)}</h3><p>${esc(p.short)}</p><span class="work-go">${n} items <span data-icon="arrow"></span></span></a></li>`;
+  }).join("");
+  /* Strategy 2025–2030: in-page viewer built from the strategy summary */
+  const doc = (D.publications || []).find(p => p.kind === "Strategy" || /strateg/i.test(p.title)) || { title: "PIPS Organisational Strategy 2025–2030", kind: "Strategy", year: 2025, summary: "" };
+  if (doc.pdf) document.getElementById("dl").href = doc.pdf;
+  const sentences = (doc.summary || "").split(/(?<=\.)\s+/).filter(Boolean);
+  const pages = [
+    { h: "Introduction", p: sentences.length ? sentences : ["Summary text pending."], lines: 12 },
+    { h: "Mission and vision", p: [a.missionStatement, a.vision].filter(Boolean), lines: 10 },
+    { h: "Strategic objectives", p: (a.objectives || []).slice(0, 4).map((o, i) => `${i + 1}. ${o}`), lines: 8 },
+    { h: "Strategic objectives (continued)", p: (a.objectives || []).slice(4, 8).map((o, i) => `${i + 5}. ${o}`), lines: 8 }
+  ];
+  document.getElementById("viewer").innerHTML = R.pdfViewer(doc, pages);
+  document.querySelector("[data-copy]").addEventListener("click", () => { const u = location.href.split("#")[0] + "#strategy"; try { navigator.clipboard.writeText(u); } catch (e) {} P.toast("Link copied."); });
+  P.hydrateIcons(); P.initPdf(); window.PIPS_observe();
 })();
 </script>
 </body>

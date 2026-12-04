@@ -6,16 +6,6 @@
   const { icon, esc } = window.PIPS;
   const D = window.PIPS_DATA || {};
 
-  // Broken images fall back without inline handlers (the pages run under a Content Security Policy).
-  document.addEventListener("error", e => {
-    const img = e.target;
-    if (!img || img.tagName !== "IMG" || !img.dataset.fallback) return;
-    const f = img.dataset.fallback, ini = esc(img.dataset.initials || "");
-    if (f === "remove") img.remove();
-    else if (f.startsWith("monogram")) img.outerHTML = `<div class="monogram${f === "monogram-ink" ? " is-ink" : ""}"><span>${ini}</span></div>`;
-    else if (f === "initials") img.outerHTML = `<span>${ini}</span>`;
-  }, true);
-
   const TOPIC_TAG = "tag-navy";      // research topics
   const TYPE_TAG = "tag-ink";        // publication types
   const ACT_TAG = "tag-gold";        // activities
@@ -30,27 +20,17 @@
     return `<div class="cover-gen ${variant}"><span class="cg-type">${esc(item.kind || "")}</span><span class="cg-title">${esc(item.title)}</span><span class="cg-foot"><i></i>PIPS · ${esc(item.year || "")}</span></div>`;
   }
   function coverBox(item, lg) {
-    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fallback="remove">` : "";
+    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fb="remove" data-legacy="${esc(item.legacyId || "")}">` : "";
     return `<div class="doc-cover${lg ? " doc-cover--lg" : ""}">${cover(item)}${img ? `<div style="position:absolute;inset:0">${img}</div>` : ""}</div>`;
   }
 
-  /* Link target for an item. Server data provides href: canonical page, external URL (DNN "Link" items) or null
-     (DNN "None" items are list-only). Prototype data has no href and falls back to the prototype page. */
-  function itemLink(item, fallback) {
-    if (!("href" in item)) return { href: fallback, attrs: "" };
-    if (!item.href) return null;
-    return { href: item.href, attrs: item.external ? ' target="_blank" rel="noopener"' : "" };
-  }
-  function linked(link, html) { return link ? `<a href="${esc(link.href)}"${link.attrs}>${html}</a>` : html; }
-
   function activityCard(a, opts = {}) {
     const feature = opts.feature;
-    const link = itemLink(a, `activity.html?id=${encodeURIComponent(a.id)}`);
     return `<article class="card${feature ? " card--feature" : ""} reveal">
-      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" data-fallback="remove">` : ""}</div>
+      <div class="card-media"><img src="${esc(a.image || "assets/img/placeholder.svg")}" alt="" loading="lazy" data-fb="default" data-legacy="${esc(a.legacyId || "")}"></div>
       <div class="card-body">
         <div class="tag-row"><a class="tag ${ACT_TAG}" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>${a.year ? `<span class="tag tag-outline num">${a.year}</span>` : ""}</div>
-        <h3 class="card-title">${linked(link, esc(a.title))}</h3>
+        <h3 class="card-title"><a href="activity.html?id=${encodeURIComponent(a.id)}">${esc(a.title)}</a></h3>
         <p class="card-excerpt">${esc(a.excerpt || "")}</p>
         <div class="card-meta"><span class="num">${esc(a.date || "")}</span>${a.location ? `<span class="dot"></span><span>${esc(a.location)}</span>` : ""}</div>
       </div>
@@ -59,7 +39,7 @@
 
   function docCard(item, type) {
     const isRes = type === "research";
-    const link = itemLink(item, `item.html?type=${isRes ? "research" : "publication"}&id=${encodeURIComponent(item.id)}`);
+    const href = `item.html?type=${isRes ? "research" : "publication"}&id=${encodeURIComponent(item.id)}`;
     const tags = isRes
       ? `<span class="tag ${TOPIC_TAG}">${esc(item.topic)}</span><span class="tag tag-gray">${esc(item.kind)}</span>`
       : `<span class="tag ${TYPE_TAG}">${esc(item.kind)}</span>`;
@@ -68,7 +48,7 @@
       ${coverBox(item)}
       <div class="card-body">
         <div class="tag-row">${tags}</div>
-        <h3 class="card-title">${linked(link, esc(item.title))}</h3>
+        <h3 class="card-title"><a href="${href}">${esc(item.title)}</a></h3>
         <p class="card-excerpt">${esc(item.summary || "")}</p>
         <div class="card-meta">${by}<span class="num">${esc(item.date || item.year || "")}</span></div>
       </div>
@@ -77,7 +57,7 @@
 
   function photo(p, ink) {
     return p.photo
-      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" data-fallback="monogram${ink ? "-ink" : ""}" data-initials="${esc(initials(p.name))}">`
+      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" data-fb="mono" data-mono="${initials(p.name)}"${ink ? " data-ink" : ""}>`
       : `<div class="monogram${ink ? " is-ink" : ""}"><span>${initials(p.name)}</span></div>`;
   }
 
@@ -100,7 +80,7 @@
   function authorCard(name, bio) {
     const person = [...(D.staff || []), ...(D.board || []), ...(D.associates || [])].find(p => p.name === name) || {};
     return `<div class="author-card">
-      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" data-fallback="initials" data-initials="${esc(initials(name))}">` : `<span>${initials(name)}</span>`}</div>
+      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" data-fb="initials" data-mono="${initials(name)}">` : `<span>${initials(name)}</span>`}</div>
       <div><h4>${esc(name)}</h4><p>${esc(bio || person.role || "Author")}</p>
         <a class="link-arrow" href="${person.linkedin ? esc(person.linkedin) : "mailto:info@pips-ks.org"}">${icon(person.linkedin ? "linkedin" : "mail")} Connect</a></div>
     </div>`;
@@ -137,5 +117,23 @@
     </div>`;
   }
 
-  window.PIPS_R = { cover, coverBox, activityCard, docCard, personCard, authorCard, donorTile, pdfViewer, initials, photo };
+  // A generation's seminar year as a horizontal line of months (home, School of Politics, apply).
+  // The last seminar takes only its own width, so the line runs to the right edge.
+  function seminarLine(el, sem, today = new Date("2026-10-11")) {
+    if (sem.length > 1) el.style.setProperty("--cols", `repeat(${sem.length - 1}, minmax(0, 1fr)) auto`);
+    let nextMarked = false;
+    el.innerHTML = sem.map(s => {
+      const d = new Date(s.iso || s.date);
+      const done = !isNaN(d) && d < today;
+      const next = !done && !nextMarked && !isNaN(d); if (next) nextMarked = true;
+      // "Seminar I: Topic" → the number on top, a short topic below; month and year, no days
+      const c = s.title.indexOf(":");
+      const name = c > 0 ? s.title.slice(0, c) : s.title, topic = c > 0 ? s.title.slice(c + 1).trim() : "";
+      const short = topic.split(/,| and /)[0].trim(); // the full title is on hover and for screen readers
+      const month = isNaN(d) ? (s.date || "") : d.toLocaleString("en-US", { month: "short" });
+      return `<li class="${done ? "is-done" : next ? "is-next" : ""}" title="${esc(s.title)} · ${esc(s.date || "")}"><span class="htl-m"><time datetime="${esc(s.iso || "")}">${esc(month)} <span class="htl-y">${isNaN(d) ? "" : d.getFullYear()}</span></time></span><span class="htl-dot" aria-hidden="true"></span><b>${esc(name)}</b><span class="htl-t" aria-hidden="true">${esc(short)}</span><span class="sr-only">${esc(topic)}, ${esc(s.date || "")}</span></li>`;
+    }).join("");
+  }
+
+  window.PIPS_R = { cover, coverBox, activityCard, docCard, personCard, authorCard, donorTile, pdfViewer, initials, photo, seminarLine };
 })();

@@ -3,71 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Programs &amp; Activities — PIPS</title>
+<title>News &amp; Activities — PIPS</title>
 <meta name="description" content="Seminars, roundtables, regional events and press from the Prishtina Institute for Political Studies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
-  .programs-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink-line); margin-top: 40px; }
-  .prog { position: relative; text-align: left; background: none; border: 0; border-right: 1px solid var(--ink-line); padding: 20px 20px 4px 0; color: var(--on-ink-muted); display: flex; flex-direction: column; gap: 8px; }
-  .prog + .prog { padding-left: 20px; }
-  .prog:last-child { border-right: 0; }
-  .prog b { font-family: var(--font-display); font-weight: 800; font-stretch: 108%; color: var(--on-ink); font-size: 1rem; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
-  .prog b::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #4a4a46; flex: none; transition: all var(--t-base) var(--ease-out); }
-  .prog span { font-size: .78rem; }
-  .prog:hover b::before { border-color: var(--on-ink); }
-  .prog[aria-pressed="true"] b::before { border-color: var(--gold); background: var(--gold); box-shadow: 0 0 0 4px rgba(255,204,2,.18); }
-  .prog[aria-pressed="true"] b { color: var(--gold); }
-  .prog-desc { margin-top: 24px; max-width: 70ch; color: #C9C9C4; font-size: .95rem; min-height: 1.6em; }
-  @media (max-width: 1000px) { .programs-strip { grid-template-columns: repeat(2, 1fr); } .prog { border-right: 0; border-bottom: 1px solid var(--ink-line); padding: 16px 0 !important; } }
-  @media (max-width: 520px) { .programs-strip { grid-template-columns: 1fr; } }
-  #act-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 1200px) { #act-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  #act-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1360px) { #act-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { #act-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 640px) { #act-grid { grid-template-columns: 1fr; } }
   .sort { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--slate); }
   .sort .select { min-height: 38px; width: auto; font-size: .85rem; padding-top: 6px; padding-bottom: 6px; }
 </style>
 </head>
-<body data-page="activities" data-section="programs">
+<body data-page="activities" data-section="newsActs">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="10"></span>
+  <header class="page-header">
     <div class="container">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Programs &amp; Activities</span></nav>
-      <h1>Programs &amp; Activities</h1>
-      <p class="lede">Seminars, roundtables, regional events and press from five programmes, newest first.</p>
-      <div class="programs-strip" id="programs" role="group" aria-label="Filter by program"></div>
-      <p class="prog-desc" id="prog-desc" aria-live="polite"></p>
-      <span class="proto-note">Programs content to be updated by PIPS</span>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span aria-current="page">News &amp; Activities</span></nav>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="calendar"></span></span><h1 data-i18n="newsActs">News &amp; Activities</h1></div>
+      <p class="lede" data-i18n="hActsL">Seminars, roundtables and regional events from five programmes.</p>
     </div>
   </header>
+  <!-- Filters and sort on one line; each filter opens a small panel of checkboxes -->
+  <div class="page-bar">
+    <div class="container page-bar-in" id="filters" aria-label="Filter activities">
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-category"><span data-i18n="fCategory">Category</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-category" hidden><div id="f-category"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-program"><span data-i18n="policyAreas">Policy Areas</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-program" hidden><div id="f-program"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-year"><span data-i18n="fYear">Year</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-year" hidden><div id="f-year"></div></div>
+      </div>
+      <button class="fdrop-clear" type="button" id="clear-all" data-i18n="fClear">Clear</button>
+      <label class="sort page-bar-end"><span data-i18n="fSort">Sort</span>
+        <select class="select" id="sort"><option value="new" data-i18n="fNewest">Newest first</option><option value="old" data-i18n="fOldest">Oldest first</option></select>
+      </label>
+    </div>
+    <div class="container"><p class="page-bar-note" id="prog-desc" aria-live="polite"></p></div>
+  </div>
 
   <section class="section">
-    <div class="container with-sidebar">
-      <aside class="filters" id="filters" aria-label="Filters">
-        <div class="filters-head"><h3 style="margin:0">Filters</h3><button class="icon-btn" type="button" data-filters-close aria-label="Close filters"><span data-icon="x"></span></button></div>
-        <div class="filter-group"><h4>Category</h4><div id="f-category"></div></div>
-        <div class="filter-group"><h4>Program</h4><div id="f-program"></div></div>
-        <div class="filter-group"><h4>Year</h4><div id="f-year"></div></div>
-        <button class="btn btn-secondary btn-sm btn-block" type="button" id="clear-all">Clear all filters</button>
-        <button class="btn btn-primary btn-block mt-4 filters-toggle" type="button" data-filters-close>Show results</button>
-      </aside>
+    <div class="container">
 
       <div>
         <div class="results-bar">
-          <div class="row">
-            <button class="btn btn-secondary btn-sm filters-toggle" type="button" data-filters-toggle aria-controls="filters" aria-expanded="false"><span data-icon="filter"></span> Filters</button>
-            <p class="small mb-0" id="count" aria-live="polite"></p>
-          </div>
-          <label class="sort"><span>Sort</span>
-            <select class="select" id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
-          </label>
+          <p class="small mb-0" id="count" aria-live="polite"></p>
+          <div class="active-filters" id="chips"></div>
         </div>
-        <div class="active-filters mb-5" id="chips"></div>
         <div class="grid" id="act-grid"></div>
         <div class="load-more"></div>
         <div class="empty-state" id="empty" hidden>
@@ -77,6 +71,25 @@
           <button class="btn btn-secondary btn-sm" type="button" data-clear>Clear filters</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Publications also surface under News & Activities (the page itself lives under About) -->
+  <section class="section section--paper" aria-labelledby="pubs-title">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="pubs-title">Latest publications</h2><p>Annual reports, brochures, newsletters and open calls.</p></div>
+        <a class="link-arrow" href="publications.html">All publications <span data-icon="arrow"></span></a>
+      </div>
+      <div class="grid grid-3" id="act-pubs"></div>
+    </div>
+  </section>
+
+  <!-- From the former News page: the newsletter archive, then the sign-up -->
+  <section class="section" aria-labelledby="arch-title" id="newsletter">
+    <div class="container split">
+      <div><h2 id="arch-title">Newsletter archive</h2><p class="text-slate">Past issues of the PIPS newsletter, readable in the browser.</p><span class="proto-note">Issue list to come from the newsletter tool</span></div>
+      <div class="list-rows" id="archive"></div>
     </div>
   </section>
 
@@ -90,46 +103,41 @@
 
 <div id="site-footer-mount"></div>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script>/* Arriving from a Policy Areas link keeps Policy Areas highlighted */ if (new URLSearchParams(location.search).get("area")) document.body.dataset.section = "policyAreas";</script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc;
   const all = (D.activities || []).slice();
-  const progs = D.programs || [];
-  const progName = k => (progs.find(p => p.key === k) || {}).name || k;
+  const areas = D.policyAreas || [];
+  const areaName = k => (areas.find(p => p.key === k) || {}).name || k;
   const CATS = ["Seminar", "Regional Event", "Roundtable", "Conference", "Press"];
   const years = [...new Set(all.map(a => a.year))].sort((a, b) => b - a);
 
   const qs = new URLSearchParams(location.search);
+  // Old ?program= links land on the policy areas that took those programmes over
+  const fromPrograms = (qs.get("program") || "").split(",").filter(Boolean).flatMap(p => areas.filter(a => a.programs.includes(p)).map(a => a.key));
   const state = {
     category: new Set((qs.get("category") || "").split(",").filter(Boolean)),
-    program: new Set((qs.get("program") || "").split(",").filter(Boolean)),
+    area: new Set([...(qs.get("area") || "").split(",").filter(Boolean), ...fromPrograms]),
     year: new Set((qs.get("year") || "").split(",").filter(Boolean)),
     sort: "new"
   };
 
-  // Program strip
-  const strip = document.getElementById("programs");
-  strip.innerHTML = progs.map(p => `<button class="prog" type="button" data-prog="${p.key}" aria-pressed="false"><b>${esc(p.name)}</b><span class="num">${p.since ? "Since " + p.since : "Ongoing"} · ${all.filter(a => a.program === p.key).length} activities</span></button>`).join("");
-  strip.addEventListener("click", e => {
-    const b = e.target.closest(".prog"); if (!b) return;
-    const k = b.dataset.prog;
-    if (state.program.size === 1 && state.program.has(k)) state.program.clear(); else { state.program.clear(); state.program.add(k); }
-    update();
-  });
-
   function opts(el, key, values, label) {
     const base = all.filter(a => match(a, key));
     el.innerHTML = values.map(v => {
-      const c = base.filter(a => String(a[key]) === String(v)).length;
+      const c = base.filter(a => has(a, key, v)).length;
       return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(label ? label(v) : v)} <span class="count num">${c}</span></label>`;
     }).join("");
   }
+  // An activity can sit in several policy areas; category and year are single values
+  const has = (a, k, v) => k === "area" ? (a.areas || []).includes(String(v)) : String(a[k]) === String(v);
   function match(a, skip) {
-    return ["category", "program", "year"].every(k => k === skip || !state[k].size || state[k].has(String(a[k])));
+    return ["category", "area", "year"].every(k => k === skip || !state[k].size || [...state[k]].some(v => has(a, k, v)));
   }
 
   const grid = document.getElementById("act-grid");
@@ -142,22 +150,25 @@
     loader.update(res);
     empty.hidden = res.length > 0;
     document.getElementById("count").innerHTML = `<b class="num">${res.length}</b> ${res.length === 1 ? "activity" : "activities"}`;
-    opts(document.getElementById("f-category"), "category", CATS.filter(c => all.some(a => a.category === c)));
-    opts(document.getElementById("f-program"), "program", progs.map(p => p.key), progName);
+    // Activity types (Seminar, Roundtable…) are not in the imported content yet: hide the filter until they are
+    const cats = CATS.filter(c => all.some(a => a.category === c));
+    document.getElementById("f-category").closest(".fdrop").hidden = !cats.length;
+    opts(document.getElementById("f-category"), "category", cats);
+    opts(document.getElementById("f-program"), "area", areas.map(p => p.key), areaName);
     opts(document.getElementById("f-year"), "year", years);
     // chips
     const chips = [];
-    ["category", "program", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(k === "program" ? progName(v) : v)} <span data-icon="x" class="i-sm"></span></button>`)));
+    ["category", "area", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(k === "area" ? areaName(v) : v)} <span data-icon="x" class="i-sm"></span></button>`)));
     document.getElementById("chips").innerHTML = chips.join("");
     // program strip state + description
-    $$(".prog").forEach(b => b.setAttribute("aria-pressed", String(state.program.size === 1 && state.program.has(b.dataset.prog))));
-    const one = state.program.size === 1 ? progs.find(p => state.program.has(p.key)) : null;
-    document.getElementById("prog-desc").textContent = one ? one.summary : "";
+    const one = state.area.size === 1 ? areas.find(p => state.area.has(p.key)) : null;
+    document.getElementById("prog-desc").innerHTML = one ? `${esc(one.short)} <a href="area.html?a=${one.key}">About this policy area</a>` : "";
     // url
     const u = new URLSearchParams();
-    ["category", "program", "year"].forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));
+    ["category", "area", "year"].forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
     P.hydrateIcons();
+    if (window.PIPS_tabsFit) PIPS_tabsFit();
   }
   function $$(s) { return Array.from(document.querySelectorAll(s)); }
 
@@ -170,10 +181,19 @@
     const b = e.target.closest("button"); if (!b) return;
     state[b.dataset.k].delete(b.dataset.v); update();
   });
-  const clear = () => { ["category", "program", "year"].forEach(k => state[k].clear()); update(); };
+  const clear = () => { ["category", "area", "year"].forEach(k => state[k].clear()); update(); };
   document.getElementById("clear-all").addEventListener("click", clear);
   document.querySelector("[data-clear]").addEventListener("click", clear);
   document.getElementById("sort").addEventListener("change", e => { state.sort = e.target.value; update(); });
+
+  const pubs = (D.publications || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || "")).slice(0, 3);
+  document.getElementById("act-pubs").innerHTML = pubs.map(p => R.docCard(p, "publication")).join("");
+
+  const letters = (D.publications || []).filter(p => p.kind === "Newsletter");
+  const rows = letters.length
+    ? letters.map(l => ({ title: l.title, date: l.date || l.year, href: `item.html?type=publication&id=${encodeURIComponent(l.id)}` }))
+    : ["September 2026", "July 2026", "May 2026", "March 2026"].map(m => ({ title: `PIPS Newsletter — ${m}`, date: m, href: "#", sample: true }));
+  document.getElementById("archive").innerHTML = rows.map(r => `<a class="list-row" href="${r.href}"><div><h3>${esc(r.title)}</h3><p class="num">${esc(r.date)}${r.sample ? " · sample entry" : ""}</p></div>${P.icon("arrow")}</a>`).join("");
 
   update();
   window.PIPS_observe();

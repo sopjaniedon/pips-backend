@@ -8,22 +8,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
-  .finder { margin-top: 32px; display: flex; gap: 10px; align-items: stretch; max-width: 760px; flex-wrap: wrap; }
-  .finder-field { flex: 1; min-width: 260px; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px; background: var(--ink-3); border: 1px solid #383835; border-radius: var(--r-m); color: var(--on-ink-muted); transition: border-color var(--t-fast); }
-  .finder-field:focus-within { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-  .finder-field input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; color: var(--on-ink); font-size: 1.05rem; }
-  .finder-field input::placeholder { color: var(--on-ink-faint); }
-  .finder-field input::-webkit-search-cancel-button { filter: invert(1); }
-  .finder .btn { min-height: 60px; }
-  .topic-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-  .topic-row .chip-filter { background: transparent; color: var(--on-ink-muted); border-color: #3e3e3a; }
-  .topic-row .chip-filter:hover:not([aria-pressed="true"]) { border-color: var(--on-ink-muted); color: var(--on-ink); }
-  .topic-row .chip-filter[aria-pressed="true"] { background: var(--on-ink); color: var(--ink); border-color: var(--on-ink); }
-  .topic-row .chip-filter .num { font-size: .72rem; opacity: .7; }
+  .res-bar { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .res-bar .btn { min-height: 38px; white-space: nowrap; }
+  @media (max-width: 760px) { .res-bar { flex-wrap: wrap; } .res-bar .finder-field { flex: 1 1 100%; margin: 0 0 4px; } .res-bar .btn { display: none; } /* the header's search icon covers it */ }
+  /* List and the latest paper side by side; while filtering the list takes the full width */
+  .res-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
+  .res-layout.is-filtering { grid-template-columns: minmax(0, 1fr); }
+  .res-layout.is-filtering #res-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .res-side { position: sticky; top: calc(var(--nav-h-compact) + 24px); }
+  .results-bar { margin-bottom: 16px; }
+  @media (max-width: 1100px) { .res-layout { grid-template-columns: minmax(0, 1fr); } .res-side { position: static; order: -1; } .res-layout.is-filtering #res-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .res-layout.is-filtering #res-list { grid-template-columns: 1fr; } }
   #res-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 1200px) { #res-list { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { #res-list { grid-template-columns: 1fr; } }
   .doc-card mark { background: var(--gold-tint); color: inherit; border-radius: 2px; padding: 0 1px; }
   .doc-card .card-excerpt { -webkit-line-clamp: 3; }
   .taxonomy-note { font-size: .78rem; color: var(--slate); margin-top: 8px; }
@@ -33,40 +34,47 @@
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="12"></span>
+  <header class="page-header">
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Research</span></nav>
-      <h1>Research</h1>
-      <p class="lede">Policy briefs, research papers and monitoring reports on Kosovo's institutions, energy, European path and dealing with the past. Every paper reads in the page.</p>
-      <div class="finder" role="search">
-        <label class="finder-field"><span data-icon="search"></span><span class="sr-only">Filter research</span>
-          <input type="search" id="q" placeholder="Type a word — energy, Serbia, reform agenda…" autocomplete="off">
-        </label>
-        <button class="btn btn-on-ink" type="button" id="search-all" data-open-search>Search everything <span data-icon="arrow" class="i-arrow"></span></button>
-      </div>
-      <div class="topic-row" id="topics" role="group" aria-label="Topics"></div>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="flask"></span></span><h1 data-i18n="research">Research</h1></div>
+      <p class="lede" data-i18n="hResL">Policy briefs, papers and monitoring reports, each readable in the page.</p>
     </div>
   </header>
+  <!-- Search and the three filters on one line; each filter opens a small panel of checkboxes -->
+  <div class="page-bar">
+    <div class="container page-bar-in res-bar" id="filters" role="search" aria-label="Search and filter research">
+      <label class="finder-field"><span data-icon="search"></span><span class="sr-only">Filter research by a word</span>
+        <input type="search" id="q" placeholder="Filter by a word…" data-i18n-ph="fWord" autocomplete="off">
+      </label>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-kind"><span data-i18n="fType">Type</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-kind" hidden><div id="f-kind"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-year"><span data-i18n="fYear">Year</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-year" hidden><div id="f-year"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-area"><span data-i18n="policyAreas">Policy Areas</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-area" hidden><div id="f-area"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-topic"><span data-i18n="fTopic">Topic</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-topic" hidden><div id="f-topic"></div><p class="taxonomy-note">Topics are an editable CMS list — PIPS can add new ones without a developer.</p></div>
+      </div>
+      <button class="fdrop-clear" type="button" id="clear-all" data-i18n="fClear">Clear</button>
+      <button class="btn btn-sm btn-secondary page-bar-end" type="button" id="search-all" data-open-search><span data-i18n="fSearchAll">Search everything</span> <span data-icon="arrow" class="i-arrow"></span></button>
+    </div>
+  </div>
 
   <section class="section section--paper">
-    <div class="container with-sidebar">
-      <aside class="filters" id="filters" aria-label="Filters">
-        <div class="filters-head"><h3 style="margin:0">Filters</h3><button class="icon-btn" type="button" data-filters-close aria-label="Close filters"><span data-icon="x"></span></button></div>
-        <div class="filter-group"><h4>Type</h4><div id="f-kind"></div></div>
-        <div class="filter-group"><h4>Year</h4><div id="f-year"></div></div>
-        <div class="filter-group"><h4>Topic</h4><div id="f-topic"></div><p class="taxonomy-note proto-only">Topics are an editable CMS list — PIPS can add new ones without a developer.</p></div>
-        <button class="btn btn-secondary btn-sm btn-block" type="button" id="clear-all">Clear all filters</button>
-        <button class="btn btn-primary btn-block mt-4 filters-toggle" type="button" data-filters-close>Show results</button>
-      </aside>
-      <div>
+    <div class="container res-layout">
+      <div class="res-main">
         <div class="results-bar">
-          <div class="row">
-            <button class="btn btn-secondary btn-sm filters-toggle" type="button" data-filters-toggle aria-controls="filters" aria-expanded="false"><span data-icon="filter"></span> Filters</button>
-            <p class="small mb-0" id="count" aria-live="polite"></p>
-          </div>
+          <p class="small mb-0" id="count" aria-live="polite"></p>
+          <div class="active-filters" id="chips"></div>
         </div>
-        <div class="active-filters mb-5" id="chips"></div>
         <div class="grid" id="res-list"></div>
         <div class="load-more"></div>
         <div class="empty-state" id="empty" hidden>
@@ -79,15 +87,17 @@
           </div>
         </div>
       </div>
+      <!-- The newest paper beside the list; hidden while filtering, when it is in the list itself -->
+      <aside class="res-side" id="feature" aria-label="Latest research"></aside>
     </div>
   </section>
 </main>
 
 <div id="site-footer-mount"></div>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
@@ -104,6 +114,7 @@
   const state = {
     q: qs.get("q") || "",
     topic: new Set((qs.get("topic") || "").split(",").filter(Boolean)),
+    area: new Set((qs.get("area") || "").split(",").filter(Boolean)),
     kind: new Set((qs.get("type") || "").split(",").filter(Boolean)),
     year: new Set((qs.get("year") || "").split(",").filter(Boolean))
   };
@@ -132,6 +143,7 @@
   const match = (r, skip) =>
     matchQ(r) &&
     (skip === "topic" || !state.topic.size || topicsOf(r).some(t => state.topic.has(t))) &&
+    (skip === "area" || !state.area.size || (r.areas || []).some(a => state.area.has(a))) &&
     (skip === "kind" || !state.kind.size || state.kind.has(r.kind)) &&
     (skip === "year" || !state.year.size || state.year.has(String(r.year)));
 
@@ -144,52 +156,73 @@
     }
     return html;
   }
+  const f = all[0];
+  const fHref = r => `item.html?type=research&id=${encodeURIComponent(r.id)}`;
+  if (f) {
+    const by = (f.authors || []).length ? `<p class="small mb-4">By ${esc(f.authors.join(", "))}</p>` : "";
+    document.getElementById("feature").innerHTML = `
+      <article class="latest-card">
+        <p class="latest-card-label">Latest research</p>
+        <a class="latest-card-cover" href="${fHref(f)}" tabindex="-1" aria-hidden="true">${R.coverBox(f, true)}</a>
+        <div class="tag-row"><span class="tag tag-navy">${esc(f.topic || "Research")}</span><span class="tag tag-gray">${esc(f.kind)}</span><span class="tag tag-outline num">${esc(f.date || f.year)}</span></div>
+        <h2><a href="${fHref(f)}">${esc(f.title)}</a></h2>
+        <p class="latest-card-text">${esc(f.summary || "")}</p>
+        ${by}
+        <div>
+          <div class="row" style="gap:16px">
+            <a class="btn btn-primary btn-sm" href="${fHref(f)}">Read in the page ${P.icon("arrow", "i-arrow")}</a>
+            ${f.pdf ? `<a class="link-arrow" href="${esc(f.pdf)}" target="_blank" rel="noopener">${P.icon("download")} Download PDF</a>` : ""}
+          </div>
+        </div>
+      </article>`;
+  }
+  const filtering = () => !!(state.q || state.topic.size || state.area.size || state.kind.size || state.year.size);
   const list = document.getElementById("res-list");
   const loader = window.PIPS_loadMore(list, [], render, 12);
 
+  const AREAS = D.policyAreas || [];
+  const label = (key, v) => key === "area" ? ((AREAS.find(a => a.key === v) || {}).name || v) : v;
   function checks(el, key, values) {
     const base = all.filter(r => match(r, key));
     el.innerHTML = values.map(v => {
-      const c = base.filter(r => key === "topic" ? topicsOf(r).includes(v) : String(r[key]) === String(v)).length;
-      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(v)} <span class="count num">${c}</span></label>`;
+      const c = base.filter(r => key === "topic" ? topicsOf(r).includes(v) : key === "area" ? (r.areas || []).includes(v) : String(r[key]) === String(v)).length;
+      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(label(key, v))} <span class="count num">${c}</span></label>`;
     }).join("");
   }
 
   function update() {
-    const res = all.filter(r => match(r));
+    const res = all.filter(r => match(r) && !(r === f && !filtering()));
     loader.update(res);
+    document.getElementById("feature").hidden = filtering();
+    document.querySelector(".res-layout").classList.toggle("is-filtering", filtering());
     document.getElementById("empty").hidden = res.length > 0;
     document.getElementById("empty-title").textContent = state.q ? `Nothing matches “${state.q}”` : "Nothing matches these filters";
     document.getElementById("empty-search").dataset.query = state.q;
     document.getElementById("search-all").dataset.query = state.q;
-    document.getElementById("count").innerHTML = `<b class="num">${res.length}</b> of <span class="num">${all.length}</span> papers${state.q ? ` for “${esc(state.q)}”` : ""}`;
-    const base = all.filter(r => match(r, "topic"));
-    document.getElementById("topics").innerHTML = TOPICS.map(t => {
-      const c = base.filter(r => topicsOf(r).includes(t)).length;
-      return `<button class="chip-filter" type="button" data-topic="${esc(t)}" aria-pressed="${state.topic.has(t)}">${esc(t)} <span class="num">${c}</span></button>`;
-    }).join("");
+    document.getElementById("count").innerHTML = filtering()
+      ? `<b class="num">${res.length}</b> of <span class="num">${all.length}</span> papers${state.q ? ` for “${esc(state.q)}”` : ""}`
+      : `<b class="num">${res.length}</b> more papers, newest first`;
     checks(document.getElementById("f-kind"), "kind", KINDS);
     checks(document.getElementById("f-year"), "year", years);
     checks(document.getElementById("f-topic"), "topic", TOPICS);
+    checks(document.getElementById("f-area"), "area", AREAS.map(a => a.key));
     const chips = [];
     if (state.q) chips.push(`<button type="button" data-k="q">“${esc(state.q)}” <span data-icon="x" class="i-sm"></span></button>`);
-    ["topic", "kind", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span data-icon="x" class="i-sm"></span></button>`)));
+    ["area", "topic", "kind", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(label(k, v))} <span data-icon="x" class="i-sm"></span></button>`)));
     document.getElementById("chips").innerHTML = chips.join("");
     const u = new URLSearchParams();
     if (state.q) u.set("q", state.q);
     if (state.topic.size) u.set("topic", [...state.topic].join(","));
+    if (state.area.size) u.set("area", [...state.area].join(","));
     if (state.kind.size) u.set("type", [...state.kind].join(","));
     if (state.year.size) u.set("year", [...state.year].join(","));
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
     P.hydrateIcons();
+    if (window.PIPS_tabsFit) PIPS_tabsFit();
   }
 
   let deb;
   qInput.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { state.q = qInput.value.trim(); update(); }, 90); });
-  document.getElementById("topics").addEventListener("click", e => {
-    const b = e.target.closest("[data-topic]"); if (!b) return;
-    const t = b.dataset.topic; state.topic.has(t) ? state.topic.delete(t) : state.topic.add(t); update();
-  });
   document.getElementById("filters").addEventListener("change", e => {
     const i = e.target; if (!i.dataset.key) return;
     i.checked ? state[i.dataset.key].add(i.value) : state[i.dataset.key].delete(i.value); update();
@@ -199,7 +232,7 @@
     if (b.dataset.k === "q") { state.q = ""; qInput.value = ""; } else state[b.dataset.k].delete(b.dataset.v);
     update();
   });
-  const clear = () => { state.q = ""; qInput.value = ""; ["topic", "kind", "year"].forEach(k => state[k].clear()); update(); };
+  const clear = () => { state.q = ""; qInput.value = ""; ["area", "topic", "kind", "year"].forEach(k => state[k].clear()); update(); };
   document.getElementById("clear-all").addEventListener("click", clear);
   document.querySelector("[data-clear]").addEventListener("click", clear);
 

@@ -8,33 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
 <body data-page="home">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <!-- 1 · Hero: the round table of generations -->
-  <section class="hero on-ink" aria-labelledby="hero-title">
-    <div class="container hero-grid">
-      <div class="hero-head">
-        <h1 id="hero-title" class="display">24 generations of Kosovo's leaders. <em>One table.</em></h1>
-      </div>
-      <div class="hero-body">
-        <p class="lede">PIPS is an independent institute in Prishtina. We bring young politicians from every party to the same table through the School of Politics, and publish research on Kosovo's democracy, energy and European future.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="apply.html">Apply to the School of Politics <span data-icon="arrow" class="i-arrow"></span></a>
-          <a class="link-arrow" href="research.html">Explore research <span data-icon="arrow"></span></a>
-        </div>
-        <p class="mt-2"><span class="proto-note">Hero copy is a proposal, pending PIPS approval</span></p>
-      </div>
-      <div class="table-wrap" data-gen-table></div>
-    </div>
-  </section>
-
-  <!-- 1b · Hero, carousel version (switchable prototype option) -->
-  <section class="hc on-ink" id="hero-carousel" aria-roledescription="carousel" aria-label="Featured at PIPS" hidden>
-    <h1 class="sr-only">PIPS, Prishtina Institute for Political Studies</h1>
+  <!-- 1 · Hero carousel: opens on who PIPS is; the generations rings live on the School of Politics slide -->
+  <section class="hc hero--page" id="hero-carousel" aria-roledescription="carousel" aria-label="Featured at PIPS" hidden>
     <div class="hc-slides" id="hc-slides"></div>
     <div class="hc-rail">
       <div class="container hc-rail-in">
@@ -48,21 +31,42 @@
     </div>
   </section>
 
-  <div class="hero-switch proto-only" role="group" aria-label="Prototype option: homepage hero">
+  <!-- 1b · Video hero (prototype option, after giz.de): a 15 s film of the round table, looping -->
+  <section class="vh on-ink" id="hero-video" aria-labelledby="vh-title">
+    <video class="vh-video" id="vh-video" muted loop playsinline preload="metadata" poster="assets/video/pips-hero-reel-poster.jpg" aria-hidden="true">
+      <source src="assets/video/pips-hero-reel.mp4?v=3" type="video/mp4">
+    </video>
+    <div class="vh-shade" aria-hidden="true"></div>
+    <div class="container vh-in">
+      <div class="vh-bottom">
+        <h1 id="vh-title" class="vh-title"><span>Progressive leadership.</span> <em>Dialogue across divides.</em></h1>
+        <div class="vh-row">
+          <p class="vh-text">PIPS is an independent non-governmental organisation working towards an open, democratic and peaceful Kosovo. We enable progressive leadership and dialogue across divides through high-quality political education, inclusive policy debate and collaborative action.</p>
+          <div class="vh-actions">
+            <a class="btn btn-primary" href="about.html">About PIPS <span data-icon="arrow" class="i-arrow"></span></a>
+            <a class="link-arrow" href="school-of-politics.html">The School of Politics <span data-icon="arrow"></span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="hero-switch" role="group" aria-label="Prototype option: homepage hero">
     <span>Hero</span>
-    <button type="button" data-hero="rings" aria-pressed="true">Rings</button>
+    <button type="button" data-hero="video" aria-pressed="true">Video</button>
     <button type="button" data-hero="carousel" aria-pressed="false">Carousel</button>
   </div>
 
-  <!-- 2 · Impact ledger -->
-  <section class="section section--paper section--tight" aria-label="PIPS in numbers">
+  <!-- 2 · PIPS in numbers: the same row list as About "What we do", a figure in each row -->
+  <section class="section section--paper impact" aria-labelledby="impact-title">
     <div class="container">
-      <div class="ledger">
-        <div><b class="num">2004</b><span>Independent institute in Prishtina since</span></div>
-        <div><b class="num">24</b><span>Generations of the School of Politics</span></div>
-        <div><b class="num">800+</b><span>Alumni across parties, media and civil society</span></div>
-        <div><b class="num">30</b><span>Seats at the table, every generation</span></div>
-      </div>
+      <div class="section-head"><div><h2 id="impact-title">PIPS in numbers</h2><p>Two decades of bringing Kosovo's political generations to one table.</p></div></div>
+      <ul class="work-list" role="list">
+        <li><a class="work work--stat" href="alumni.html"><span class="work-ico"><span data-icon="graduation-cap"></span></span><span class="work-fig"><small>Alumni</small><b class="work-num num" data-count="800">800<i>+</i></b></span><p><span>Alumni now working across parties, media and civil society.</span></p><span class="work-go">Meet the alumni <span data-icon="arrow"></span></span></a></li>
+        <li><a class="work work--stat" href="school-of-politics.html"><span class="work-ico"><span data-icon="users"></span></span><span class="work-fig"><small>Generations</small><b class="work-num num" data-count="24">24</b></span><p><span>Generations of the School of Politics, one every year since 2003.</span><span class="impact-rings" id="impact-rings" aria-hidden="true"></span></p><span class="work-go">The School <span data-icon="arrow"></span></span></a></li>
+        <li><a class="work work--stat" href="apply.html"><span class="work-ico"><span data-icon="armchair"></span></span><span class="work-fig"><small>Seats</small><b class="work-num num" data-count="30">30</b></span><p><span>Seats at the table, every generation.</span></p><span class="work-go">Apply now <span data-icon="arrow"></span></span></a></li>
+        <li><a class="work work--stat" href="about.html"><span class="work-ico"><span data-icon="landmark"></span></span><span class="work-fig"><small>Since</small><b class="work-num num" data-count="2003">2003</b></span><p><span>Founded in Prishtina in 2003 under the auspices of the Council of Europe.</span></p><span class="work-go">About PIPS <span data-icon="arrow"></span></span></a></li>
+      </ul>
     </div>
   </section>
 
@@ -100,6 +104,10 @@
 
   <!-- 5 · School of Politics teaser -->
   <section class="section" aria-labelledby="sop-title">
+    <div class="container sop-year">
+      <p class="sop-year-h"><b>Generation 24</b> · the 2026 seminar year</p>
+      <ol class="htl" id="home-year" aria-label="Seminars of Generation 24"></ol>
+    </div>
     <div class="container split sop-teaser">
       <div class="sop-collage">
         <figure class="media-frame sop-ph-a"><img src="assets/img/photos/2026-04-meeting-24th-generation.jpg" alt="Participants of the 24th generation at their first meeting, 2026" loading="lazy"></figure>
@@ -109,11 +117,10 @@
       <div>
         <h2 id="sop-title" style="font-size:clamp(1.8rem,1.3rem + 1.8vw,2.6rem);font-stretch:114%;letter-spacing:-.03em">The School of Politics</h2>
         <p class="lede">Since 2003, under the Council of Europe network of Schools of Political Studies, up to 30 young leaders a year from rival parties, media and civil society spend a year debating democracy, the rule of law and Kosovo's place in Europe. The year ends at the World Forum for Democracy in Strasbourg.</p>
-        <div class="timeline mt-6" id="home-year"></div>
         <div class="row mt-5" style="gap:20px">
           <a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a>
           <a class="link-arrow" href="school-of-politics.html">Learn more <span data-icon="arrow"></span></a>
-          <a class="link-arrow" href="generation.html?y=2026">Meet Generation 24 <span data-icon="arrow"></span></a>
+          <a class="link-arrow" href="alumni.html?gen=2026">Meet Generation 24 <span data-icon="arrow"></span></a>
         </div>
       </div>
     </div>
@@ -124,7 +131,7 @@
     <div class="container">
       <div class="section-head" style="margin-bottom:20px">
         <h2 id="don-title" style="font-size:1.1rem;font-stretch:100%">Supported by</h2>
-        <a class="link-arrow" href="donors.html">All donors &amp; partners <span data-icon="arrow"></span></a>
+        <a class="link-arrow" href="donors.html">All partners &amp; donors <span data-icon="arrow"></span></a>
       </div>
       <div class="donor-strip" id="home-donors"></div>
     </div>
@@ -143,7 +150,7 @@
 
 <style>
   /* ---------- Hero carousel (prototype option): text column + framed photo, never overlapping ---------- */
-  .hc { position: relative; height: clamp(580px, calc(100svh - 128px), 760px); background: var(--ink); overflow: hidden; color: var(--on-ink); touch-action: pan-y; }
+  .hc { position: relative; height: clamp(580px, calc(100svh - 128px), 760px); overflow: hidden; color: var(--on-ink); touch-action: pan-y; }
   .hc-slides { position: absolute; inset: 0; }
   .hc-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease-out), visibility 0s linear 700ms; }
   .hc-slide.is-active { opacity: 1; visibility: visible; transition-delay: 0s; z-index: 1; }
@@ -151,13 +158,14 @@
   .hc-body .tag-row { margin-bottom: 18px; }
   .hc-title { font-family: var(--font-display); font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.05; color: var(--on-ink); font-size: clamp(2rem, 1.2rem + 2vw, 3.1rem); margin: 0 0 16px; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .hc-title.is-long { font-size: clamp(1.7rem, 1.1rem + 1.4vw, 2.4rem); line-height: 1.1; }
-  .hc-title em { font-style: normal; color: var(--gold); }
-  .hc-text { color: #CFCFCA; font-size: var(--fs-lede); line-height: 1.6; max-width: 52ch; margin: 0 0 26px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .hc-title em { font-style: normal; color: var(--gold-ink); }
+  .hc .tag-outline { color: var(--on-ink); border-color: var(--hairline-strong); }
+  .hc-text { color: var(--text); font-size: var(--fs-lede); line-height: 1.6; max-width: 52ch; margin: 0 0 26px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .hc-actions { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
-  .hc-frame { position: relative; height: 100%; max-height: 560px; border-radius: 18px; overflow: hidden; background: var(--ink-3); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .hc-frame { position: relative; height: 100%; max-height: 560px; border-radius: 18px; overflow: hidden; background: var(--paper-2); box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 24px 48px rgba(17,17,17,.18); }
   .hc-frame img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 8s linear; }
   .hc-slide.is-active .hc-frame img { transform: scale(1); }
-  .hc-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); pointer-events: none; }
+  .hc-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(17,17,17,.06); pointer-events: none; }
   .hc-body .tag-row, .hc-title, .hc-text, .hc-actions { opacity: 0; transform: translateY(14px); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
   .hc-slide.is-active .tag-row { opacity: 1; transform: none; transition-delay: 120ms; }
   .hc-slide.is-active .hc-title { opacity: 1; transform: none; transition-delay: 200ms; }
@@ -169,16 +177,16 @@
   .hc-rail { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding-bottom: 28px; }
   .hc-rail-in { display: flex; align-items: flex-end; gap: 28px; }
   .hc-tabs { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-  .hc-tab { text-align: left; background: none; border: 0; padding: 14px 0 0; color: rgba(255,255,255,.55); position: relative; cursor: pointer; }
-  .hc-tab::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.22); border-radius: 2px; transition: background var(--t-base) ease, height var(--t-base) ease; }
+  .hc-tab { text-align: left; background: none; border: 0; padding: 14px 0 0; color: var(--slate); position: relative; cursor: pointer; }
+  .hc-tab::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--hairline-strong); border-radius: 2px; transition: background var(--t-base) ease, height var(--t-base) ease; }
   .hc-tab[aria-selected="true"]::before { background: var(--gold); height: 3px; }
-  .hc-tab b { display: block; font-family: var(--font-display); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; color: rgba(255,255,255,.7); }
+  .hc-tab b { display: block; font-family: var(--font-display); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; color: var(--text); }
   .hc-tab span { display: block; font-size: .85rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hc-tab:hover, .hc-tab[aria-selected="true"] { color: var(--on-ink); }
-  .hc-tab[aria-selected="true"] b { color: var(--gold); }
+  .hc-tab[aria-selected="true"] b { color: var(--gold-ink); }
   .hc-ctrl { display: flex; gap: 8px; flex: none; }
-  .hc-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.25); background: transparent; color: var(--on-ink); transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast); }
-  .hc-btn:hover { background: var(--on-ink); color: var(--ink); border-color: var(--on-ink); }
+  .hc-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--hairline-strong); background: transparent; color: var(--on-ink); transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast); }
+  .hc-btn:hover { background: var(--ink); color: var(--white); border-color: var(--ink); }
 
   @media (max-width: 900px) {
     .hc { height: calc(100svh - 72px); min-height: 600px; max-height: 880px; }
@@ -216,28 +224,105 @@
     .hc-rail { position: relative; padding: 16px 0 24px; }
   }
 
+  /* About slide: the two-sentence introduction is shown in full */
+  .hc-slide--intro .hc-text { -webkit-line-clamp: unset; display: block; max-width: 56ch; }
+  /* One phrase per line, never broken mid-phrase: the size follows the text column */
+  .hc-slide--intro .hc-body { container-type: inline-size; }
+  .hc-slide--intro .hc-title { display: block; font-size: min(3.1rem, 7.6cqi); }
+  /* The intro slide gives the text more room, so the headline keeps the full 3.1rem size on desktop */
+  @media (min-width: 901px) { .hc-slide--intro .hc-grid { grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr); } }
+  .hc-slide--intro .hc-title > span, .hc-slide--intro .hc-title > em { display: block; white-space: nowrap; }
+  /* School of Politics slide: the generations rings take the place of the photo */
+  /* Full slide height, reaching a little into the top padding, so the table keeps its original ~630px size */
+  .hc-rings { height: calc(100% + 32px); margin-top: -32px; display: flex; justify-content: center; align-items: center; flex-direction: column; opacity: 0; transition: opacity 700ms var(--ease-out); }
+  .hc-slide.is-active .hc-rings { opacity: 1; }
+  .hc-rings .table-wrap { height: 100%; width: auto; max-width: 100%; margin: 0 auto; }
+  @media (max-width: 900px) {
+    .hc-rings { order: -1; height: auto; margin-top: 0; min-width: 0; width: 100%; }
+    .hc-rings .gen-strip { min-width: 0; }
+    .hc-rings .table-wrap { width: min(100%, 320px); height: auto; }
+  }
+  /* ---------- Video hero (prototype option, after giz.de) ----------
+     The film runs edge to edge; a large headline anchors the bottom, the introduction and actions sit under a hairline. */
+  .vh { position: relative; box-sizing: content-box; padding-top: var(--hdr-h, 85px); height: clamp(580px, calc(100svh - 40px - var(--hdr-h, 85px)), 820px); background: var(--ink-bg); color: var(--on-ink); overflow: hidden; isolation: isolate; }
+  /* Live footage, edge to edge, starting below the menu bar */
+  .vh-video { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hdr-h, 85px); width: 100%; height: calc(100% - var(--hdr-h, 85px)); object-fit: cover; object-position: 50% 40%; z-index: -2; }
+  /* Neutral black tint in every theme, so Anthracite does not wash the footage grey */
+  .vh-shade { --vh-tint: #0B0B0B; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    /* Bright footage: an even tint plus a deeper fade at the foot keep the white text readable */
+    background: linear-gradient(0deg, color-mix(in srgb, var(--vh-tint) 92%, transparent) 0%, color-mix(in srgb, var(--vh-tint) 62%, transparent) 30%, transparent 60%),
+                linear-gradient(180deg, color-mix(in srgb, var(--vh-tint) 50%, transparent) 0, transparent 24%),
+                color-mix(in srgb, var(--vh-tint) 38%, transparent); }
+  .vh-in { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 28px; padding-bottom: clamp(28px, 5vh, 56px); }
+  .vh .tag-outline { color: #fff; border-color: rgba(255,255,255,.35); }
+  .vh-title { font-family: var(--font-display); font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.02; color: var(--on-ink); font-size: min(3.5rem, 4.6vw); margin: 0 0 22px; }
+  .vh-title > span, .vh-title > em { display: block; white-space: nowrap; }
+  .vh-title em { font-style: normal; color: var(--gold); }
+  .vh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: end; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.18); }
+  .vh-text { color: #DADAD5; font-size: 1rem; line-height: 1.6; max-width: 58ch; margin: 0; text-shadow: 0 1px 12px rgba(0,0,0,.5); }
+  .vh-actions { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: flex-end; }
+  @media (max-width: 1100px) { .vh-row { grid-template-columns: 1fr; } .vh-actions { justify-content: flex-start; } }
+  /* Phones: the footage fills the hero; a short headline and the buttons sit at the foot; no description */
+  @media (max-width: 900px) {
+    /* Zoomed out: the film keeps a 5:4 frame at full phone width instead of a tall crop */
+    .vh { height: auto; min-height: 0; max-height: none; }
+    .vh-video { height: 80vw; object-position: 50% 45%; }
+    .vh-shade { top: var(--hdr-h, 72px); height: 80vw; bottom: auto; background: linear-gradient(0deg, var(--vh-tint) 0%, color-mix(in srgb, var(--vh-tint) 55%, transparent) 28%, transparent 52%), color-mix(in srgb, var(--vh-tint) 15%, transparent); }
+    .vh { background: var(--vh-tint, #0B0B0B); }
+    .vh-in { height: auto; padding-top: calc(80vw - 72px); padding-bottom: 28px; }
+    .vh-title { font-size: 6.4vw; margin-bottom: 16px; }
+    .vh-text { display: none; }
+    .vh-row { padding-top: 16px; }
+    .vh-actions { gap: 12px 20px; }
+    .vh-actions .btn { min-height: 44px; }
+  }
+
   /* Prototype switch between the two hero versions: a small tab on the left edge */
-  .hero-switch { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 6px 6px; border-radius: 0 14px 14px 0; background: rgba(17,17,17,.9); border: 1px solid rgba(255,255,255,.14); border-left: 0; box-shadow: 0 10px 28px rgba(0,0,0,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: .7rem; color: var(--on-ink-muted); }
+  /* Switching heroes changes the page height; keep the browser from re-anchoring the scroll */
+  body { overflow-anchor: none; }
+  .hero-switch { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 6px; border-radius: 0 14px 14px 0; background: rgba(17,17,17,.9); border: 1px solid rgba(255,255,255,.14); border-left: 0; box-shadow: 0 10px 28px rgba(0,0,0,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--on-ink-muted); }
   .hero-switch > span { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .62rem; text-align: center; margin-bottom: 2px; }
-  .hero-switch button { border: 0; background: transparent; color: var(--on-ink-muted); font-weight: 600; font-size: .74rem; padding: 7px 10px; border-radius: 8px; text-align: left; }
-  .hero-switch button[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
+  .hero-switch button { border: 0; background: transparent; color: var(--on-ink-muted); font-weight: 600; font-size: .74rem; padding: 7px 10px; border-radius: 8px; text-align: left; cursor: pointer; }
+  .hero-switch button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
   .hero-switch button:not([aria-pressed="true"]):hover { color: var(--on-ink); background: rgba(255,255,255,.08); }
-  @media (max-width: 900px) { .hero-switch { display: none !important; } }
-  @media (max-width: 900px) { .hero-switch { left: auto; right: 0; top: 84px; transform: none; flex-direction: row; align-items: center; padding: 4px; border-radius: 12px 0 0 12px; border-left: 1px solid rgba(255,255,255,.14); border-right: 0; } .hero-switch > span { display: none; } .hero-switch button { padding: 6px 10px; font-size: .7rem; } }
+  @media (max-width: 900px) { .hero-switch { left: auto; right: 0; top: calc(var(--hdr-h, 72px) + 12px); transform: none; flex-direction: row; align-items: center; padding: 4px; border-radius: 12px 0 0 12px; border-left: 1px solid rgba(255,255,255,.14); border-right: 0; } .hero-switch > span { display: none; } }
   .sop-collage { position: relative; aspect-ratio: 5 / 4.4; }
   .sop-ph-a { position: absolute; left: 0; top: 0; width: 78%; aspect-ratio: 4/3; margin: 0; }
   .sop-ph-b { position: absolute; right: 0; bottom: 0; width: 52%; aspect-ratio: 1; margin: 0; border: 8px solid var(--white); border-radius: 12px; box-shadow: var(--shadow-hover); }
-  .sop-badge { position: absolute; left: 6%; bottom: 8%; background: var(--ink); color: var(--on-ink-muted); padding: 16px 20px; border-radius: var(--r-m); display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-pop); }
+  .sop-badge { position: absolute; left: 6%; bottom: 8%; background: var(--ink-bg); color: var(--on-ink-muted); padding: 16px 20px; border-radius: var(--r-m); display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-pop); }
   .sop-badge::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 5px var(--ink), 0 0 0 6px #3a3a37; }
   .sop-badge b { font-family: var(--font-display); color: var(--on-ink); font-size: 1.2rem; font-weight: 800; display: block; line-height: 1.1; }
   .sop-badge span { font-size: .75rem; }
   .sop-teaser { align-items: center; }
   @media (max-width: 900px) { .sop-collage { max-width: 560px; } }
+
+  /* PIPS in numbers: rows (shared .work-list), plus one small ring per generation, the one in session gold */
+  /* The figures: a small label over a wide, heavy numeral; the "+" in gold; gold on hover */
+  .work-fig { display: flex; flex-direction: column; gap: 6px; }
+  .work-fig small { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--slate); }
+  .impact .work-num { font-weight: 800; font-stretch: 125%; font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.6rem); letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; transition: color var(--t-base); }
+  .impact .work-num i { font-style: normal; color: var(--gold); margin-left: .02em; }
+  .impact .work:hover .work-num { color: var(--gold-ink); }
+  :root[data-theme="dark"] .impact .work:hover .work-num { color: var(--gold); }
+  /* Compact rows: the sentence sits right beside its figure, in bold */
+  .impact { padding: clamp(40px, 4.5vw, 64px) 0; }
+  .impact .section-head { margin-bottom: 20px; }
+  .impact .work--stat { grid-template-columns: 44px 210px minmax(0, 1fr) auto; gap: 24px; padding: 16px 0; }
+  .impact .work-ico { width: 44px; height: 44px; }
+  .impact .work-ico .i { width: 19px; height: 19px; }
+  .impact .work-num { font-size: clamp(2rem, 1.5rem + 1.6vw, 2.8rem); }
+  .impact .work-fig { gap: 4px; }
+  .impact .work--stat p { gap: 8px; max-width: 62ch; font-family: var(--font-display); font-weight: 700; font-size: clamp(1rem, .95rem + .3vw, 1.15rem); line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
+  @media (max-width: 1000px) { .impact .work--stat { grid-template-columns: 44px 1fr; gap: 6px 18px; } }
+  .impact-rings { display: flex; flex-wrap: wrap; gap: 5px; }
+  .impact-rings i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--hairline-strong); }
+  .impact-rings i:last-child { border-color: var(--gold); background: var(--gold); }
+
 </style>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
@@ -247,42 +332,51 @@
   document.getElementById("home-pubs").innerHTML = (D.publications || []).slice(0, 3).map(r => R.docCard(r, "publication")).join("");
   document.getElementById("home-donors").innerHTML = (D.donors || []).filter(d => d.current).slice(0, 6).map(d => R.donorTile(d)).join("");
   const g = (D.generations || []).find(x => x.year === 2026) || { seminars: [] };
-  const today = new Date("2026-10-11");
-  const sem = (g.seminars || []).slice(0, 5);
-  let nextMarked = false;
-  document.getElementById("home-year").innerHTML = sem.map(s => {
-    const d = new Date(s.iso || s.date);
-    const done = !isNaN(d) && d < today;
-    const next = !done && !nextMarked; if (next) nextMarked = true;
-    return `<div class="tl-item ${done ? "is-done" : next ? "is-next" : ""}"><div class="tl-when num">${P.esc(s.date || "")}</div><div class="tl-dot"></div><div class="tl-body"><h4>${P.esc(s.title)}</h4><p>${P.esc(s.place || "")}</p></div></div>`;
-  }).join("");
+  // Figures count up the first time the rows come into view (not the year, and not with reduced motion)
+  const figs = [...document.querySelectorAll(".impact [data-count]")].filter(b => +b.dataset.count < 1900);
+  if (figs.length && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const run = b => {
+      const end = +b.dataset.count, t0 = performance.now(), dur = 1400, txt = b.firstChild;
+      const tick = t => { const k = Math.min(1, (t - t0) / dur); txt.nodeValue = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      txt.nodeValue = "0"; requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: .6 });
+    figs.forEach(b => io.observe(b));
+  }
+  document.getElementById("impact-rings").innerHTML = "<i></i>".repeat(24); // one ring per generation
+  R.seminarLine(document.getElementById("home-year"), (g.seminars || []).slice(0, 5));
 
   /* ---------- Hero carousel ---------- */
   const R0 = (D.research || [])[0], A0 = (D.activities || [])[0];
   const firstSentence = t => { t = (t || "").trim(); const m = t.match(/^.+?[.!?](\s|$)/); return m ? m[0].trim() : t; };
   const SLIDES = [
-    { tab: "School of Politics", short: "Generation 24 is in session", img: "assets/img/photos/2026-04-meeting-24th-generation.jpg", alt: "Participants of the 24th generation at their first meeting, 2026",
-      tags: '<span class="tag tag-gold">School of Politics</span><span class="tag tag-outline num" style="color:#fff;border-color:rgba(255,255,255,.35)">2026</span>',
+    { tab: "About PIPS", short: "Progressive leadership. Dialogue across divides.", img: "assets/img/photos/2026-09-multiparty-youth-dialogue-gjakova.jpg", alt: "Young politicians from different parties in dialogue in Gjakova, 2026", cls: "hc-slide--intro",
+      tags: '<span class="tag tag-gold">About PIPS</span><span class="tag tag-outline num">Since 2003</span>',
+      title: "<span>Progressive leadership.</span> <em>Dialogue across divides.</em>",
+      text: "PIPS is an independent non-governmental organisation working towards an open, democratic and peaceful Kosovo. We enable progressive leadership and dialogue across divides through high-quality political education, inclusive policy debate and collaborative action.",
+      actions: '<a class="btn btn-primary" href="about.html">About PIPS <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="research.html">Explore research <span data-icon="arrow"></span></a>' },
+    { tab: "School of Politics", short: "24 generations, one table", rings: true,
+      tags: '<span class="tag tag-gold">School of Politics</span><span class="tag tag-outline num">2003–2026</span>',
       title: "24 generations of Kosovo's leaders. <em>One table.</em>",
       text: "Up to 30 young leaders a year, from rival parties, media and civil society, debating democracy and Kosovo's place in Europe.",
-      actions: '<a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="generation.html?y=2026">Meet Generation 24 <span data-icon="arrow"></span></a>' },
+      actions: '<a class="btn btn-primary" href="apply.html">Apply now <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="alumni.html?gen=2026">Meet Generation 24 <span data-icon="arrow"></span></a>' },
     R0 && { tab: "New research", short: R0.title, img: "assets/img/photos/2026-07-roundtable-responsible-reporting.jpg", alt: "Roundtable presenting the brief in Prishtina",
-      tags: `<span class="tag tag-navy">${P.esc(R0.topic || "Research")}</span><span class="tag tag-outline" style="color:#fff;border-color:rgba(255,255,255,.35)">${P.esc(R0.kind)} · ${P.esc(R0.date)}</span>`,
+      tags: `<span class="tag tag-navy">${P.esc(R0.topic || "Research")}</span><span class="tag tag-outline">${P.esc(R0.kind)} · ${P.esc(R0.date)}</span>`,
       title: P.esc(R0.title), text: P.esc(firstSentence(R0.summary)),
       actions: `<a class="btn btn-primary" href="item.html?type=research&id=${encodeURIComponent(R0.id)}">Read the brief <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="research.html">All research <span data-icon="arrow"></span></a>` },
-    { tab: "World Forum for Democracy", short: "Every generation ends in Strasbourg", img: "assets/img/photos/2025-11-world-forum-democracy-strasbourg-gen23.jpg", alt: "Generation 23 at the World Forum for Democracy in Strasbourg, 2025",
-      tags: '<span class="tag tag-gold">Strasbourg</span><span class="tag tag-outline num" style="color:#fff;border-color:rgba(255,255,255,.35)">Generation 23</span>',
+    { tab: "Strasbourg", short: "Every generation ends in Strasbourg", img: "assets/img/photos/2025-11-world-forum-democracy-strasbourg-gen23.jpg", alt: "Generation 23 at the World Forum for Democracy in Strasbourg, 2025",
+      tags: '<span class="tag tag-gold">Strasbourg</span><span class="tag tag-outline num">Generation 23</span>',
       title: "Every generation ends the year in Strasbourg.",
       text: "The School closes each year at the Council of Europe's World Forum for Democracy, alongside the other Schools of Political Studies in the network.",
-      actions: '<a class="btn btn-primary" href="school-of-politics.html">About the School <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="generation.html?y=2025">Generation 2025 <span data-icon="arrow"></span></a>' },
+      actions: '<a class="btn btn-primary" href="school-of-politics.html">About the School <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="alumni.html?gen=2025">Generation 2025 <span data-icon="arrow"></span></a>' },
     A0 && { tab: "Latest activity", short: A0.title, img: A0.image, alt: "",
-      tags: `<span class="tag tag-gold">${P.esc(A0.category)}</span><span class="tag tag-outline num" style="color:#fff;border-color:rgba(255,255,255,.35)">${P.esc(A0.date)}</span>`,
+      tags: `<span class="tag tag-gold">${P.esc(A0.category)}</span><span class="tag tag-outline num">${P.esc(A0.date)}</span>`,
       title: P.esc(A0.title), text: P.esc(firstSentence(A0.excerpt)),
       actions: `<a class="btn btn-primary" href="activity.html?id=${encodeURIComponent(A0.id)}">Read more <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="activities.html">All activities <span data-icon="arrow"></span></a>` }
   ].filter(Boolean);
 
   const hc = document.getElementById("hero-carousel"), slidesEl = document.getElementById("hc-slides"), tabsEl = document.getElementById("hc-tabs");
-  slidesEl.innerHTML = SLIDES.map((sl, i) => `<article class="hc-slide${i === 0 ? " is-active" : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${SLIDES.length}" ${i ? 'aria-hidden="true"' : ""}>
+  slidesEl.innerHTML = SLIDES.map((sl, i) => `<article class="hc-slide${i === 0 ? " is-active" : ""}${sl.cls ? " " + sl.cls : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${SLIDES.length}" ${i ? 'aria-hidden="true"' : ""}>
       <div class="container hc-grid">
         <div class="hc-body">
           <div class="tag-row">${sl.tags}</div>
@@ -290,7 +384,7 @@
           <p class="hc-text">${sl.text}</p>
           <div class="hc-actions">${sl.actions}</div>
         </div>
-        <figure class="hc-frame" style="margin:0"><img src="${sl.img}" alt="${P.esc(sl.alt)}" ${i ? 'loading="lazy"' : ""}></figure>
+        ${sl.rings ? `<div class="hc-rings"><div class="table-wrap" data-hc-rings></div></div>` : `<figure class="hc-frame" style="margin:0"><img src="${sl.img}" alt="${P.esc(sl.alt)}" ${i ? 'loading="lazy"' : ""}></figure>`}
       </div>
     </article>`).join("");
   tabsEl.innerHTML = SLIDES.map((sl, i) => `<button class="hc-tab" type="button" role="tab" aria-selected="${i === 0}" aria-label="Slide ${i + 1}: ${P.esc(sl.tab)}"><b>${P.esc(sl.tab)}</b><span>${P.esc(sl.short)}</span></button>`).join("");
@@ -303,6 +397,9 @@
     cur = (n + SLIDES.length) % SLIDES.length;
     slideEls.forEach((el, i) => { el.classList.toggle("is-active", i === cur); el.toggleAttribute("aria-hidden", i !== cur); el.querySelectorAll("a,button").forEach(a => a.tabIndex = i === cur ? 0 : -1); });
     tabEls.forEach((t, i) => t.setAttribute("aria-selected", String(i === cur)));
+    /* The rings appear only on the School of Politics slide, and draw in each time it opens */
+    const rings = slideEls[cur].querySelector("[data-hc-rings]");
+    if (rings) P.genTable(rings);
     run();
   }
   /* Simple on/off: the active tab is underlined in gold; a plain timer advances the slides. */
@@ -330,25 +427,33 @@
   hc.addEventListener("pointerdown", e => { sx = e.clientX; });
   hc.addEventListener("pointerup", e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); });
 
-  /* ---------- Switch between hero versions ---------- */
-  const rings = document.querySelector(".hero");
-  /* Phones always get the carousel: the ring table needs a pointer and room to read */
-  const small = matchMedia("(max-width: 900px)");
-  let chosen = "rings";
+  go(0);
+
+  /* ---------- Video hero: autoplay muted, loop, pause button; still poster for reduced motion ---------- */
+  /* No controls: the film plays muted on a loop; with reduced motion it stays on its still poster */
+  const vh = document.getElementById("hero-video"), vid = document.getElementById("vh-video");
+  let wantPlay = !reduce, onScreen = true;
+  const syncVideo = () => {
+    if (!vh.hidden && wantPlay && onScreen) { const p = vid.play(); if (p) p.catch(() => {}); }
+    else vid.pause();
+  };
+  /* Pause while scrolled away, to save battery */
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { onScreen = es[0].isIntersecting; syncVideo(); }).observe(vh);
+
+  /* ---------- Prototype switch: Carousel or Video ---------- */
   function setHero(v, remember = true) {
-    if (remember) chosen = v;
-    if (small.matches) v = "carousel";
-    const car = v === "carousel";
-    rings.hidden = car; hc.hidden = !car;
+    const video = v === "video";
+    hc.hidden = video; vh.hidden = !video;
     document.querySelectorAll("[data-hero]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === v)));
-    if (remember) { try { localStorage.setItem("pips-hero", chosen); } catch (e) {} }
-    if (car) go(0); else clearTimeout(timer);
+    if (remember) { try { localStorage.setItem("pips-hero", v); } catch (e) {} }
+    if (video) { vid.preload = "auto"; clearTimeout(timer); } else go(cur);
+    syncVideo();
   }
   document.querySelectorAll("[data-hero]").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
   let start = new URLSearchParams(location.search).get("hero");
   if (!start) { try { start = localStorage.getItem("pips-hero"); } catch (e) {} }
-  setHero(start === "carousel" ? "carousel" : "rings");
-  small.addEventListener("change", () => setHero(chosen, false));
+  /* The video hero loads first; the carousel is the alternative */
+  setHero(start === "carousel" ? "carousel" : "video", false);
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

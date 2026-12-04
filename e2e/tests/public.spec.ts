@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const PAGES: [string, RegExp][] = [
-  ["/", /PIPS/], ["/per-ne", /PIPS/], ["/per-ne/bordi", /Bord/], ["/per-ne/stafi", /Staf/], ["/per-ne/strategjia", /Strategj/],
-  ["/donatoret", /Donator/], ["/shkolla-politike", /Shkoll/], ["/aplikimi", /Aplikim/], ["/programet", /Program/],
-  ["/aktivitetet", /Aktivitet/], ["/hulumtime", /Hulumtim/], ["/publikimet", /Publikim/], ["/kontakti", /kontakt/i],
-  ["/en", /PIPS/], ["/en/about-us", /About|PIPS/], ["/en/about-us/board", /Board/], ["/en/activities", /Activit/], ["/en/publications", /Publication/], ["/en/contact", /Contact/],
+  ["/", /PIPS/], ["/per-ne", /PIPS/], ["/per-ne/ekipi", /Ekipi/],
+  ["/donatoret", /Donator/], ["/shkolla-politike", /Shkoll/], ["/aplikimi", /Aplikim/], ["/fushat/multi-party-dialogue", /Dialogu ndërpartiak/],
+  ["/aktivitetet", /Aktivitet/], ["/hulumtime", /Hulumtim/], ["/publikimet", /Publikim/], ["/kontakti", /kontakt/i], ["/alumni", /Alumni/],
+  ["/en", /PIPS/], ["/en/about-us", /About|PIPS/], ["/en/about-us/team", /Team/], ["/en/policy-areas/regional-cooperation", /Regional Cooperation/],
+  ["/en/activities", /Activit/], ["/en/publications", /Publication/], ["/en/contact", /Contact/], ["/en/alumni", /Alumni/],
 ];
 
 /** Collects script errors and CSP violations while the page is open. */
@@ -71,23 +72,52 @@ test("old DNN links redirect in one hop", async ({ request }) => {
   expect(gone.status()).toBe(410);
 });
 
-test("apply form: steps from the DigForm definition, validation without submitting", async ({ page }) => {
+test("apply form: steps from the DigForm definition; submitting with gaps lists the missing answers", async ({ page }) => {
   await page.goto("/aplikimi");
   await expect(page.locator("#stepper .step")).toHaveCount(8);
+  // Applicants move freely between steps (Continue never blocks); only submitting needs every required answer
+  for (let i = 1; i < 8; i++) await page.locator("#next").click();
   await page.locator("#next").click();
-  await expect(page.locator(".field.is-error").first()).toBeVisible();
-  await expect(page.getByText("Kjo fushë është e detyrueshme.").first()).toBeVisible();
+  await expect(page.locator("#step-alert")).toBeVisible();
+  await expect(page.locator("#stepper .step.is-missing")).not.toHaveCount(0);
 });
 
 test("contact form: required fields are checked in the browser", async ({ page }) => {
   await page.goto("/kontakti");
-  await page.locator("#contact-form [type=submit]").click();
-  await expect(page.locator("#contact-form .field.is-error")).not.toHaveCount(0);
+  await page.locator("form.cf-card [type=submit]").click();
+  await expect(page.locator("form.cf-card .field.is-error")).not.toHaveCount(0);
 });
 
-test("alumni page needs a staff login", async ({ request }) => {
+test("pages merged in the new design redirect in one hop", async ({ request }) => {
+  for (const [from, to] of [["/per-ne/bordi", "/per-ne/ekipi#board"], ["/per-ne/stafi", "/per-ne/ekipi#staff"], ["/per-ne/strategjia", "/per-ne#strategy"],
+    ["/shkolla-politike/gjenerata?y=2025", "/alumni?gen=2025"], ["/lajme", "/aktivitetet#newsletter"], ["/programet", "/fushat"], ["/en/about-us/board", "/en/about-us/team#board"]]) {
+    const r = await request.get(from, { maxRedirects: 0 });
+    expect(r.status(), from).toBe(301);
+    expect(new URL(r.headers()["location"], "http://x").href.replace("http://x", "").replace(/^https?:\/\/[^/]+/, ""), from).toBe(to);
+  }
+  expect((await request.get("/fushat/no-such-area")).status()).toBe(404);
+});
+
+test("policy areas: menu, area page and filtered activities", async ({ page }) => {
+  await page.goto("/en/policy-areas/multi-party-dialogue");
+  await expect(page.locator("#area-tabs a")).toHaveCount(4);
+  await expect(page.locator("#area-text h2")).toHaveText(/Multi-Party Dialogue Platform/);
+  await page.locator("#acts-all").click();
+  await expect(page).toHaveURL(/\/en\/activities\?area=multi-party-dialogue/);
+  await expect(page.locator("#act-grid > *").first()).toBeVisible();
+});
+
+test("language buttons switch to the same page in the other language", async ({ page }) => {
+  await page.goto("/fushat/regional-cooperation");
+  // Phones keep the language buttons in the menu
+  if (await page.locator("[data-open-menu]").isVisible()) await page.locator("[data-open-menu]").click();
+  await page.locator('[data-lang="en"]:visible').first().click();
+  await expect(page).toHaveURL(/\/en\/policy-areas\/regional-cooperation$/);
+});
+
+test("alumni page is public (it holds the generation lists)", async ({ request }) => {
   const r = await request.get("/alumni");
-  expect(r.status()).toBe(401);
+  expect(r.status()).toBe(200);
 });
 
 test("private applicant files are never public", async ({ request }) => {

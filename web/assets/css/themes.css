@@ -1,0 +1,111 @@
+/* =====================================================================
+   PIPS prototype — themes
+   Light is pips.css as is. Dark is <html data-theme="dark">, built on
+   the zinc ramp so it reads neutral, not blue-grey: zinc-950 page,
+   zinc-900 surfaces, zinc-800 borders, zinc-100/400 text.
+   The head script picks the theme before paint (saved choice, else the
+   system setting); the header switch in app.js saves it as "pips-theme".
+   ===================================================================== */
+
+/* Logo: the ink that suits the ground it sits on.
+   Dark-letter logo on the light header and footer; light-letter logo on dark grounds (mobile menu, the whole dark theme). */
+.logo-on-dark { display: none !important; }
+.mobile-menu .logo-on-light { display: none !important; }
+.mobile-menu .logo-on-dark { display: block !important; }
+:root[data-theme="dark"] :is(.site-header, .site-footer) .logo-on-light { display: none !important; }
+:root[data-theme="dark"] :is(.site-header, .site-footer) .logo-on-dark { display: block !important; }
+
+/* =====================================================================
+   Dark · zinc
+   ===================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink-bg: #18181B;          /* zinc-900: top bar, footer, ink sections, covers */
+  --ink: #F4F4F5;             /* zinc-100: headings, strong text, inverted chips */
+  --ink-2: #1F1F22; --ink-3: #27272A; --ink-line: #3F3F46;
+  --white: #18181B;           /* zinc-900: cards, inputs, menus */
+  --paper: #111113;           /* alternate band, between zinc-950 and 900 */
+  --paper-2: #27272A;         /* zinc-800 */
+  --hairline: #27272A;        /* zinc-800 */
+  --hairline-strong: #3F3F46; /* zinc-700 */
+  --slate: #A1A1AA;           /* zinc-400 */
+  --text: #D4D4D8;            /* zinc-300 */
+  --navy: #E4E4E7; --navy-tint: #27272A;
+  --gold-tint: rgba(255, 204, 2, .14); --gold-wash: rgba(255, 204, 2, .08);
+  --gold-ink: var(--gold);
+  --on-gold: #09090B;
+  --on-ink: #FAFAFA; --on-ink-muted: #A1A1AA; --on-ink-faint: #8B8B94;
+  --green: #4ADE80; --red: #F87171;
+  --page-bg: #09090B;         /* zinc-950 */
+  --shadow-card: 0 1px 2px rgba(0,0,0,.5), 0 0 0 1px #27272A;
+  --shadow-hover: 0 12px 30px rgba(0,0,0,.5), 0 0 0 1px #3F3F46;
+  --shadow-pop: 0 20px 50px rgba(0,0,0,.65);
+  --hdr-glass: rgba(9, 9, 11, .62); --hdr-hl: rgba(255, 255, 255, .04);
+}
+:root[data-theme="dark"] body { background: var(--page-bg); }
+
+/* Header bar */
+/* Top bar (language + search): the footer's paper grey in light; zinc-800 in dark */
+:root:not([data-theme="dark"]) .topbar {
+  --on-ink: var(--ink); --on-ink-muted: var(--text); --on-ink-faint: var(--slate);
+  background: var(--paper); color: var(--text); border-bottom: 1px solid var(--hairline);
+}
+:root:not([data-theme="dark"]) .topbar-search { background: var(--white); border-color: var(--hairline-strong); color: var(--slate); }
+:root:not([data-theme="dark"]) .topbar-search:hover { background: var(--white); border-color: var(--gold-dark); color: var(--ink); }
+:root:not([data-theme="dark"]) .topbar-search kbd { background: var(--paper); border-color: var(--hairline); color: var(--slate); }
+:root[data-theme="dark"] .topbar { --on-ink-faint: #A1A1AA; background: #27272A; border-bottom: 1px solid #3F3F46; }
+:root[data-theme="dark"] .site-header { border-bottom-color: var(--hairline); }
+:root[data-theme="dark"] :is(.site-header, .site-header.is-compact) { box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
+:root[data-theme="dark"] .nav-link { color: var(--text); }
+:root[data-theme="dark"] :is(.nav-link:hover, .nav-link[aria-current="page"], .nav > li.is-open > .nav-link) { color: var(--ink); }
+:root[data-theme="dark"] .dropdown { background: #18181B; border-color: var(--hairline-strong); }
+:root[data-theme="dark"] .dropdown a:hover { background: var(--paper-2); }
+:root[data-theme="dark"] .site-header.is-compact .search-mobile:hover { background: var(--ink); color: var(--page-bg); }
+
+/* Forms */
+:root[data-theme="dark"] :is(.input, .select, .textarea) { background-color: #18181B; border-color: var(--hairline-strong); color: var(--ink); }
+:root[data-theme="dark"] :is(.input, .textarea)::placeholder { color: #8B8B94; }
+:root[data-theme="dark"] .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23D4D4D8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .field label, :root[data-theme="dark"] .field .label { color: var(--text); }
+
+/* Surfaces that assumed a white page */
+:root[data-theme="dark"] .site-footer { border-top: 1px solid var(--hairline); }
+:root[data-theme="dark"] .band-news { background: var(--paper); border-color: var(--hairline); }
+:root[data-theme="dark"] .year-rail { background: rgba(9, 9, 11, .9); }
+:root[data-theme="dark"] .hero-switch { background: rgba(24, 24, 27, .92); border-color: var(--hairline-strong); }
+:root[data-theme="dark"] .tag-navy { background: #3F3F46; color: #FAFAFA; }
+:root[data-theme="dark"] .year-chip[aria-current="page"] small { color: #6E5A00; }
+:root[data-theme="dark"] .map-pin b { background: #FAFAFA; color: #09090B; }
+:root[data-theme="dark"] .lightbox .icon-btn { color: #FAFAFA; }
+/* Covers stay ink-on-dark whatever the theme: they are pictures of printed documents */
+:root[data-theme="dark"] .cover-gen:not(.is-paper):not(.is-gold) { --ink: #111111; --on-ink: #F5F5F2; background: #111111; }
+:root[data-theme="dark"] .cover-gen.is-gold { --ink: #111111; }
+:root[data-theme="dark"] .doc-cover { background: #111111; box-shadow: 0 0 0 1px var(--hairline-strong), 0 8px 18px rgba(0,0,0,.45); }
+:root[data-theme="dark"] img:not(.brand-logo):not(.donor-mark) { filter: brightness(.94); }
+
+/* Nav state: thin underline, ink for "you are here", gold on hover */
+.nav-link > span[data-i18n] { text-decoration-thickness: 1.5px !important; text-underline-offset: 9px !important; }
+.nav-link[aria-current="page"] > span[data-i18n] { text-decoration-color: currentColor !important; }
+.nav-link[aria-current="page"] { font-weight: 650; }
+.nav-link:hover > span[data-i18n], .nav > li.is-open > .nav-link > span[data-i18n] { text-decoration-color: var(--gold) !important; }
+.nav-link[aria-current="page"]:hover > span[data-i18n] { text-decoration-color: currentColor !important; }
+
+/* Header theme switch: moon in light (go dark), sun in dark (go light) */
+.theme-toggle { flex: none; }
+.theme-toggle .i { transition: transform 400ms var(--ease-out); }
+.theme-toggle[aria-pressed="true"] .i { transform: rotate(90deg); }
+
+/* Light theme: no dark bands. Quotes ("In their words") sit on the paper grey, the closing call to action on a gold wash */
+:root:not([data-theme="dark"]) :is(.section--ink, .band-cta) {
+  --on-ink: var(--ink); --on-ink-muted: var(--text); --on-ink-faint: var(--slate);
+  color: var(--text);
+}
+:root:not([data-theme="dark"]) .section--ink { background: var(--paper); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+:root:not([data-theme="dark"]) .section--ink .proto-note { border-color: var(--hairline-strong); }
+:root:not([data-theme="dark"]) .band-cta { background: var(--gold-wash); border-top: 1px solid #F3E3A0; }
+:root:not([data-theme="dark"]) .band-cta .arcs circle:not(.is-gold) { stroke: #EAD98F; }
+
+/* Map: Google's embed has no dark style, so dark mode inverts it and turns the hues back,
+   which keeps water blue and parks green on a dark ground */
+:root[data-theme="dark"] .map-frame iframe { filter: invert(.9) hue-rotate(180deg) brightness(.95) contrast(.9); }
+:root[data-theme="dark"] .map-frame { border: 1px solid var(--hairline); }

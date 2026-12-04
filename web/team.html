@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team and Board — PIPS</title>
+<meta name="description" content="The staff, Board and associates of the Prishtina Institute for Political Studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
+<style>
+  /* Staff / Board / Associates bar stays under the menu while you scroll; sections land just below it */
+  .team-bar { position: sticky; top: var(--stick-top, var(--nav-h-compact)); z-index: 20; background: color-mix(in srgb, var(--white) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  :root[data-theme="dark"] .team-bar { background: color-mix(in srgb, var(--page-bg) 92%, transparent); }
+  .team-bar.is-stuck { box-shadow: 0 8px 20px -16px rgba(17,17,17,.4); }
+  .team-block { scroll-margin-top: calc(var(--stick-top, var(--nav-h-compact)) + var(--bar-h, 54px) + 16px); }
+  /* People sliders: one row per group, four portraits in view, the rest a swipe or an arrow away */
+  .rail-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .rail-ctrl { display: flex; align-items: center; gap: 8px; margin-bottom: var(--s-6, 32px); }
+  .rail-ctrl[hidden] { display: none; }
+  .rail-count { font-size: .85rem; color: var(--slate); margin-right: 6px; }
+  .rail-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--hairline-strong); background: var(--white); color: var(--ink); cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), opacity var(--t-fast); }
+  .rail-btn:hover:not(:disabled) { background: var(--gold-tint); border-color: var(--gold-dark); }
+  .rail-btn:disabled { opacity: .35; cursor: default; }
+  .rail-btn .i { width: 18px; height: 18px; }
+  .people-rail { --per: 4; --gap: 24px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); gap: var(--gap);
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; padding-bottom: 4px; }
+  .people-rail::-webkit-scrollbar { display: none; }
+  .people-rail > * { scroll-snap-align: start; }
+  @media (max-width: 1100px) { .people-rail { --per: 3; } }
+  @media (max-width: 760px) { .people-rail { --per: 2.2; --gap: 16px; } }
+  @media (max-width: 480px) { .people-rail { --per: 1.4; } }
+  /* Portraits: one treatment for photos taken in very different places. Black and white with a warm lift,
+     colour on hover; framed the same way, faces near the top */
+  .people-rail .person { gap: 14px; }
+  .people-rail .person-photo { aspect-ratio: 4 / 5; border-radius: 16px; background: var(--paper-2); isolation: isolate; }
+  .people-rail .person-photo img { object-position: 50% 18%; filter: grayscale(1) contrast(1.05) brightness(1.02); transition: filter 500ms var(--ease-out), transform 700ms var(--ease-out); }
+  .people-rail .person-photo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 55%, rgba(17,17,17,.18)); box-shadow: inset 0 0 0 1px rgba(17,17,17,.06); pointer-events: none; transition: opacity 500ms; }
+  .people-rail .person:hover .person-photo img { filter: none; transform: scale(1.03); }
+  .people-rail .person:hover .person-photo::after { opacity: 0; }
+  .people-rail .person-name { font-size: 1.05rem; }
+  .people-rail .person-name::after { content: ""; display: block; width: 24px; height: 2px; margin-top: 8px; background: var(--gold); transition: width 400ms var(--ease-out); }
+  .people-rail .person:hover .person-name::after { width: 48px; }
+</style>
+</head>
+<body data-page="team" data-section="about">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Team and Board</span></nav>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="users"></span></span><h1 data-i18n="team">Team and Board</h1></div>
+      <p class="lede" data-i18n="hTeamL">The staff who run PIPS day to day, and the Board that governs it.</p>
+    </div>
+  </header>
+  <nav class="page-bar team-bar" id="team-bar" aria-label="On this page">
+    <div class="container page-bar-in">
+      <div class="page-tabs"><a href="#staff" aria-current="true" data-i18n="bStaff">Staff</a><a href="#board" data-i18n="bBoard">Board</a><a href="#associates" data-i18n="bAssoc">Associates</a></div>
+    </div>
+  </nav>
+
+  <section class="section team-block" id="staff" aria-labelledby="staff-title">
+    <div class="container">
+      <div class="rail-head"><div class="section-head"><div><h2 id="staff-title">Staff</h2><p>The day-to-day PIPS team.</p></div></div><div class="rail-ctrl" data-for="staff-grid"></div></div>
+      <div class="people-rail" id="staff-grid" aria-label="Staff"></div>
+      <p class="mt-6"><span class="proto-note">Staff bios pending from PIPS</span></p>
+    </div>
+  </section>
+
+  <section class="section section--paper team-block" id="board" aria-labelledby="board-title">
+    <div class="container">
+      <div class="rail-head"><div class="section-head"><div><h2 id="board-title">The Board</h2><p><span id="board-count" class="num"></span> The Board governs the institute and oversees its programs, the School of Politics first among them.</p></div></div><div class="rail-ctrl" data-for="board-grid"></div></div>
+      <div class="people-rail" id="board-grid" aria-label="Board members"></div>
+    </div>
+  </section>
+
+  <section class="section team-block" id="associates" aria-labelledby="assoc-title">
+    <div class="container">
+      <div class="rail-head"><div class="section-head"><div><h2 id="assoc-title">Associates</h2><p>Researchers and practitioners who work with PIPS on programs and publications.</p></div></div><div class="rail-ctrl" data-for="assoc-grid"></div></div>
+      <div class="people-rail" id="assoc-grid" aria-label="Associates"></div>
+    </div>
+  </section>
+
+  <section class="band-cta on-ink" aria-labelledby="cta-title">
+    <span data-arcs="7"></span>
+    <div class="container">
+      <h2 id="cta-title">Work with us.</h2>
+      <div class="row" style="gap:20px"><a class="btn btn-primary" href="careers.html">See careers <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="contact.html">Contact the team <span data-icon="arrow"></span></a></div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R;
+  const board = D.board || [];
+  document.getElementById("staff-grid").innerHTML = (D.staff || []).map(p => R.personCard(p, { contact: true, bio: true })).join("");
+  document.getElementById("board-count").textContent = board.length ? `${board.length} members.` : "";
+  document.getElementById("board-grid").innerHTML = board.map(p => R.personCard(p)).join("");
+  document.getElementById("assoc-grid").innerHTML = (D.associates || []).map(p => R.personCard(p)).join("");
+  // Hide a group with nobody in it yet (the live site has no associates list), and its tab
+  [["staff-grid", "staff"], ["board-grid", "board"], ["assoc-grid", "associates"]].forEach(([g, id]) => {
+    if (document.getElementById(g).children.length) return;
+    document.getElementById(id).hidden = true;
+    const tab = document.querySelector(`#team-bar a[href="#${id}"]`); if (tab) tab.hidden = true;
+  });
+  // Sliders: arrows and a count beside each heading; hidden while everyone fits in view
+  document.querySelectorAll(".rail-ctrl").forEach(ctrl => {
+    const rail = document.getElementById(ctrl.dataset.for), n = rail.children.length;
+    ctrl.innerHTML = `<span class="rail-count num">${n} people</span>
+      <button class="rail-btn" type="button" data-dir="-1" aria-label="Previous">${P.icon("arrow-left")}</button>
+      <button class="rail-btn" type="button" data-dir="1" aria-label="Next">${P.icon("arrow")}</button>`;
+    const [prev, next] = ctrl.querySelectorAll(".rail-btn");
+    // One card per click, landing exactly on a card edge
+    const step = () => rail.children.length > 1 ? rail.children[1].offsetLeft - rail.children[0].offsetLeft : rail.clientWidth;
+    const sync = () => {
+      ctrl.hidden = rail.scrollWidth <= rail.clientWidth + 2;
+      prev.disabled = rail.scrollLeft <= 2;
+      next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+    };
+    ctrl.addEventListener("click", e => { const b = e.target.closest("[data-dir]"); if (b) { const w = step(); rail.scrollTo({ left: (Math.round(rail.scrollLeft / w) + +b.dataset.dir) * w, behavior: "smooth" }); } });
+    rail.addEventListener("scroll", sync, { passive: true }); addEventListener("resize", sync); sync();
+  });
+  // Sticky bar: sit exactly under the menu, and follow the section in view
+  const bar = document.getElementById("team-bar"), hdr = document.getElementById("site-header");
+  const tabs = [...bar.querySelectorAll(".page-tabs a")];
+  const blocks = tabs.map(a => document.querySelector(a.getAttribute("href")));
+  function onScroll() {
+    const top = hdr ? Math.round(hdr.getBoundingClientRect().bottom) : 76;
+    document.documentElement.style.setProperty("--stick-top", top + "px");
+    document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
+    bar.classList.toggle("is-stuck", bar.getBoundingClientRect().top <= top + 1 && scrollY > 0);
+    const line = top + bar.offsetHeight + 40;
+    let cur = 0; blocks.forEach((b, i) => { if (b && b.getBoundingClientRect().top <= line) cur = i; });
+    if (innerHeight + scrollY >= document.body.scrollHeight - 4) cur = blocks.length - 1 - (blocks[blocks.length - 1].getBoundingClientRect().top > line + innerHeight / 2 ? 1 : 0);
+    tabs.forEach((a, i) => i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  }
+  addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); setTimeout(onScroll, 60);
+  // Tab click: land the section right under the bar (the page's own scroll padding would add a gap)
+  tabs.forEach((a, i) => a.addEventListener("click", e => {
+    e.preventDefault();
+    const b = blocks[i]; if (!b) return;
+    const target = () => b.getBoundingClientRect().top + scrollY - ((hdr ? hdr.getBoundingClientRect().bottom : 76) + bar.offsetHeight) + 1;
+    scrollTo({ top: target(), behavior: "smooth" });
+    // The menu bar shrinks once the page scrolls; settle on the exact spot when the scroll ends
+    addEventListener("scrollend", () => { const t = target(); if (Math.abs(t - scrollY) > 2) scrollTo({ top: t, behavior: "smooth" }); }, { once: true });
+    history.replaceState(null, "", a.getAttribute("href"));
+  }));
+  P.hydrateIcons(); window.PIPS_observe();
+  /* Arriving on #board or #associates: jump again once the cards have rendered */
+  if (location.hash) { const t = document.querySelector(location.hash); t && t.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>
