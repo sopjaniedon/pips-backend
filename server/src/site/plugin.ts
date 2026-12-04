@@ -7,6 +7,8 @@ import { siteData, articleDetail, docUrl, fmtDate, CAT, dataFor } from "./data.j
 import { LISTS, listPage, type ListKey, type ListQuery } from "./lists.js";
 import { publicCsp, renderPage, template } from "./render.js";
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { clientScript, translateHtml } from "./i18n.js";
 import { BOT_UA, legacyKey, normPath } from "../lib/legacy.js";
 import { pageForms } from "../forms/plugin.js";
@@ -178,17 +180,29 @@ export async function sitePlugin(app: FastifyInstance) {
   app.get("/en/:file.html", fileRedirect("en"));
 
   // ─── Public files (content-addressed storage; private bucket never served here) ───
+  // Development without the stored files: fetch a public file the database knows about from MEDIA_FALLBACK_URL
+  const missing = (storageKey: string) => !!config.MEDIA_FALLBACK_URL && !existsSync(join(storageDir, storageKey));
+  async function sendFallback(req: FastifyRequest, reply: FastifyReply) {
+    const res = await fetch(new URL(req.url, config.MEDIA_FALLBACK_URL)).catch(() => null);
+    if (!res?.ok) return reply.callNotFound();
+    for (const h of ["content-type", "content-disposition"]) { const v = res.headers.get(h); if (v) reply.header(h, v); }
+    return reply.header("Cache-Control", "no-cache").send(Buffer.from(await res.arrayBuffer()));
+  }
   async function sendStored(reply: FastifyReply, storageKey: string, mime: string, opts: { download?: string } = {}) {
+    // A missing file must not be cached: the long cache header goes only on a file that is there
+    if (!existsSync(join(storageDir, storageKey))) return reply.callNotFound();
     reply.header("Cache-Control", "public, max-age=31536000, immutable").type(mime);
     if (opts.download) reply.header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(opts.download)}`);
     return reply.sendFile(storageKey, storageDir);
   }
   app.get<{ Params: { id: string; name: string } }>("/files/:id/:name", async (req, reply) => {
     const f = await db.file.findFirst({ where: { id: Number(req.params.id) || -1, bucket: "PUBLIC" } });
+    if (f && missing(f.storageKey)) return sendFallback(req, reply);
     return f ? sendStored(reply, f.storageKey, f.mime) : reply.callNotFound();
   });
   app.get<{ Params: { id: string; kind: string; name: string } }>("/files/:id/v/:kind/:name", async (req, reply) => {
     const v = await db.fileVariant.findFirst({ where: { fileId: Number(req.params.id) || -1, kind: req.params.kind, file: { bucket: "PUBLIC" } } });
+    if (v && missing(v.storageKey)) return sendFallback(req, reply);
     return v ? sendStored(reply, v.storageKey, v.mime) : reply.callNotFound();
   });
 
@@ -196,6 +210,8 @@ export async function sitePlugin(app: FastifyInstance) {
   app.get<{ Params: { id: string; name: string }; Querystring: { inline?: string } }>("/docs/:id/:name", async (req, reply) => {
     const d = await db.document.findFirst({ where: { id: Number(req.params.id) || -1, visible: true, file: { bucket: "PUBLIC" } }, include: { file: true } });
     if (!d?.file) return reply.callNotFound();
+    if (missing(d.file.storageKey)) return sendFallback(req, reply);
+    if (!existsSync(join(storageDir, d.file.storageKey))) return reply.callNotFound();
     if (!isBot(req) && !req.headers.range) await db.document.update({ where: { id: d.id }, data: { downloadCount: { increment: 1 } } });
     const name = d.fileName.replace(/\.resources$/i, "");
     reply.header("Cache-Control", "public, max-age=86400").type(d.file.mime);

@@ -41,6 +41,8 @@ pnpm --filter @pips/server dev           # http://127.0.0.1:8080
 
 Set `WEB_DIR` in `.env` to the frontend root. The default is `./web`, resolved from the repository root. A sibling checkout is `WEB_DIR=../pips-web`. Restart the API after changing it.
 
+A laptop with a database dump but no stored files can set `MEDIA_FALLBACK_URL` (for example the staging site) in `.env`. Public photos and documents missing from `STORAGE_DIR` are then fetched from that server when a page asks for them; nothing is copied. It is refused in production.
+
 `GET /health` returns `{ "status": "ok", "db": "ok" }` when the database is up.
 
 In this repository the frontend is `web/` (the default `WEB_DIR`): the public templates, `assets/`, `i18n/sq.json` and the admin in `web/admin/`.
