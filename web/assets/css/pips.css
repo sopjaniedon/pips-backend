@@ -1603,3 +1603,19 @@ details.filter-group:not([open]) { padding-bottom: 14px; margin-bottom: 14px; }
 .work--stat { grid-template-columns: 52px minmax(140px, .7fr) minmax(0, 1.6fr) 200px; }
 .work--stat p { display: grid; gap: 10px; }
 @media (max-width: 1000px) { .work--stat { grid-template-columns: 52px 1fr; } }
+
+/* Article text from the admin (activity and publication pages): images, tables and embeds stay inside the column */
+.act-body img, .doc-body img { max-width: 100%; height: auto; border-radius: var(--r-m); }
+.act-body table, .doc-body table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.act-body td, .act-body th, .doc-body td, .doc-body th { border: 1px solid var(--hairline); padding: 8px 10px; text-align: left; vertical-align: top; }
+.act-body a, .doc-body a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.act-body > :first-child, .doc-body > :first-child { margin-top: 0; }
+.video-embed { position: relative; aspect-ratio: 16 / 9; margin: 0 0 16px; border-radius: var(--r-m); overflow: hidden; background: var(--paper-2); }
+.video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.doc-list a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--r-m); color: var(--ink); text-decoration: none; }
+.doc-list a:hover { border-color: var(--gold); }
+.doc-list span { flex: 1; min-width: 0; font-weight: 600; }
+.doc-list small { color: var(--slate); white-space: nowrap; }
+.pdf-frame { height: min(85vh, 1000px); border: 1px solid var(--hairline); border-radius: var(--r-m); overflow: hidden; background: var(--paper-2); }
+.pdf-frame iframe { width: 100%; height: 100%; border: 0; display: block; }

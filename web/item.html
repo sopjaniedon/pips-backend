@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=60">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
@@ -45,16 +45,23 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=50"></script>
+<script src="assets/js/app.js?v=51"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc, icon = P.icon;
+  // The server names the document (PIPS_PAGE.id, .type) and sends its full text, PDF and attachments (PIPS_PAGE.item)
+  const PAGE = window.PIPS_PAGE || {};
   const qs = new URLSearchParams(location.search);
-  const isRes = qs.get("type") !== "publication";
+  const isRes = (PAGE.type || qs.get("type")) !== "publication";
   const coll = (isRes ? D.research : D.publications) || [];
-  const item = coll.find(x => x.id === qs.get("id")) || coll[0];
+  const id = PAGE.id || qs.get("id");
+  const item = coll.find(x => x.id === id) || (PAGE.item ? Object.assign({ id, kind: isRes ? "Research" : "Publication" }, PAGE.item) : null);
+  const it = PAGE.item || {};
+  const docs = it.documents || [];
+  const photos = it.gallery || [], photoThumbs = it.galleryThumbs || photos;
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   document.body.dataset.section = isRes ? "research" : "about";
   // re-mark the active nav item now that the section is known
   document.querySelectorAll(".nav-link").forEach(a => { if (a.getAttribute("href") === (isRes ? "research.html" : "about.html")) a.setAttribute("aria-current", "page"); });
@@ -65,13 +72,6 @@
   const topics = isRes ? (item.topics && item.topics.length ? item.topics : [item.topic]) : [];
   const authors = item.authors || [];
 
-  // Synthetic preview pages built from the item's own summary (the real PDF renders here in production)
-  const sentences = (item.summary || "").split(/(?<=\.)\s+/).filter(Boolean);
-  const pages = [
-    { h: "Introduction", p: sentences.slice(0, 2), lines: 10 },
-    { h: isRes ? "Context and findings" : "Overview", p: sentences.slice(2, 4).length ? sentences.slice(2, 4) : sentences.slice(0, 1), lines: 14 },
-    { h: isRes ? "Recommendations" : "Next steps", p: [sentences[sentences.length - 1] || ""], lines: 12 }
-  ];
 
   const related = coll.filter(x => x !== item && (isRes ? (x.topics || [x.topic]).some(t => topics.includes(t)) : x.kind === item.kind)).slice(0, 3);
   const relatedFill = [...related, ...coll.filter(x => x !== item && !related.includes(x))].slice(0, 3);
@@ -90,7 +90,6 @@
         <div class="meta-row">
           <span>${icon("calendar")}<span class="num">${esc(item.date || item.year)}</span></span>
           ${authors.length ? `<span>${icon("user")}${esc(authors.join(", "))}</span>` : `<span>${icon("users")}PIPS research team</span>`}
-          <span>${icon("globe")}EN · SQ · SR</span>
         </div>
       </div>
       ${R.coverBox(item, true)}
@@ -100,16 +99,15 @@
   <section class="section">
     <div class="container read-layout">
       <div>
-        <h2 style="font-size:1.1rem;font-stretch:100%;color:var(--slate);font-weight:700">${isRes ? "Abstract" : "Summary"}</h2>
-        <p class="abstract">${esc(item.summary || "")}</p>
-        <div class="viewer-head">
-          <h2>Read the full document</h2>
-          <span class="proto-note">Preview — the real PDF renders here</span>
-        </div>
-        ${R.pdfViewer(item, pages)}
+        ${it.bodyHtml ? `<div class="prose doc-body" data-no-i18n>${it.bodyHtml}</div>`
+          : `<h2 style="font-size:1.1rem;font-stretch:100%;color:var(--slate);font-weight:700">${isRes ? "Abstract" : "Summary"}</h2><p class="abstract">${esc(item.summary || "")}</p>`}
+        ${it.pdfInline ? `<div class="viewer-head"><h2>Read the full document</h2></div>
+        <div class="pdf-frame"><iframe src="${esc(it.pdfInline)}" title="${esc(item.title)} (PDF)" loading="lazy"></iframe></div>` : ""}
+        ${photos.length ? `<h2 class="mt-7">Photos</h2><div class="gallery" data-lightbox>${photos.map((g, k) => `<button type="button" aria-label="Open photo ${k + 1}" data-full="${esc(g)}"><img src="${esc(photoThumbs[k] || g)}" alt="${esc(item.title)}, photo ${k + 1}" loading="lazy" data-fb="default"></button>`).join("")}</div>` : ""}
+        ${docs.length > 1 || (docs.length && !it.pdfInline) ? `<h2 class="mt-7">Documents</h2><ul class="doc-list">${docs.map(d => `<li><a href="${esc(d.url)}">${icon("download")}<span>${esc(d.title)}</span><small class="num">${esc((d.ext || "").toUpperCase())}${d.size ? " · " + kb(d.size) : ""}</small></a></li>`).join("")}</ul>` : ""}
         <div class="pdf-actions">
           ${item.pdf ? `<a class="btn btn-secondary" href="${esc(item.pdf)}" target="_blank" rel="noopener">${icon("download")} Download PDF</a>` : `<button class="btn btn-secondary" type="button" disabled>${icon("download")} PDF not available</button>`}
-          <span class="small">Reading here never requires a download.</span>
+          ${it.pdfInline ? `<span class="small">Reading here never requires a download.</span>` : ""}
         </div>
       </div>
       <aside class="read-aside" aria-label="About this document">
@@ -152,7 +150,7 @@
   const copy = (txt, msg) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => P.toast(msg), () => P.toast("Select and copy the text manually."));
   root.querySelector("[data-cite]").addEventListener("click", () => copy(cite, "Citation copied."));
   root.querySelector("[data-link]").addEventListener("click", () => copy(location.href, "Link copied."));
-  P.hydrateIcons(); window.PIPS_observe(); P.initPdf();
+  P.hydrateIcons(); window.PIPS_observe(); P.initLightbox();
 })();
 </script>
 </body>
