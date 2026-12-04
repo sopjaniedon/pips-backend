@@ -599,6 +599,18 @@
       "$1 aktivitete"
     ],
     [
+      "^(\\d+) more papers, newest first$",
+      "$1 punime të tjera, më të rejat në fillim"
+    ],
+    [
+      "^(\\d+) publications?$",
+      "$1 publikime"
+    ],
+    [
+      "^(\\d+) research papers?$",
+      "$1 punime kërkimore"
+    ],
+    [
       "^(\\d+) results$",
       "$1 rezultate"
     ],
