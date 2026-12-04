@@ -217,6 +217,12 @@ Lists: `activities`, `publications`, `research` (anything else is a 404). Filter
 
 `count` is how many items that option would give with the other filters on. Publications and Research return their latest item as `featured` (and leave it out of `items`) while nothing is filtered.
 
+### Careers
+
+Job ads are articles in the category **Karriera**: title, summary (the short description), subtitle (type and place, e.g. "Full-time · Prishtina"), body (the full description) and **expiry date** (the deadline: an expired ad disappears by itself). The careers page receives them as `PIPS_PAGE.jobs` (`id`, `title`, `type`, `summary`, `bodyHtml`, `deadline`). An ad's own article address redirects to the careers page.
+
+Applications go to the form `careers` (Admin › Applications, its own tab) with `name`, `email`, `phone`, `role` (the job title or "General / Open Call"), `cv` (PDF or Word, 10 MB) and `note`, through the same `POST /api/public/forms/careers/submissions` as the apply form (`PIPS_PAGE.form`, `PIPS_PAGE.formToken`). Its two emails, the notice to info@pips-ks.org and the confirmation to the applicant, are switched off; turn them on in Admin › Forms. The page says CVs are kept for 12 months: they are deleted by hand in the admin.
+
 ### Contact form
 
 The contact template receives `PIPS_PAGE.contact` (`fields`, `maxMessage`) and `PIPS_PAGE.formToken`. Field visibility is `required`, `optional`, or `hidden`, chosen in the admin. Hidden fields must be sent as empty strings.

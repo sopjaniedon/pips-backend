@@ -144,6 +144,8 @@ export async function sitePlugin(app: FastifyInstance) {
     if (!d) return reply.callNotFound();
     const a = d.article;
     if (a.detailType === "LINK" && a.linkUrl) return reply.redirect(a.linkUrl, 302);
+    // Job ads (category "Karriera") are shown on the Careers page, not as articles
+    if (await db.articleCategory.findFirst({ where: { articleId: a.id, category: { translations: { some: { slug: "karriera" } } } } })) return reply.redirect(pagePath("careers", lang), 302);
     if (a.detailType === "NONE") return reply.redirect(pagePath(d.kind === "activity" ? "activities" : "publications", lang), 302);
     const canonical = articlePath(d.kind, lang, a.id, d.tr.slug);
     if (d.kind !== section || (req.params.slug && decodeURIComponent(req.params.slug) !== d.tr.slug)) return reply.redirect(canonical, 301);

@@ -28,10 +28,6 @@
     <div class="container">
       <div class="section-head">
         <div><h2 id="open-title">Open positions</h2><p class="num" id="open-count"></p></div>
-        <div class="tabs" role="group" aria-label="Preview state">
-          <button class="tab" type="button" aria-selected="true" data-state="open">With openings</button>
-          <button class="tab" type="button" aria-selected="false" data-state="empty">Empty state</button>
-        </div>
       </div>
       <div id="roles"></div>
     </div>
@@ -43,20 +39,22 @@
         <h2 id="form-title">Apply or send your CV</h2>
         <p class="lede">Applying for a listed role? Pick it below. No fitting role right now? Choose “General / Open Call” and we'll reach out when something opens.</p>
         <div class="notice mt-5"><span data-icon="lock"></span><p>Your CV is only seen by the PIPS team and kept for 12 months unless you ask us to delete it sooner.</p></div>
-        <span class="proto-note mt-4">Retention period to confirm with PIPS</span>
       </div>
-      <form class="wizard-card" data-demo="Application received. We'll be in touch." novalidate>
+      <!-- Sent to the backend form "careers" (Admin › Forms); the CV is stored privately -->
+      <form class="wizard-card" id="careers-form" novalidate>
         <div class="field-row">
-          <div class="field"><label for="c-name">Full name<span class="req">*</span></label><input class="input" id="c-name" required autocomplete="name"><span class="help err">Please enter your name.</span></div>
-          <div class="field"><label for="c-email">Email<span class="req">*</span></label><input class="input" id="c-email" type="email" required autocomplete="email"><span class="help err">Enter a valid email, like name@example.com.</span></div>
-          <div class="field"><label for="c-phone">Phone</label><input class="input" id="c-phone" type="tel" autocomplete="tel" placeholder="+383"></div>
-          <div class="field"><label for="c-role">Role<span class="req">*</span></label><select class="select" id="c-role" required></select><span class="help err">Choose a role or the open call.</span></div>
-          <div class="field field-span"><span class="label">CV<span class="req">*</span></span>
-            <div class="dropzone" tabindex="0" role="button" aria-label="Upload CV"><span data-icon="upload" class="i-lg"></span><b>Drop your CV here, or click to browse</b><p class="small">PDF or Word, up to 10 MB</p><input type="file" accept=".pdf,.doc,.docx"></div>
-            <div class="file-out"></div>
+          <div class="field" data-code="name"><label for="c-name">Full name<span class="req">*</span></label><input class="input" id="c-name" required autocomplete="name"><span class="help err">Please enter your name.</span></div>
+          <div class="field" data-code="email"><label for="c-email">Email<span class="req">*</span></label><input class="input" id="c-email" type="email" required autocomplete="email"><span class="help err">Enter a valid email, like name@example.com.</span></div>
+          <div class="field" data-code="phone"><label for="c-phone">Phone</label><input class="input" id="c-phone" type="tel" autocomplete="tel" placeholder="+383"></div>
+          <div class="field" data-code="role"><label for="c-role">Role<span class="req">*</span></label><select class="select" id="c-role" required></select><span class="help err">Choose a role or the open call.</span></div>
+          <div class="field field-span" data-code="cv"><span class="label">CV<span class="req">*</span></span>
+            <div class="dropzone" tabindex="0" role="button" aria-label="Upload CV"><span data-icon="upload" class="i-lg"></span><b>Drop your CV here, or click to browse</b><p class="small">PDF or Word, up to 10 MB</p><input type="file" id="c-cv" accept=".pdf,.doc,.docx"></div>
+            <div class="file-out"></div><span class="help err" id="c-cv-err">Attach your CV as a PDF or Word file.</span>
           </div>
-          <div class="field field-span"><label for="c-note">Cover note <span class="text-slate">(optional)</span></label><textarea class="textarea" id="c-note" placeholder="A few lines on why PIPS, and what you'd bring."></textarea></div>
+          <div class="field field-span" data-code="note"><label for="c-note">Cover note <span class="text-slate">(optional)</span></label><textarea class="textarea" id="c-note" placeholder="A few lines on why PIPS, and what you'd bring."></textarea></div>
         </div>
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="hp-website">Website</label><input id="hp-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="step-alert" id="c-fail" hidden role="alert"><span data-icon="info"></span><p></p></div>
         <div class="wizard-nav"><span class="small">Fields marked * are required.</span><button class="btn btn-primary" type="submit">Send application <span data-icon="arrow" class="i-arrow"></span></button></div>
         <div class="notice notice--success mt-4 form-success" hidden><span data-icon="check"></span><p>Thanks, your application is in. We reply to every candidate.</p></div>
       </form>
@@ -69,6 +67,15 @@
 <style>
   .field .help.err { display: none; } .field.is-error .help.err { display: block; }
   .form-success[hidden] { display: none; }
+  /* The same red box as the apply form's */
+  .step-alert { display: flex; gap: 12px; margin-top: 18px; padding: 14px 18px; border-radius: var(--r-m); border: 1px solid var(--red); border-left-width: 4px; background: #FDF3F2; color: var(--ink); font-size: .9rem; }
+  .step-alert p { margin: 0; }
+  :root[data-theme="dark"] .step-alert { background: rgba(248,113,113,.1); }
+  .step-alert[hidden] { display: none; }
+  .field.is-error .dropzone { border-color: var(--red); }
+  .role-more { margin-top: 10px; }
+  .role-more summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .role-more .prose { margin-top: 10px; }
   .role { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 28px 0; border-bottom: 1px solid var(--hairline); }
   .role:first-child { border-top: 2px solid var(--ink); }
   .role h3 { margin: 8px 0 6px; font-size: 1.4rem; font-stretch: 110%; }
@@ -83,35 +90,95 @@
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
-  const P = window.PIPS, esc = P.esc;
-  const ROLES = [
-    { id: "project-officer", title: "Project Officer", summary: "Coordinate School of Politics seminars and regional dialogue events, from logistics to reporting to donors.", deadline: "15 Nov 2026", type: "Full-time · Prishtina" }
-  ];
-  const sel = document.getElementById("c-role");
-  function fillSelect(roles) {
-    sel.innerHTML = `<option value="">Select…</option>` + roles.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join("") + `<option value="open-call">General / Open Call</option>`;
+  const P = window.PIPS, esc = P.esc, $ = (q, r = document) => r.querySelector(q);
+  const PAGE = window.PIPS_PAGE || {};
+  // Open positions are the live articles in the admin category "Karriera"; an expired one is gone by itself
+  const JOBS = PAGE.jobs || [];
+  const OPEN_CALL = "General / Open Call";
+  const sel = $("#c-role");
+  sel.innerHTML = `<option value="">Select…</option>` + JOBS.map(j => `<option>${esc(j.title)}</option>`).join("") + `<option>${OPEN_CALL}</option>`;
+
+  const box = $("#roles");
+  $("#open-count").textContent = JOBS.length ? `${JOBS.length} open ${JOBS.length === 1 ? "position" : "positions"}` : "";
+  box.innerHTML = JOBS.length ? JOBS.map(j => `<article class="role reveal">
+      <div><h3>${esc(j.title)}</h3>${j.summary ? `<p>${esc(j.summary)}</p>` : ""}
+        <div class="meta-row">${j.type ? `<span>${P.icon("clock")} ${esc(j.type)}</span>` : ""}${j.deadline ? `<span class="deadline num">${P.icon("calendar")} Deadline <b>${esc(j.deadline)}</b></span>` : ""}</div>
+        ${j.bodyHtml ? `<details class="role-more"><summary>Full description</summary><div class="prose" data-no-i18n>${j.bodyHtml}</div></details>` : ""}</div>
+      <a class="btn btn-primary" href="#apply-form" data-role="${esc(j.title)}">Apply <span data-icon="arrow" class="i-arrow"></span></a></article>`).join("")
+    : `<div class="empty-state"><div class="ring-stack"></div><h3>No open positions right now</h3><p class="text-slate">Send us your CV below and we'll reach out when something opens.</p><a class="btn btn-secondary mt-4" href="#apply-form" data-role="${OPEN_CALL}">Send your CV</a></div>`;
+  box.querySelectorAll("[data-role]").forEach(a => a.addEventListener("click", () => { sel.value = a.dataset.role; setTimeout(() => $("#c-name").focus({ preventScroll: true }), 600); }));
+
+  /* ---------- Send: multipart to the backend, with its token and honeypot (as the apply form) ---------- */
+  const form = $("#careers-form"), btn = $("[type=submit]", form), fail = $("#c-fail");
+  let token = PAGE.formToken;
+  const FAIL = {
+    tooFast: "Please wait a moment and send again.", expired: "This page has expired. Reload it and send again.",
+    closed: "Applications are closed at the moment.", network: "Your application could not be sent. Check your connection and try again.",
+    rate: "Too many attempts. Please try again in an hour.", invalid: "Some answers need another look.",
+  };
+  const cvInput = $("#c-cv");
+  const showFail = msg => { fail.hidden = false; $("p", fail).textContent = msg; fail.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  function check() {
+    const bad = {};
+    if (!$("#c-name").value.trim()) bad.name = 1;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#c-email").value.trim())) bad.email = 1;
+    if (!sel.value) bad.role = 1;
+    const f = cvInput.files[0];
+    if (!f || !/\.(pdf|docx?)$/i.test(f.name) || f.size > 10 * 1024 * 1024) bad.cv = 1;
+    return bad;
   }
-  function render(state) {
-    const box = document.getElementById("roles");
-    const roles = state === "empty" ? [] : ROLES;
-    document.getElementById("open-count").textContent = roles.length ? `${roles.length} open position` : "";
-    fillSelect(roles);
-    if (!roles.length) {
-      box.innerHTML = `<div class="empty-state"><div class="ring-stack"></div><h3>No open positions right now</h3><p class="text-slate">Send us your CV below and we'll reach out when something opens.</p><a class="btn btn-secondary mt-4" href="#apply-form" data-role="open-call">Send your CV</a></div>`;
-    } else {
-      box.innerHTML = roles.map(r => `<article class="role reveal">
-        <div><span class="proto-note">Sample listing</span><h3>${esc(r.title)}</h3><p>${esc(r.summary)}</p>
-          <div class="meta-row"><span>${P.icon("clock")} ${esc(r.type)}</span><span class="deadline num">${P.icon("calendar")} Deadline <b>${esc(r.deadline)}</b></span></div></div>
-        <a class="btn btn-primary" href="#apply-form" data-role="${r.id}">Apply <span data-icon="arrow" class="i-arrow"></span></a></article>`).join("");
+  function mark(bad) {
+    form.querySelectorAll(".field[data-code]").forEach(fld => fld.classList.toggle("is-error", !!bad[fld.dataset.code]));
+    const first = form.querySelector(".field.is-error input, .field.is-error select, .field.is-error .dropzone");
+    if (first) first.focus();
+  }
+  function payload() {
+    const fd = new FormData();
+    fd.append("name", $("#c-name").value); fd.append("email", $("#c-email").value); fd.append("phone", $("#c-phone").value);
+    fd.append("role", sel.value); fd.append("note", $("#c-note").value);
+    if (cvInput.files[0]) fd.append("cv", cvInput.files[0], cvInput.files[0].name);
+    fd.append("website", $("#hp-website").value);
+    fd.append("_t", token || "");
+    return fd;
+  }
+  const send = onProgress => new Promise(resolve => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/public/forms/careers/submissions");
+    x.upload.onprogress = e => e.lengthComputable && onProgress(Math.round(e.loaded / e.total * 100));
+    x.onload = () => { let body = {}; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ } resolve({ status: x.status, body }); };
+    x.onerror = () => resolve({ status: 0, body: {} });
+    x.send(payload());
+  });
+  form.addEventListener("input", e => { const fld = e.target.closest(".field.is-error"); if (fld) fld.classList.remove("is-error"); });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    fail.hidden = true;
+    const bad = check();
+    if (Object.keys(bad).length) return mark(bad);
+    const label = btn.innerHTML;
+    btn.disabled = true;
+    const busy = p => { btn.innerHTML = `<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Sending <span class="num">${p}%</span>`; };
+    busy(0);
+    let res = await send(busy);
+    if (res.status === 400 && (res.body.error === "tooFast" || res.body.error === "expired")) {
+      // A fresh token (waiting out the minimum time if needed), then one more try
+      if (res.body.error === "tooFast") await new Promise(ok => setTimeout(ok, 3200));
+      try { token = (await (await fetch("/api/public/forms/careers", { cache: "no-store" })).json()).token; } catch (err) { /* keep the old one */ }
+      if (res.body.error === "tooFast") await new Promise(ok => setTimeout(ok, 3200));
+      res = await send(busy);
     }
-    box.querySelectorAll("[data-role]").forEach(a => a.addEventListener("click", () => { sel.value = a.dataset.role; setTimeout(() => document.getElementById("c-name").focus({ preventScroll: true }), 600); }));
-    P.hydrateIcons(box); window.PIPS_observe(box);
-  }
-  document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-state]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-    render(b.dataset.state);
-  }));
-  render("open");
+    btn.disabled = false; btn.innerHTML = label;
+    if (res.status === 200 && res.body.ok) {
+      form.reset();
+      form.querySelectorAll(".file-out").forEach(o => { o.innerHTML = ""; });
+      form.querySelectorAll(".dropzone").forEach(d => { d.hidden = false; });
+      const ok = $(".form-success", form); ok.hidden = false; ok.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if ((res.status === 422 || res.status === 413) && res.body.errors) { mark(res.body.errors); return showFail(FAIL.invalid); }
+    showFail(FAIL[res.status === 0 ? "network" : res.status === 429 ? "rate" : res.status === 410 ? "closed" : res.body.error] || FAIL.network);
+  });
+
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

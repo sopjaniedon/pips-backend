@@ -113,6 +113,25 @@ test("apply form: steps from the DigForm definition; submitting with gaps lists 
   await expect(page.locator("#stepper .step.is-missing")).not.toHaveCount(0);
 });
 
+test("careers: an application with a CV reaches the backend", async ({ page, baseURL }) => {
+  // It stores a real application: only against a local server, never staging or live
+  test.skip(!/localhost|127\.0\.0\.1/.test(baseURL ?? ""), "sends a real application");
+  test.setTimeout(60_000);
+  await page.goto("/en/about-us/careers");
+  // Empty form: the required fields are marked, nothing is sent
+  await page.locator("#careers-form [type=submit]").click();
+  await expect(page.locator('#careers-form .field[data-code="name"]')).toHaveClass(/is-error/);
+  await expect(page.locator('#careers-form .field[data-code="cv"]')).toHaveClass(/is-error/);
+  await page.fill("#c-name", "E2E Test Applicant");
+  await page.fill("#c-email", "e2e-careers@pips.test");
+  await page.locator("#c-role").selectOption({ index: (await page.locator("#c-role option").count()) - 1 });
+  await page.setInputFiles("#c-cv", { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n") });
+  const sent = page.waitForResponse(r => r.url().includes("/api/public/forms/careers/submissions") && r.status() === 200, { timeout: 30_000 });
+  await page.locator("#careers-form [type=submit]").click();
+  expect((await (await sent).json()).ok).toBe(true);
+  await expect(page.locator("#careers-form .form-success")).toBeVisible();
+});
+
 test("contact form: required fields are checked in the browser", async ({ page }) => {
   await page.goto("/kontakti");
   await page.locator("form.cf-card [type=submit]").click();

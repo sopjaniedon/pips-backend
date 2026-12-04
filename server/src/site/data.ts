@@ -182,6 +182,22 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
   return value;
 }
 
+/** Open positions for the Careers page: live articles in the category "Karriera"; the expiry date is the deadline. */
+export async function careerJobs(db: PrismaClient, lang: Lang) {
+  const rows = await db.article.findMany({
+    where: { ...liveWhere(new Date()), categories: { some: { category: { translations: { some: { slug: "karriera", lang: "sq" } } } } } },
+    include: { translations: true }, orderBy: { publishAt: "desc" },
+  });
+  return rows.flatMap(a => {
+    const tr = pickTranslation(a, lang);
+    if (!tr) return [];
+    return [{
+      id: String(a.id), title: tr.t.title, type: tr.t.subtitle ?? "", summary: excerpt(text(tr.t.summary) || tr.t.bodyText, 400),
+      bodyHtml: tr.t.bodyHtml || null, deadline: a.expireAt ? fmtDate(a.expireAt, lang) : null,
+    }];
+  });
+}
+
 /** Detail payload for one article (body, gallery, documents). Not cached: also used for view counting. */
 export async function articleDetail(db: PrismaClient, id: number, lang: Lang) {
   const a = await db.article.findFirst({

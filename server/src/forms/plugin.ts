@@ -1,4 +1,4 @@
-// Public form endpoints: the School of Politics application (DigForm) and the contact form (DNN Feedback).
+// Public form endpoints: the School of Politics application (DigForm), the Careers form and the contact form (DNN Feedback).
 import type { FastifyInstance } from "fastify";
 import multipart from "@fastify/multipart";
 import { z } from "zod";
@@ -8,7 +8,8 @@ import { createMailer } from "../lib/mailer.js";
 import { paths } from "../lib/paths.js";
 import { safeName, spool } from "../lib/storage.js";
 import { HONEYPOT, checkToken, issueToken, looksLikeSpam } from "../lib/antispam.js";
-import { APPLY_FORM, currentNotice, formDto, loadForm } from "./definition.js";
+import { APPLY_FORM, CAREERS_FORM, currentNotice, formDto, loadForm } from "./definition.js";
+import { careerJobs } from "../site/data.js";
 import { discardAll, sendActions, store, validate, type Incoming } from "./submit.js";
 
 const MAX_FILE = 10 * 1024 * 1024;
@@ -30,6 +31,11 @@ export async function pageForms(app: FastifyInstance, pageKey: string, lang: "sq
     const form = await loadForm(db, APPLY_FORM[lang]);
     if (!form) return {};
     return { form: await formDto(db, form), formToken: issueToken(config.SESSION_SECRET, form.key) };
+  }
+  if (pageKey === "careers") {
+    const form = await loadForm(db, CAREERS_FORM);
+    const jobs = await careerJobs(db, lang);
+    return { jobs, ...(form ? { form: await formDto(db, form), formToken: issueToken(config.SESSION_SECRET, form.key) } : {}) };
   }
   if (pageKey === "contact") {
     const s = await contactSettings(db, lang);
