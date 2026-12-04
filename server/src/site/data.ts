@@ -70,7 +70,7 @@ function activityDto(a: ArticleRow, lang: Lang) {
     id: String(a.id), href: href(a, "activity", lang, tr.t.slug), external: a.detailType === "LINK",
     title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
     category: progs[0] ? progName(progs[0], lang) : lang === "en" ? "Activity" : "Aktivitet",
-    program: progs[0]?.key ?? null, programs: progs.map(p => p.key),
+    program: progs[0]?.key ?? null, programs: progs.map(p => p.key), areas: progs.filter(p => p.isArea).map(p => p.key),
     date: fmtDate(a.publishAt, lang), iso: a.publishAt.toISOString().slice(0, 10), year: a.publicationYear ?? a.publishAt.getUTCFullYear(),
     location: null, excerpt: excerpt(summary), image: a.showCover ? img(a.cover, "w1600") : null, thumb: img(a.cover, "w800"),
     featured: a.featured, views: a.viewCount, donors: [] as string[], url: null,
@@ -87,6 +87,7 @@ function publicationDto(a: ArticleRow, lang: Lang) {
     title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
     kind: a.analyticalType ?? (lang === "en" ? "Publication" : "Publikim"), analytical: !!a.analyticalType,
     topic: progs[0] ?? (lang === "en" ? "General" : "Të përgjithshme"), topics: progs, programs: a.programs.map(p => p.program.key),
+    areas: a.programs.filter(p => p.program.isArea).map(p => p.program.key),
     authors: [] as string[], year: a.publicationYear ?? a.publishAt.getUTCFullYear(),
     date: fmtDate(a.publishAt, lang), iso: a.publishAt.toISOString().slice(0, 10),
     summary: excerpt(text(tr.t.summary) || tr.t.bodyText, 420), cover: img(a.cover, "w800"),
@@ -145,6 +146,14 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     return { key: p.key, name, since: null, summary: tr ? excerpt(text(tr.t.summary) || tr.t.bodyText, 600) : "" };
   });
 
+  // Policy Areas: the programs flagged isArea, in admin order. Each area page's text is the HTML block "area.<key>".
+  const areaBlocks = await db.htmlBlock.findMany({ where: { key: { startsWith: "area." }, isLive: true } });
+  const blockHtml = (key: string) => (areaBlocks.find(b => b.key === key && b.lang === lang) ?? areaBlocks.find(b => b.key === key && b.lang === "sq") ?? areaBlocks.find(b => b.key === key))?.html ?? null;
+  const policyAreas = programs.filter(p => p.isArea).map(p => {
+    const t = p.translations.find(x => x.lang === lang) ?? p.translations.find(x => x.lang === "sq");
+    return { key: p.key, name: t?.name ?? p.key, short: t?.summary ?? "", icon: p.icon ?? "globe", pageHtml: blockHtml(`area.${p.key}`) };
+  });
+
   const s = loadStatic(webDir);
   const data = {
     lang,
@@ -159,6 +168,7 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     testimonials: pick([CAT.alumni], a => { const p = personDto(a, lang); return p ? { name: p.name, role: p.role, quote: p.bio ?? "", photo: p.photo } : null; }),
     pipsEngages: pick([CAT.pipsEngages], a => activityDto(a, lang)),
     programs: programDtos,
+    policyAreas,
     generations: s.generations, sop: s.sop, about: s.about, contact: s.contact,
     years: [...new Set(rows.map(a => a.publicationYear ?? a.publishAt.getUTCFullYear()))].sort((x, y) => y - x),
   };
@@ -205,7 +215,7 @@ export function dataFor(template: string, data: Record<string, unknown>, current
   const keep = (arr: Item[], n: number, extra: (x: Item) => boolean = () => false) => arr.filter((x, i) => i < n || extra(x) || (currentId != null && x.id === String(currentId)));
   let pick: Partial<Record<(typeof BIG)[number], Item[]>>;
   switch (template) {
-    case "activities.html": case "publications.html": case "research.html": case "news.html": case "programs.html": case "design-system.html":
+    case "activities.html": case "publications.html": case "research.html": case "news.html": case "programs.html": case "design-system.html": case "area.html":
       return data;
     case "index.html": pick = { activities: keep(lists.activities, 12, x => !!x.featured), publications: keep(lists.publications, 6), research: keep(lists.research, 6) }; break;
     case "activity.html": pick = { activities: keep(lists.activities, 40) }; break;

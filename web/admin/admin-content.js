@@ -284,11 +284,11 @@
     const byParent = p => cats.filter(c => (c.parentId || null) === p).sort((x, y) => x.position - y.position || x.id - y.id);
     const rows = [], walk = (p, dp) => byParent(p).forEach(c => { rows.push([c, dp]); walk(c.id, dp + 1); }); walk(null, 0);
     const nm = (c, l) => (c.translations[l] ? c.translations[l].name : "");
-    v.innerHTML = `${pageHead("Categories & programs", "Categories decide where an article appears on the site (Activities, Publications, Staff, Board, Donors…). Programs and year are the old custom fields.")}
+    v.innerHTML = `${pageHead("Categories & programs", "Categories decide where an article appears on the site (Activities, Publications, Staff, Board, Donors…). Programs are the Policy Areas shown on the site; a program that is not a Policy Area (the School of Politics) has its own page.")}
       <div class="card-a"><div class="card-h"><h2>Categories</h2><span class="sub">${cats.length}</span><div class="actions"><button class="btn btn-secondary btn-sm" id="c-add">${icon("plus", "i-sm")} Add category</button></div></div>
         <table class="tbl"><thead><tr><th>Name (sq)</th><th>English</th><th class="right">Articles</th><th>Active</th><th></th></tr></thead><tbody>${rows.map(([c, dp]) => `<tr class="is-click" data-c="${c.id}"><td><span class="t-title" style="padding-left:${dp * 20}px">${dp ? "– " : ""}${esc(nm(c, "sq"))}</span>${c.legacyId ? `<span class="t-sub" style="padding-left:${dp * 20}px">DNN ${c.legacyId}</span>` : ""}</td><td>${esc(nm(c, "en") || "—")}</td><td class="right num">${c.articles}</td><td>${c.isActive ? pill("Active", "ok") : pill("Inactive", "gray")}</td><td class="right">${icon("chev", "i-sm")}</td></tr>`).join("")}</tbody></table></div>
-      <div class="card-a"><div class="card-h"><h2>Programs</h2><span class="sub">${progs.length}</span><div class="actions"><button class="btn btn-secondary btn-sm" id="p-add">${icon("plus", "i-sm")} Add program</button></div></div>
-        <table class="tbl"><thead><tr><th>Name (sq)</th><th>English</th><th>Key</th><th></th></tr></thead><tbody>${progs.map(p => `<tr class="is-click" data-p="${p.id}"><td class="t-title">${esc(p.name.sq || "")}</td><td>${esc(p.name.en || "—")}</td><td class="code">${esc(p.key)}</td><td class="right">${icon("chev", "i-sm")}</td></tr>`).join("")}</tbody></table></div>`;
+      <div class="card-a"><div class="card-h"><h2>Programs and Policy Areas</h2><span class="sub">${progs.length}</span><div class="actions"><button class="btn btn-secondary btn-sm" id="p-add">${icon("plus", "i-sm")} Add program</button></div></div>
+        <table class="tbl"><thead><tr><th>Name (sq)</th><th>English</th><th>Key</th><th>On the site</th><th></th></tr></thead><tbody>${progs.map(p => `<tr class="is-click" data-p="${p.id}"><td class="t-title">${esc(p.name.sq || "")}</td><td>${esc(p.name.en || "—")}</td><td class="code">${esc(p.key)}</td><td>${p.isArea ? pill("Policy Area", "ok") : pill("Own page", "gray")}</td><td class="right">${icon("chev", "i-sm")}</td></tr>`).join("")}</tbody></table></div>`;
     const reloadLookups = async () => { await A.boot(); A.render(); };
     const catForm = c => drawer({ title: c ? "Edit category" : "New category", body: `<div class="form-stack">
         ${field("Name (Albanian)", input("sq", c ? nm(c, "sq") : "", 'maxlength="200"'), { req: true })}
@@ -311,14 +311,18 @@
     const progForm = p => drawer({ title: p ? "Edit program" : "New program", body: `<div class="form-stack">
         ${field("Name (Albanian)", input("sq", p ? p.name.sq : "", 'maxlength="200"'), { req: true })}
         ${field("Name (English)", input("en", p ? p.name.en : "", 'maxlength="200"'))}
-        ${p ? "" : field("Key", input("key", "", 'maxlength="40" placeholder="e.g. foreign-policy"'), { help: "Lower-case letters, digits and dashes. Used in filters." })}
-        ${field("Position", input("position", p ? p.position : progs.length, 'type="number"'))}</div>`,
+        ${field("Summary (Albanian)", input("sumSq", p ? (p.summary || {}).sq || "" : "", 'maxlength="300"'), { help: "One line under the name in the menu and on About." })}
+        ${field("Summary (English)", input("sumEn", p ? (p.summary || {}).en || "" : "", 'maxlength="300"'))}
+        ${p ? "" : field("Key", input("key", "", 'maxlength="40" placeholder="e.g. foreign-policy"'), { help: "Lower-case letters, digits and dashes. Used in addresses and filters." })}
+        ${field("Icon", select("icon", [["handshake", "Handshake"], ["globe", "Globe"], ["landmark", "Institution"], ["pin", "Map pin"], ["flask", "Research"], ["users", "People"], ["graduation-cap", "Education"]], p && p.icon ? p.icon : "globe"))}
+        ${field("Position", input("position", p ? p.position : progs.length, 'type="number"'))}
+        ${toggle("isArea", p ? p.isArea : true, "Show as a Policy Area on the site")}</div>`,
       foot: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok>Save</button>`,
       onMount(el, o) {
         $("[data-ok]", el).onclick = async () => {
           const d = A.formData(el);
           if (!d.sq.trim()) return $("[name=sq]", el).closest(".field").classList.add("is-error");
-          const body = { position: +d.position || 0, name: { sq: d.sq.trim(), ...(d.en.trim() ? { en: d.en.trim() } : {}) }, ...(p ? {} : { key: (d.key || "").trim() || A.slugify(d.sq) }) };
+          const body = { position: +d.position || 0, isArea: !!d.isArea, icon: d.icon || null, name: { sq: d.sq.trim(), ...(d.en.trim() ? { en: d.en.trim() } : {}) }, summary: { sq: (d.sumSq || "").trim(), en: (d.sumEn || "").trim() }, ...(p ? {} : { key: (d.key || "").trim() || A.slugify(d.sq) }) };
           try { await api(p ? "PUT" : "POST", p ? "/programs/" + p.id : "/programs", body); o.close(); toast("Saved"); reloadLookups(); } catch (ex) { apiFail(ex); }
         };
       } });

@@ -9,25 +9,31 @@ export interface PageRoute {
   en: string | null;
   requiredPermission?: string;
   title?: { sq: string; en: string }; // used when the page has no imported DNN title (PageMeta)
+  /** Pages the new design merged into another page: answer with a 301 to it (query and hash kept by the target). */
+  movedTo?: (lang: Lang, query: URLSearchParams) => string;
 }
 
 export const PAGES: PageRoute[] = [
   { key: "home", template: "index.html", sq: "/", en: "/en" },
   { key: "about", template: "about.html", sq: "/per-ne", en: "/en/about-us", title: { sq: "Për ne", en: "About us" } },
-  { key: "board", template: "board.html", sq: "/per-ne/bordi", en: "/en/about-us/board", title: { sq: "Bordi", en: "Board" } },
-  { key: "staff", template: "staff.html", sq: "/per-ne/stafi", en: "/en/about-us/staff", title: { sq: "Stafi", en: "Staff" } },
-  { key: "strategy", template: "strategy.html", sq: "/per-ne/strategjia", en: "/en/about-us/strategy", title: { sq: "Strategjia 2025–2030", en: "Strategy 2025–2030" } },
+  { key: "team", template: "team.html", sq: "/per-ne/ekipi", en: "/en/about-us/team", title: { sq: "Ekipi dhe bordi", en: "Team and Board" } },
+  { key: "board", template: "board.html", sq: "/per-ne/bordi", en: "/en/about-us/board", movedTo: l => pagePath("team", l) + "#board" },
+  { key: "staff", template: "staff.html", sq: "/per-ne/stafi", en: "/en/about-us/staff", movedTo: l => pagePath("team", l) + "#staff" },
+  { key: "strategy", template: "strategy.html", sq: "/per-ne/strategjia", en: "/en/about-us/strategy", movedTo: l => pagePath("about", l) + "#strategy" },
   { key: "careers", template: "careers.html", sq: "/per-ne/karriera", en: "/en/about-us/careers", title: { sq: "Karriera", en: "Careers" } },
   { key: "donors", template: "donors.html", sq: "/donatoret", en: "/en/donors", title: { sq: "Donatorët dhe partnerët", en: "Donors and partners" } },
   { key: "school-of-politics", template: "school-of-politics.html", sq: "/shkolla-politike", en: "/en/school-of-politics", title: { sq: "Shkolla Politike", en: "School of Politics" } },
-  { key: "generation", template: "generation.html", sq: "/shkolla-politike/gjenerata", en: "/en/school-of-politics/generation", title: { sq: "Gjeneratat e Shkollës Politike", en: "School of Politics generations" } },
+  { key: "generation", template: "generation.html", sq: "/shkolla-politike/gjenerata", en: "/en/school-of-politics/generation",
+    movedTo: (l, q) => pagePath("alumni", l) + (q.get("y") ? `?gen=${encodeURIComponent(q.get("y")!)}` : "") },
   { key: "apply", template: "apply.html", sq: "/aplikimi", en: "/en/apply", title: { sq: "Apliko në Shkollën Politike", en: "Apply to the School of Politics" } },
-  { key: "programs", template: "programs.html", sq: "/programet", en: "/en/programs", title: { sq: "Programet", en: "Programs" } },
+  { key: "area", template: "area.html", sq: "/fushat", en: "/en/policy-areas", title: { sq: "Fushat e politikave", en: "Policy Areas" } },
+  { key: "programs", template: "programs.html", sq: "/programet", en: "/en/programs", movedTo: l => pagePath("area", l) },
   { key: "activities", template: "activities.html", sq: "/aktivitetet", en: "/en/activities", title: { sq: "Aktivitetet", en: "Activities" } },
   { key: "research", template: "research.html", sq: "/hulumtime", en: "/en/research", title: { sq: "Hulumtime", en: "Research" } },
   { key: "publications", template: "publications.html", sq: "/publikimet", en: "/en/publications", title: { sq: "Publikimet", en: "Publications" } },
-  { key: "alumni", template: "alumni.html", sq: "/alumni", en: null, requiredPermission: "page.alumni.view", title: { sq: "Alumni", en: "Alumni" } },
-  { key: "news", template: "news.html", sq: "/lajme", en: "/en/news", title: { sq: "Lajme", en: "News" } },
+  // Public in the new design: it is also the generations page (participant lists PIPS publishes).
+  { key: "alumni", template: "alumni.html", sq: "/alumni", en: "/en/alumni", title: { sq: "Alumni", en: "Alumni" } },
+  { key: "news", template: "news.html", sq: "/lajme", en: "/en/news", movedTo: l => pagePath("activities", l) + "#newsletter" },
   { key: "contact", template: "contact.html", sq: "/kontakti", en: "/en/contact", title: { sq: "Kontakti", en: "Contact" } },
   { key: "search", template: "search.html", sq: "/kerkimi", en: "/en/search", title: { sq: "Kërkimi", en: "Search" } },
 ];
@@ -59,6 +65,10 @@ export function prettyFromFile(file: string, query: string, lang: Lang): string 
     const id = qs.get("id");
     const base = pagePath(key === "activity" ? "activities" : "publications", lang);
     return id && /^\d+$/.test(id) ? `${base}/${id}` : base;
+  }
+  if (key === "area") {
+    const a = qs.get("a");
+    return pagePath("area", lang) + (a && /^[a-z0-9-]{2,40}$/.test(a) ? `/${a}` : "");
   }
   const q = qs.toString();
   return pagePath(key, lang) + (q ? `?${q}` : "");

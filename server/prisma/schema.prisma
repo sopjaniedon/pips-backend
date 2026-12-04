@@ -133,11 +133,15 @@ model CategoryTranslation {
   @@id([categoryId, lang])
 }
 
+// Programs are the site's Policy Areas: thematic tags on articles, editable in the admin (Categories & programs).
+// isArea = false keeps a program out of the Policy Areas menu and filters (the School of Politics has its own page).
 model Program {
   id           Int                  @id @default(autoincrement())
   legacyId     Int?                 @unique // EasyDNNfieldsMultiElements.FieldElementID
   key          String               @unique
   position     Int                  @default(0)
+  isArea       Boolean              @default(true)
+  icon         String? // icon name from the site's icon set (handshake, globe, landmark, pin…)
   translations ProgramTranslation[]
   articles     ArticleProgram[]
 }
@@ -146,6 +150,7 @@ model ProgramTranslation {
   programId Int
   lang      Lang
   name      String
+  summary   String? // one line under the name in the menu and on About
   program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
 
   @@id([programId, lang])

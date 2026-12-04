@@ -88,7 +88,13 @@ export async function sitePlugin(app: FastifyInstance) {
     for (const lang of ["sq", "en"] as const) {
       const path = lang === "en" ? p.en : p.sq;
       if (!path) continue;
-      app.get(path, async (req, reply) => {
+      const handler = async (req: FastifyRequest<{ Params: { key?: string } }>, reply: FastifyReply) => {
+        if (p.movedTo) {
+          const q = new URLSearchParams(req.url.includes("?") ? req.url.slice(req.url.indexOf("?") + 1) : "");
+          return reply.redirect(p.movedTo(lang, q), 301);
+        }
+        // Policy Area pages: /fushat/<key> (also ?a=<key>, the prototype's link form)
+        const query = { ...(req.query as Record<string, unknown>), ...(req.params.key ? { a: req.params.key } : {}) };
         if (p.requiredPermission) {
           // Alumni was restricted to Editors in DNN: staff signed in to the admin with the permission see it.
           const s = await loadSession(db, req.cookies[COOKIE]);
@@ -102,13 +108,21 @@ export async function sitePlugin(app: FastifyInstance) {
         const meta = await db.pageMeta.findUnique({ where: { routeKey_lang: { routeKey: p.key, lang } } });
         const s = await settings();
         const site = s.name[lang] ?? s.name.sq ?? "PIPS";
+        // An area page is its own page per area: its name in the title, its key in the address
+        const sub = p.key === "area" && typeof query.a === "string" && /^[a-z0-9-]{2,40}$/.test(query.a) ? query.a : null;
+        const area = sub ? await db.program.findFirst({ where: { key: sub, isArea: true }, include: { translations: true } }) : null;
+        if (sub && !area) return reply.callNotFound();
+        const areaName = area ? (area.translations.find(t => t.lang === lang) ?? area.translations.find(t => t.lang === "sq"))?.name : null;
+        const at = (base: string) => (area ? `${base}/${area.key}` : base);
         return sendPage(reply, p.template, lang, {
-          title: (() => { const t = meta?.title ?? p.title?.[lang]; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
-          description: meta?.description, canonical: path,
-          alternates: { sq: p.sq, ...(p.en ? { en: p.en } : {}) },
-          page: { key: p.key, lang, query: req.query, ...(await pageForms(app, p.key, lang)) },
+          title: (() => { const t = areaName ?? meta?.title ?? p.title?.[lang]; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
+          description: meta?.description, canonical: at(path),
+          alternates: { sq: at(p.sq), ...(p.en ? { en: at(p.en) } : {}) },
+          page: { key: p.key, lang, query, ...(await pageForms(app, p.key, lang)) },
         });
-      });
+      };
+      app.get(path, handler);
+      if (p.key === "area") app.get(`${path}/:key`, handler);
     }
   }
 
@@ -238,7 +252,8 @@ export async function sitePlugin(app: FastifyInstance) {
         urls.push(`<url><loc>${base}${loc}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}${sq ? `<xhtml:link rel="alternate" hreflang="sq" href="${base}${sq}"/>` : ""}${en ? `<xhtml:link rel="alternate" hreflang="en" href="${base}${en}"/>` : ""}</url>`);
       }
     };
-    for (const p of PAGES.filter(p => !p.requiredPermission && p.key !== "search")) entry(p.sq, p.en);
+    for (const p of PAGES.filter(p => !p.requiredPermission && !p.movedTo && p.key !== "search")) entry(p.sq, p.en);
+    for (const a of await db.program.findMany({ where: { isArea: true } })) entry(`${pagePath("area", "sq")}/${a.key}`, `${pagePath("area", "en")}/${a.key}`);
     const { byId } = await siteData(db, "sq", webDir);
     for (const a of byId.values()) {
       if (a.detailType !== "TEXT") continue;

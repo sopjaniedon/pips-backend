@@ -437,16 +437,21 @@ export async function contentRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  const Prog = z.object({ key: z.string().regex(/^[a-z0-9-]{2,40}$/), position: z.number().int(), name: z.object({ sq: z.string().trim().min(1).max(200), en: z.string().trim().max(200).optional() }) });
+  // Programs = Policy Areas on the site (isArea), plus programs with their own page (School of Politics).
+  const Prog = z.object({
+    key: z.string().regex(/^[a-z0-9-]{2,40}$/), position: z.number().int(), isArea: z.boolean(), icon: z.string().regex(/^[a-z-]{1,40}$/).nullable(),
+    name: z.object({ sq: z.string().trim().min(1).max(200), en: z.string().trim().max(200).optional() }),
+    summary: z.object({ sq: z.string().trim().max(300).optional(), en: z.string().trim().max(300).optional() }),
+  });
   r.get("/programs", [...READ], async () => (await db.program.findMany({ include: { translations: true }, orderBy: { position: "asc" } }))
-    .map(p => ({ id: p.id, key: p.key, position: p.position, name: Object.fromEntries(p.translations.map(t => [t.lang, t.name])) })));
-  const progTr = (id: number, name: Record<string, string | undefined>) => Object.entries(name).filter(([, v]) => v).map(([lang, v]) => ({ programId: id, lang: lang as L, name: v!.normalize("NFC") }));
+    .map(p => ({ id: p.id, key: p.key, position: p.position, isArea: p.isArea, icon: p.icon, name: Object.fromEntries(p.translations.map(t => [t.lang, t.name])), summary: Object.fromEntries(p.translations.map(t => [t.lang, t.summary ?? ""])) })));
+  const progTr = (id: number, name: Record<string, string | undefined>, summary: Record<string, string | undefined> = {}) => Object.entries(name).filter(([, v]) => v).map(([lang, v]) => ({ programId: id, lang: lang as L, name: v!.normalize("NFC"), ...(summary[lang] !== undefined ? { summary: summary[lang]!.normalize("NFC") || null } : {}) }));
   r.post("/programs", "content.edit", async (req, reply) => {
-    const b = Prog.partial({ position: true }).safeParse(req.body);
+    const b = Prog.partial({ position: true, isArea: true, icon: true, summary: true }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: "invalid", issues: b.error.issues });
     if (await db.program.findUnique({ where: { key: b.data.key } })) return reply.code(409).send({ error: "exists" });
-    const p = await db.program.create({ data: { key: b.data.key, position: b.data.position ?? 0 } });
-    await db.programTranslation.createMany({ data: progTr(p.id, b.data.name) });
+    const p = await db.program.create({ data: { key: b.data.key, position: b.data.position ?? 0, isArea: b.data.isArea ?? true, icon: b.data.icon ?? null } });
+    await db.programTranslation.createMany({ data: progTr(p.id, b.data.name, b.data.summary) });
     await audit(req, "program.create", "Program", p.id);
     changed();
     return { id: p.id };
@@ -456,8 +461,9 @@ export async function contentRoutes(app: FastifyInstance) {
     if (!b.success) return reply.code(400).send({ error: "invalid" });
     const id = Id.parse(req.params.id);
     if (!(await db.program.findUnique({ where: { id } }))) return reply.code(404).send({ error: "notFound" });
-    if (b.data.position !== undefined) await db.program.update({ where: { id }, data: { position: b.data.position } });
-    if (b.data.name) for (const t of progTr(id, b.data.name)) await db.programTranslation.upsert({ where: { programId_lang: { programId: id, lang: t.lang } }, update: t, create: t });
+    const base = { ...(b.data.position !== undefined ? { position: b.data.position } : {}), ...(b.data.isArea !== undefined ? { isArea: b.data.isArea } : {}), ...(b.data.icon !== undefined ? { icon: b.data.icon } : {}) };
+    if (Object.keys(base).length) await db.program.update({ where: { id }, data: base });
+    if (b.data.name) for (const t of progTr(id, b.data.name, b.data.summary)) await db.programTranslation.upsert({ where: { programId_lang: { programId: id, lang: t.lang } }, update: t, create: t });
     await audit(req, "program.update", "Program", id);
     changed();
     return { ok: true };
