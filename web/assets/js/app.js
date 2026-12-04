@@ -249,7 +249,6 @@
   }
 
   function footerHTML() {
-    const donors = (D.donors || []).filter(d => d.current).slice(0, 8);
     return `<footer class="site-footer on-ink">
       <div class="container">
         <div class="footer-grid">
@@ -273,13 +272,8 @@
             <li><a href="research.html">${L("research")}</a></li><li><a href="activities.html">${L("newsActs")}</a></li><li><a href="publications.html">${L("publications")}</a></li></ul>
           </div>
         </div>
-        <div class="footer-donors" aria-label="Donors and partners">
-          ${donors.map(d => `<a href="${d.url}" target="_blank" rel="noopener"><span>${d.short || d.name}</span></a>`).join("")}
-          <a href="donors.html" class="small" style="margin-left:auto;color:var(--on-ink-muted)">${L("allDonors")} →</a>
-        </div>
         <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} PIPS · <a href="privacy.html">${L("privacy")}</a> · <a href="terms.html">${L("terms")}</a></span>
-          <div class="lang" role="group" aria-label="Language">${LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
+          <div class="footer-legal"><span>© ${new Date().getFullYear()} PIPS</span><a href="privacy.html">${L("privacy")}</a><a href="terms.html">${L("terms")}</a></div>
           <div class="socials">
             <a href="${(D.contact || {}).facebook || "https://www.facebook.com/pips2004/"}" aria-label="Facebook">${icon("facebook")}</a><a href="${(D.contact || {}).linkedin || "https://www.linkedin.com/company/pips2004/"}" aria-label="LinkedIn">${icon("linkedin")}</a>
             <a href="${(D.contact || {}).instagram || "https://www.instagram.com/shkollapolitike/"}" aria-label="Instagram">${icon("instagram")}</a><a href="${(D.contact || {}).twitter || "https://x.com/"}" aria-label="X">${icon("xsocial")}</a>

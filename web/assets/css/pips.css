@@ -919,11 +919,10 @@ details.filter-group:not([open]) { padding-bottom: 14px; margin-bottom: 14px; }
 .footer-sub .input { background: var(--ink-3); border-color: #3a3a37; color: var(--on-ink); }
 .footer-sub .input::placeholder { color: var(--on-ink-faint); }
 .footer-sub .input:focus { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-.footer-donors { border-top: 1px solid var(--ink-line); padding: 28px 0; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; }
-.footer-donors span { font-family: var(--font-display); font-weight: 800; color: #5b5b57; font-size: .85rem; transition: color var(--t-base); }
-.footer-donors a:hover span { color: var(--on-ink); }
 .footer-bottom { border-top: 1px solid var(--ink-line); padding: 22px 0 28px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; font-size: .8rem; color: var(--on-ink-faint); }
 .footer-bottom .links { display: flex; gap: 20px; }
+.footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.footer-legal a { font-size: .95rem; font-weight: 600; color: var(--on-ink); }
 .footer-bottom .socials { display: flex; gap: 8px; }
 .footer-bottom .socials a { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ink-line); display: grid; place-items: center; }
 .footer-bottom .socials a:hover { border-color: var(--gold); }
@@ -1143,12 +1142,8 @@ details.filter-group:not([open]) { padding-bottom: 14px; margin-bottom: 14px; }
   .footer-grid h4 { margin-bottom: 12px; }
   .footer-grid ul { gap: 8px; }
   .footer-sub ul { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 16px !important; }
-  .footer-donors { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 18px 0; gap: 22px; mask-image: linear-gradient(90deg, #000 85%, transparent); }
-  .footer-donors::-webkit-scrollbar { display: none; }
-  .footer-donors a { flex: none; }
-  .footer-donors .small { margin-left: 0 !important; }
   .footer-bottom { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 18px 0 22px; }
-  .footer-bottom > span { grid-column: 1 / -1; order: 3; }
+  .footer-legal { grid-column: 1 / -1; order: 3; }
   .footer-bottom .socials a { width: 34px; height: 34px; }
 }
 @media (max-width: 640px) {
@@ -1423,7 +1418,6 @@ details.filter-group:not([open]) { padding-bottom: 14px; margin-bottom: 14px; }
 }
 :root:not([data-theme="dark"]) .site-footer a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold-dark); text-underline-offset: 3px; }
 :root:not([data-theme="dark"]) .footer-sub .input { background: var(--white); border-color: var(--hairline-strong); }
-:root:not([data-theme="dark"]) .footer-donors span { color: var(--slate); }
 :root:not([data-theme="dark"]) .footer-bottom .socials a { border-color: var(--hairline-strong); }
 
 /* Page bar: the strip under the page header for whatever a page adds to its title,
