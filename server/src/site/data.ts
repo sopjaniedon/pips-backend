@@ -102,6 +102,9 @@ function personDto(a: ArticleRow, lang: Lang) {
   return { id: String(a.id), name: tr.t.title, role: tr.t.subtitle ?? "", org: null, photo: img(a.cover, "w400"), bio: excerpt(text(tr.t.summary) || tr.t.bodyText, 500) || null, email: null, linkedin: null };
 }
 
+/** A person in the Board category whose role, in any language, is "Associate" / "Bashkëpunëtor(e)". */
+const isAssociate = (a: ArticleRow) => a.translations.some(t => /associate|bashk[eë]pun[eë]tor/i.test(t.subtitle ?? ""));
+
 function donorDto(a: ArticleRow, lang: Lang, current = true) {
   const tr = pickTranslation(a, lang);
   if (!tr) return null;
@@ -162,8 +165,9 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     publications,
     research: publications.filter(p => p.analytical),
     staff: pick([CAT.team], a => personDto(a, lang)),
-    board: pick([CAT.board], a => personDto(a, lang)),
-    associates: [],
+    // DNN keeps the Board and associates in one category; the role tells them apart (as the old About page did)
+    board: pick([CAT.board], a => (isAssociate(a) ? null : personDto(a, lang))),
+    associates: pick([CAT.board], a => (isAssociate(a) ? personDto(a, lang) : null)),
     donors: [...pick(CAT.donors, a => donorDto(a, lang)), ...pick([CAT.partners], a => donorDto(a, lang, true))]
       .filter((d, i, arr) => arr.findIndex(x => x.name === d.name) === i),
     testimonials: pick([CAT.alumni], a => { const p = personDto(a, lang); return p ? { name: p.name, role: p.role, quote: p.bio ?? "", photo: p.photo } : null; }),
