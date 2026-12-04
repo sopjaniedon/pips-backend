@@ -119,8 +119,9 @@
   if (area.partner) { const p = document.getElementById("ah-partner"); p.hidden = false; p.innerHTML = `With the support of <b>${esc(area.partner)}</b>`; }
 
   // Hero: the area's own photos, else the pictures of its latest activities (two at most)
-  const imgs = (area.hero || []).map(f => "assets/img/photos/" + f).concat(acts.map(a => a.image).filter(Boolean)).filter((v, i, x) => x.indexOf(v) === i).slice(0, 2);
-  document.getElementById("ah-photos").innerHTML = imgs.map((src, i) => `<figure><img src="${esc(src)}" alt="" ${i ? 'loading="lazy"' : ""}></figure>`).join("");
+  const imgs = (area.hero || []).map(f => ({ src: "assets/img/photos/" + f })).concat(acts.filter(a => a.image).map(a => ({ src: a.image, legacy: a.legacyId })))
+    .filter((v, i, x) => x.findIndex(y => y.src === v.src) === i).slice(0, 2);
+  document.getElementById("ah-photos").innerHTML = imgs.map((im, i) => `<figure><img src="${esc(im.src)}" alt="" data-fb="default" data-legacy="${esc(im.legacy || "")}" ${i ? 'loading="lazy"' : ""}></figure>`).join("");
   if (!imgs.length) document.getElementById("ah-photos").hidden = true;
 
   document.getElementById("area-tabs").innerHTML = areas.map(a => `<a href="area.html?a=${a.key}"${a.key === area.key ? ' aria-current="page"' : ""}>${esc(a.name)}</a>`).join("");

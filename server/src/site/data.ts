@@ -67,7 +67,7 @@ function activityDto(a: ArticleRow, lang: Lang) {
   const progs = a.programs.map(p => p.program);
   const summary = text(tr.t.summary) || excerpt(tr.t.bodyText);
   return {
-    id: String(a.id), href: href(a, "activity", lang, tr.t.slug), external: a.detailType === "LINK",
+    id: String(a.id), href: href(a, "activity", lang, tr.t.slug), external: a.detailType === "LINK", legacyId: a.legacyId,
     title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
     category: progs[0] ? progName(progs[0], lang) : lang === "en" ? "Activity" : "Aktivitet",
     program: progs[0]?.key ?? null, programs: progs.map(p => p.key), areas: progs.filter(p => p.isArea).map(p => p.key),
@@ -83,7 +83,7 @@ function publicationDto(a: ArticleRow, lang: Lang) {
   const progs = a.programs.map(p => progName(p.program, lang));
   const docs = a.documents.map(d => d.document).filter(d => d.visible && d.fileId);
   return {
-    id: String(a.id), href: href(a, "publication", lang, tr.t.slug), external: a.detailType === "LINK",
+    id: String(a.id), href: href(a, "publication", lang, tr.t.slug), external: a.detailType === "LINK", legacyId: a.legacyId,
     title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
     kind: a.analyticalType ?? (lang === "en" ? "Publication" : "Publikim"), analytical: !!a.analyticalType,
     topic: progs[0] ?? (lang === "en" ? "General" : "Të përgjithshme"), topics: progs, programs: a.programs.map(p => p.program.key),

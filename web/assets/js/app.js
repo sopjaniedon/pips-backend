@@ -762,11 +762,23 @@
   /* Expose helpers */
   /* Images that fail to load: drop them, or show the person's initials. One listener instead of inline
      onerror attributes, which the site's Content Security Policy blocks. */
-  document.addEventListener("error", e => {
+  // While the stored files are missing (local development), an article's picture from the prototype, by its
+  // old-site article number, comes first
+  let localImages = null;
+  const localImage = id => (localImages = localImages || fetch(new URL("assets/js/local-images.json", document.baseURI)).then(r => r.json()).then(j => j.images || {}).catch(() => ({})))
+    .then(m => m[id] || null);
+  document.addEventListener("error", async e => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.dataset.fb) return;
+    if (img.dataset.legacy && !img.dataset.triedLocal) {
+      img.dataset.triedLocal = "1";
+      const alt = await localImage(img.dataset.legacy);
+      if (alt) { img.src = new URL(alt, document.baseURI).href; return; }
+    }
     const fb = img.dataset.fb, mono = (img.dataset.mono || "").replace(/[^A-ZÇË]/gi, "");
     if (fb === "remove") return img.remove();
+    // Content pictures not available (yet): the PIPS default picture, once
+    if (fb === "default") { if (!/placeholder\.svg$/.test(img.src)) img.src = new URL("assets/img/placeholder.svg", document.baseURI).href; return; }
     const el = document.createElement(fb === "mono" ? "div" : "span");
     if (fb === "mono") { el.className = "monogram" + (img.hasAttribute("data-ink") ? " is-ink" : ""); el.innerHTML = "<span></span>"; el.firstChild.textContent = mono; }
     else el.textContent = mono;

@@ -20,14 +20,14 @@
     return `<div class="cover-gen ${variant}"><span class="cg-type">${esc(item.kind || "")}</span><span class="cg-title">${esc(item.title)}</span><span class="cg-foot"><i></i>PIPS · ${esc(item.year || "")}</span></div>`;
   }
   function coverBox(item, lg) {
-    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fb="remove">` : "";
+    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fb="remove" data-legacy="${esc(item.legacyId || "")}">` : "";
     return `<div class="doc-cover${lg ? " doc-cover--lg" : ""}">${cover(item)}${img ? `<div style="position:absolute;inset:0">${img}</div>` : ""}</div>`;
   }
 
   function activityCard(a, opts = {}) {
     const feature = opts.feature;
     return `<article class="card${feature ? " card--feature" : ""} reveal">
-      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" data-fb="remove">` : ""}</div>
+      <div class="card-media"><img src="${esc(a.image || "assets/img/placeholder.svg")}" alt="" loading="lazy" data-fb="default" data-legacy="${esc(a.legacyId || "")}"></div>
       <div class="card-body">
         <div class="tag-row"><a class="tag ${ACT_TAG}" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>${a.year ? `<span class="tag tag-outline num">${a.year}</span>` : ""}</div>
         <h3 class="card-title"><a href="activity.html?id=${encodeURIComponent(a.id)}">${esc(a.title)}</a></h3>

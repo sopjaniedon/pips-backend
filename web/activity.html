@@ -99,7 +99,7 @@
       </div>
     </div>
     <div class="container">
-      ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}"></figure>` : ""}
+      ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}" data-fb="remove" data-legacy="${esc(a.legacyId || "")}"></figure>` : ""}
       <div class="act-layout">
         <div class="prose">
           ${(a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
