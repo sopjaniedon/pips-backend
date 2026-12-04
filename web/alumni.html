@@ -8,22 +8,74 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
 <body data-page="alumni" data-section="alumni">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <section class="page-header on-ink" aria-labelledby="al-title">
-    <span data-arcs="12"></span>
+  <section class="page-header" aria-labelledby="al-title">
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Alumni</span></nav>
-      <h1 id="al-title">Alumni</h1>
-      <p class="lede">Politicians, journalists, lawyers and activists who once sat at the same table, and still argue across it.</p>
-      <div class="header-stats">
-        <div><b class="num">800+</b><span>Alumni</span></div>
-        <div><b class="num">24</b><span>Generations since 2003</span></div>
-        <div><b class="num">30</b><span>Seats per generation</span></div>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="graduation-cap"></span></span><h1 id="al-title" data-i18n="alumni">Alumni</h1></div>
+      <p class="lede" data-i18n="hAlumniL">Politicians, journalists, lawyers and activists who once shared the table.</p>
+    </div>
+  </section>
+  <!-- One slider for every generation: "All" is the whole directory, a year opens that generation's page here -->
+  <nav class="year-rail" aria-label="Choose a generation">
+    <div class="container">
+      <span class="year-rail-label hide-mobile" data-i18n="generation">Generation</span>
+      <button class="yr-btn" type="button" id="yr-prev" aria-label="Newer generations"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="year-scroll" id="year-scroll"></div>
+      <button class="yr-btn" type="button" id="yr-next" aria-label="Older generations"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </nav>
+  <!-- Name and background on one line above the directory; key figures at the end -->
+  <div class="page-bar">
+    <div class="container page-bar-in" id="al-filters" role="search" aria-label="Filter alumni">
+      <label class="finder-field"><span data-icon="search"></span><span class="sr-only">Search alumni by name</span>
+        <input id="al-q" type="search" placeholder="Search by name" data-i18n-ph="fName" autocomplete="off">
+      </label>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-bg"><span data-i18n="fBackground">Background</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-bg" hidden>
+          <div class="chip-wrap" id="al-bg" role="group" aria-label="Background"></div>
+          <p class="small mt-4 mb-0"><span class="proto-note">Proposed taxonomy</span> Tags are inferred from published bios; PIPS confirms the final list.</p>
+        </div>
+      </div>
+      <button class="fdrop-clear" type="button" id="al-clear" data-i18n="fClear">Clear</button>
+      <div class="header-stats page-bar-end">
+        <div><b class="num">800+</b><span data-i18n="bAlumni">Alumni</span></div>
+        <div><b class="num">24</b><span data-i18n="bGens">Generations since 2003</span></div>
+        <div><b class="num">30</b><span data-i18n="bSeats">Seats per generation</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown when a year is picked: that generation's title, figures and seminar year -->
+  <section class="section gen-panel" id="gen-panel" aria-labelledby="gen-h" hidden>
+    <div class="container">
+      <div class="gen-head">
+        <div>
+          <h2 id="gen-h"></h2>
+          <p class="gen-sq" lang="sq" id="gen-sq"></p>
+        </div>
+        <p class="gen-meta" id="gen-stats"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dir-title" id="dir">
+    <div class="container">
+      <div class="section-head">
+        <div><h2 id="dir-title">Directory</h2><p id="dir-sub">Find alumni by generation or background.</p></div>
+      </div>
+      <div>
+          <div class="results-bar"><p class="small mb-0" id="al-count" aria-live="polite"></p><div class="active-filters" id="al-active"></div></div>
+          <div class="notice notice--gold mb-5" id="al-notice"><span data-icon="info"></span><p id="al-notice-t"></p></div>
+          <div class="grid grid-3 al-grid" id="al-grid"></div>
       </div>
     </div>
   </section>
@@ -32,39 +84,6 @@
     <div class="container">
       <h2 id="fs-title" class="mb-6">Featured stories</h2>
       <div class="grid grid-2 stories" id="stories"></div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="dir-title">
-    <div class="container">
-      <div class="section-head">
-        <div><h2 id="dir-title">Directory</h2><p>Find alumni by generation or background.</p></div>
-        <button class="btn btn-secondary btn-sm filters-toggle" type="button" data-filters-toggle aria-controls="al-filters" aria-expanded="false"><span data-icon="filter"></span> Filters</button>
-      </div>
-      <div class="with-sidebar">
-        <aside class="filters" id="al-filters" aria-label="Filter alumni">
-          <div class="filters-head"><h3 class="mb-0">Filters</h3><button class="icon-btn" type="button" data-filters-close aria-label="Close filters"><span data-icon="x"></span></button></div>
-          <div class="filter-group">
-            <h4><label for="al-q">Name</label></h4>
-            <input id="al-q" class="input" type="search" placeholder="Search by name">
-          </div>
-          <div class="filter-group">
-            <h4><label for="al-gen">Generation</label></h4>
-            <select id="al-gen" class="select"></select>
-          </div>
-          <div class="filter-group">
-            <h4>Background</h4>
-            <div class="chip-wrap" id="al-bg" role="group" aria-label="Background"></div>
-            <p class="small mt-4"><span class="proto-note">Proposed taxonomy</span><br><span style="display:block;margin-top:6px">Tags here are inferred from published bios for the prototype; PIPS confirms the final list.</span></p>
-          </div>
-          <button class="btn btn-secondary btn-sm btn-block" type="button" id="al-clear">Clear filters</button>
-        </aside>
-        <div>
-          <div class="results-bar"><p class="small mb-0" id="al-count" aria-live="polite"></p><div class="active-filters" id="al-active"></div></div>
-          <div class="notice notice--gold mb-5"><span data-icon="info"></span><p>The directory currently shows the generations whose names PIPS has published (2026 and part of 2025). Earlier generations will be added from PIPS records.</p></div>
-          <div class="grid grid-3 al-grid" id="al-grid"></div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -84,25 +103,44 @@
   .stories .quote::before { left: 28px; top: 40px; }
   .stories .quote blockquote { font-size: clamp(1.02rem, .95rem + .4vw, 1.2rem); }
   .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
-  .alum { position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; padding: 18px; border-radius: var(--r-m); background: var(--white); border: 1px solid var(--hairline); transition: border-color var(--t-fast), box-shadow var(--t-base), transform var(--t-base) var(--ease-out); }
-  .alum:hover { border-color: var(--ink); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .alum { position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; padding: 18px; border-radius: var(--r-m); background: var(--white); border: 1px solid var(--hairline); }
   .alum .ph { position: relative; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; }
   .alum .ph img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
   .alum .ph .monogram span { font-size: 1.15rem; }
   .alum .ph .monogram::before { width: 120%; box-shadow: 0 0 0 8px var(--paper-2), 0 0 0 9px var(--hairline); }
   .alum h3 { font-size: 1rem; margin: 0 0 4px; line-height: 1.3; }
-  .alum h3 a { color: inherit; text-decoration: none; }
-  .alum h3 a::after { content: ""; position: absolute; inset: 0; }
   .alum p { margin: 0; font-size: .82rem; color: var(--slate); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .alum .tag-row { margin-top: 10px; }
   .alum .tag { font-size: .75rem; padding: 5px 8px; }
-  @media (max-width: 1200px) { .al-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .al-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1360px) { .al-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { .al-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1200px) { .page-bar .header-stats { display: none; } }
   @media (max-width: 640px) { .al-grid { grid-template-columns: 1fr; } }
+  /* The generation rail: "All" first, then every year */
+  .year-rail .container { gap: 10px; }
+  .year-scroll { flex: 1; scroll-behavior: smooth; mask-image: none; }
+  .year-chip--all { justify-content: center; }
+  .yr-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--hairline-strong); background: var(--white); color: var(--ink); transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), opacity var(--t-fast); }
+  .yr-btn .i { width: 16px; height: 16px; }
+  .yr-btn:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .yr-btn:disabled { opacity: .35; cursor: default; }
+  .year-rail + .page-bar { border-top: 0; }
+  .gen-panel { padding-bottom: 0; }
+  .gen-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: clamp(28px, 3vw, 40px); }
+  .gen-head h2 { margin: 0 0 4px; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); font-stretch: 112%; letter-spacing: -.03em; }
+  .gen-sq { margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--slate); }
+  .gen-meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; font-size: .9rem; color: var(--slate); }
+  .gen-meta b { color: var(--ink); font-family: var(--font-display); font-weight: 800; margin-right: 4px; }
+  .year-chip[aria-current="page"] { background: var(--gold-tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--gold-dark); }
+  .year-chip[aria-current="page"] small { color: var(--text); }
+  .gen-panel:not([hidden]) + .section { padding-top: clamp(28px, 3vw, 40px); }
+  .gen-panel .gen-head { margin-bottom: 0; padding-bottom: clamp(24px, 3vw, 32px); border-bottom: 1px solid var(--hairline); }
 </style>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
@@ -133,17 +171,79 @@
   }));
 
   // Controls
-  const sel = document.getElementById("al-gen");
-  sel.innerHTML = `<option value="">All generations</option>` + gens.map(g => `<option value="${g.n}">Gen ${g.n} · ${g.year}${(g.participants || []).length ? "" : " (list coming)"}</option>`).join("");
   const bgWrap = document.getElementById("al-bg");
   const chosen = new Set();
   bgWrap.innerHTML = Object.keys(BG).map(k => `<button class="chip-filter" type="button" aria-pressed="false" data-bg="${esc(k)}">${esc(k)}</button>`).join("");
   const q = document.getElementById("al-q");
+  const ordinal = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+  // Generation: from ?gen=2026 (old generation.html?y= links are sent here too)
+  const qs = new URLSearchParams(location.search);
+  const yearOf = v => gens.some(g => g.year === +v) ? +v : 0;
+  let year = yearOf(qs.get("gen") || qs.get("y"));
+
+  // Year rail — "All", then every generation, newest first
+  const rail = document.getElementById("year-scroll");
+  rail.innerHTML = `<a class="year-chip year-chip--all" href="alumni.html" data-year="0"><span>${P.t("allGens").split(" ")[0]}</span><small class="num">${gens.length} gens</small></a>` +
+    gens.map(x => `<a class="year-chip" href="alumni.html?gen=${x.year}" data-year="${x.year}"><span class="num">${x.year}</span><small>Gen ${x.n}</small></a>`).join("");
+  const prevB = document.getElementById("yr-prev"), nextB = document.getElementById("yr-next");
+  const syncBtns = () => {
+    prevB.disabled = rail.scrollLeft <= 2;
+    nextB.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+  };
+  prevB.addEventListener("click", () => rail.scrollBy({ left: -rail.clientWidth * .7, behavior: "smooth" }));
+  nextB.addEventListener("click", () => rail.scrollBy({ left: rail.clientWidth * .7, behavior: "smooth" }));
+  rail.addEventListener("scroll", syncBtns, { passive: true }); window.addEventListener("resize", syncBtns);
+  rail.addEventListener("click", e => {
+    const a = e.target.closest("[data-year]"); if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    setYear(+a.dataset.year, true);
+  });
+  window.addEventListener("popstate", () => setYear(yearOf(new URLSearchParams(location.search).get("gen")), false));
+
+  function setYear(y, push) {
+    year = y;
+    if (push) history.pushState(null, "", y ? `alumni.html?gen=${y}` : "alumni.html");
+    rail.querySelectorAll("[data-year]").forEach(a => +a.dataset.year === y ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    const active = rail.querySelector('[aria-current="page"]');
+    if (active) {
+      const rr = rail.getBoundingClientRect(), ar = active.getBoundingClientRect();
+      if (ar.left < rr.left || ar.right > rr.right) rail.scrollLeft += (ar.left - rr.left) - rr.width / 2 + ar.width / 2;
+    }
+    syncBtns();
+    drawGen();
+    apply();
+  }
+
+  // The generation panel: title, figures and the seminar year
+  function drawGen() {
+    const g = gens.find(x => x.year === year);
+    const panel = document.getElementById("gen-panel");
+    panel.hidden = !g;
+    document.title = g ? `School of Politics ${g.year} · Generation ${g.n} — PIPS` : "Alumni — PIPS School of Politics";
+    document.getElementById("dir-title").textContent = g ? "Participants" : "Directory";
+    document.getElementById("dir-sub").textContent = g ? `The people around the table in ${g.year}.` : "Find alumni by generation or background.";
+    const notice = document.getElementById("al-notice");
+    if (!g) {
+      notice.hidden = false;
+      document.getElementById("al-notice-t").textContent = "The directory currently shows the generations whose names PIPS has published (2026 and part of 2025). Earlier generations will be added from PIPS records.";
+      return;
+    }
+    const ppl = g.participants || [], sems = g.seminars || [];
+    notice.hidden = !g.partial;
+    if (g.partial) document.getElementById("al-notice-t").textContent = g.note || "This list is incomplete. PIPS will add the remaining participants.";
+    document.getElementById("gen-h").textContent = `School of Politics ${g.year} · Generation ${g.n}`;
+    document.getElementById("gen-sq").textContent = `Shkolla Politike ${g.year} · Gjenerata ${g.n}`;
+    const stats = [[ordinal(g.n), "generation since 2003"]];
+    if (ppl.length) stats.push([ppl.length + (g.partial ? "+" : ""), g.partial ? "participants listed so far" : "participants"]);
+    if (sems.length) stats.push([sems.length, sems.length === 1 ? "seminar" : "seminars & events"]);
+    document.getElementById("gen-stats").innerHTML = stats.map(s => `<span><b class="num">${esc(s[0])}</b>${esc(s[1])}</span>`).join("");
+  }
 
   const card = p => `<article class="alum reveal">
       <div class="ph">${R.photo(p)}</div>
       <div>
-        <h3><a href="generation.html?y=${p.year}">${esc(p.name)}</a></h3>
+        <h3>${esc(p.name)}</h3>
         <p>${esc(p.role || "")}${p.org ? " · " + esc(p.org) : ""}</p>
         <div class="tag-row"><span class="tag tag-ink num">Gen ${p.gen} · ${p.year}</span>${p.bgs.slice(0, 1).map(b => `<span class="tag tag-gray">${esc(b)}</span>`).join("")}</div>
       </div>
@@ -152,16 +252,20 @@
   const lm = window.PIPS_loadMore(grid, people, card, 12);
 
   function apply() {
-    const g = +sel.value || 0, term = q.value.trim().toLowerCase();
-    const list = people.filter(p => (!g || p.gen === g) && (!term || p.name.toLowerCase().includes(term)) && (!chosen.size || p.bgs.some(b => chosen.has(b))));
+    const term = q.value.trim().toLowerCase();
+    const g = gens.find(x => x.year === year);
+    const pool = g ? people.filter(p => p.year === year) : people;
+    const list = pool.filter(p => (!term || p.name.toLowerCase().includes(term)) && (!chosen.size || p.bgs.some(b => chosen.has(b))));
     lm.update(list);
     if (!list.length) {
-      const gg = gens.find(x => x.n === g);
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="ring-stack"></div><h3>No alumni match these filters</h3><p class="text-slate">${gg && !(gg.participants || []).length ? `The list for generation ${gg.n} (${gg.year}) is still to come from PIPS.` : "Try removing a filter."}</p></div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="ring-stack"></div>${g && !pool.length
+        ? `<h3>Participant list to be provided by PIPS</h3><p class="text-slate" style="max-width:48ch;margin:0 auto">The ${ordinal(g.n)} generation of the School of Politics met in ${g.year}. Names will appear here once PIPS shares the list.</p>`
+        : `<h3>No alumni match these filters</h3><p class="text-slate">Try removing a filter.</p>`}</div>`;
     }
-    document.getElementById("al-count").innerHTML = `<b class="num">${list.length}</b> of ${people.length} listed alumni`;
+    document.getElementById("al-count").innerHTML = g
+      ? `<b class="num">${list.length}</b> of ${pool.length} participants in ${g.year}`
+      : `<b class="num">${list.length}</b> of ${people.length} listed alumni`;
     const act = [];
-    if (g) act.push([`Gen ${g}`, () => { sel.value = ""; apply(); }]);
     chosen.forEach(b => act.push([b, () => { chosen.delete(b); syncChips(); apply(); }]));
     if (term) act.push([`“${q.value.trim()}”`, () => { q.value = ""; apply(); }]);
     const box = document.getElementById("al-active");
@@ -170,11 +274,11 @@
   }
   function syncChips() { bgWrap.querySelectorAll("[data-bg]").forEach(b => b.setAttribute("aria-pressed", String(chosen.has(b.dataset.bg)))); }
   bgWrap.addEventListener("click", e => { const b = e.target.closest("[data-bg]"); if (!b) return; chosen.has(b.dataset.bg) ? chosen.delete(b.dataset.bg) : chosen.add(b.dataset.bg); syncChips(); apply(); });
-  sel.addEventListener("change", apply);
   q.addEventListener("input", apply);
-  document.getElementById("al-clear").addEventListener("click", () => { sel.value = ""; q.value = ""; chosen.clear(); syncChips(); apply(); });
+  document.getElementById("al-clear").addEventListener("click", () => { q.value = ""; chosen.clear(); syncChips(); apply(); });
 
-  apply();
+  if (qs.get("y") && !qs.get("gen")) history.replaceState(null, "", year ? `alumni.html?gen=${year}` : "alumni.html");
+  setYear(year, false);
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

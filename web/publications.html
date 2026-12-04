@@ -8,19 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
-  .pub-feature { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; padding: clamp(24px, 4vw, 48px); background: var(--white); border-radius: var(--r-l); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
-  .pub-feature .doc-cover { box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 24px 48px rgba(17,17,17,.22); transform: rotate(-1.5deg); transition: transform 600ms var(--ease-out); }
-  .pub-feature:hover .doc-cover { transform: rotate(0) translateY(-4px); }
-  .pub-feature h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.1; margin: 14px 0 14px; }
-  .pub-feature .lede { margin-bottom: 24px; }
-  .pub-feature .latest { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 600; color: var(--slate); }
-  .pub-feature .latest::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--gold); }
-  @media (max-width: 760px) { .pub-feature { grid-template-columns: 1fr; } .pub-feature .doc-cover { max-width: 220px; } .pub-feature .latest { position: static; order: -1; } }
-  .type-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 28px; }
-  .type-row .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .type-row .select { width: auto; min-height: 38px; font-size: .85rem; padding-top: 6px; padding-bottom: 6px; }
   .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
   @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 760px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -33,35 +24,45 @@
   .shelf-note { margin-top: 40px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: 24px; border-top: 1px solid var(--hairline); }
 </style>
 </head>
-<body data-page="publications" data-section="publications">
+<body data-page="publications" data-section="about">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="9"></span>
+  <header class="page-header">
     <div class="container">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span>Publications</span></nav>
-      <h1>Publications</h1>
-      <p class="lede">The institute's own record: annual reports, programme brochures, our strategy, newsletters and open calls. Looking for policy analysis? <a href="research.html" style="color:var(--gold)">Go to Research</a>.</p>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Publications</span></nav>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="folder"></span></span><h1 data-i18n="publications">Publications</h1></div>
+      <p class="lede" data-i18n="hPubsL">Annual reports, brochures, our strategy, newsletters and open calls.</p>
     </div>
   </header>
+  <!-- Same filter bar as Research and News & Activities: each filter opens a small panel of checkboxes -->
+  <div class="page-bar">
+    <div class="container page-bar-in" id="filters" aria-label="Filter publications">
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-type"><span data-i18n="fType">Type</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-type" hidden><div id="f-type"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-year"><span data-i18n="fYear">Year</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel" id="dd-year" hidden><div id="f-year"></div></div>
+      </div>
+      <button class="fdrop-clear" type="button" id="clear-all" data-i18n="fClear">Clear</button>
+      <p class="page-bar-text page-bar-end" id="count" aria-live="polite"></p>
+    </div>
+  </div>
 
-  <section class="section section--paper" style="padding-bottom:0">
+  <section class="section section--paper" style="padding-bottom:0" id="feature-sec">
     <div class="container" id="feature"></div>
   </section>
 
   <section class="section section--paper">
     <div class="container">
-      <div class="type-row">
-        <div class="chips" id="types" role="group" aria-label="Publication type"></div>
-        <label class="row" style="gap:8px;font-size:.85rem;color:var(--slate)"><span>Year</span><select class="select" id="year"></select></label>
-      </div>
       <div class="grid shelf" id="shelf"></div>
       <div class="load-more"></div>
       <div class="empty-state" id="empty" hidden>
         <div class="ring-stack"></div>
-        <h3>No publications of this type yet</h3>
-        <p class="text-slate">Pick another type or year.</p>
+        <h3>No publications match these filters</h3>
+        <p class="text-slate">Try another type or year, or clear the filters.</p>
         <button class="btn btn-secondary btn-sm" type="button" data-clear>Show all publications</button>
       </div>
       <div class="shelf-note">
@@ -74,9 +75,9 @@
 
 <div id="site-footer-mount"></div>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
@@ -86,7 +87,10 @@
   const years = [...new Set(all.map(p => p.year))].sort((a, b) => b - a);
   const href = p => `item.html?type=publication&id=${encodeURIComponent(p.id)}`;
   const qs = new URLSearchParams(location.search);
-  const state = { type: qs.get("type") || "", year: qs.get("year") || "" };
+  const state = {
+    type: new Set((qs.get("type") || "").split(",").filter(Boolean)),
+    year: new Set((qs.get("year") || "").split(",").filter(Boolean))
+  };
 
   const f = all[0];
   if (f) {
@@ -114,28 +118,41 @@
     </article>`;
   const shelf = document.getElementById("shelf");
   const loader = window.PIPS_loadMore(shelf, [], book, 12);
-  const yearSel = document.getElementById("year");
-  yearSel.innerHTML = `<option value="">All years</option>` + years.map(y => `<option ${String(y) === state.year ? "selected" : ""}>${y}</option>`).join("");
+  const KEYS = ["type", "year"];
+  const val = (p, k) => String(k === "type" ? p.kind : p.year);
+  const match = (p, skip) => KEYS.every(k => k === skip || !state[k].size || state[k].has(val(p, k)));
+
+  function opts(el, key, values) {
+    const base = all.filter(p => match(p, key));
+    el.innerHTML = values.map(v => {
+      const c = base.filter(p => val(p, key) === String(v)).length;
+      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(v)} <span class="count num">${c}</span></label>`;
+    }).join("");
+  }
 
   function update() {
-    const base = all.filter(p => !state.year || String(p.year) === state.year);
-    const res = base.filter(p => (!state.type || p.kind === state.type) && !(p === f && !state.type && !state.year));
+    const filtering = state.type.size || state.year.size;
+    // The latest one has its own feature block; it joins the shelf once a filter is on
+    document.getElementById("feature-sec").hidden = !!filtering;
+    const res = all.filter(p => match(p) && (filtering || p !== f));
     loader.update(res);
     document.getElementById("empty").hidden = res.length > 0;
-    document.getElementById("types").innerHTML =
-      `<button class="chip-filter" type="button" data-type="" aria-pressed="${!state.type}">All <span class="num" style="opacity:.6">${base.length}</span></button>` +
-      TYPES.map(t => `<button class="chip-filter" type="button" data-type="${esc(t)}" aria-pressed="${state.type === t}">${esc(t)} <span class="num" style="opacity:.6">${base.filter(p => p.kind === t).length}</span></button>`).join("");
+    const n = all.filter(p => match(p)).length;
+    document.getElementById("count").innerHTML = `<b class="num">${n}</b> ${n === 1 ? "publication" : "publications"}`;
+    opts(document.getElementById("f-type"), "type", TYPES.filter(t => all.some(p => p.kind === t)));
+    opts(document.getElementById("f-year"), "year", years);
     const u = new URLSearchParams();
-    if (state.type) u.set("type", state.type);
-    if (state.year) u.set("year", state.year);
+    KEYS.forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
   }
-  document.getElementById("types").addEventListener("click", e => {
-    const b = e.target.closest("[data-type]"); if (!b) return;
-    state.type = b.dataset.type; update();
+  document.getElementById("filters").addEventListener("change", e => {
+    const i = e.target; if (!i.dataset.key) return;
+    i.checked ? state[i.dataset.key].add(i.value) : state[i.dataset.key].delete(i.value);
+    update();
   });
-  yearSel.addEventListener("change", () => { state.year = yearSel.value; update(); });
-  document.querySelector("[data-clear]").addEventListener("click", () => { state.type = ""; state.year = ""; yearSel.value = ""; update(); });
+  const clear = () => { KEYS.forEach(k => state[k].clear()); update(); };
+  document.getElementById("clear-all").addEventListener("click", clear);
+  document.querySelector("[data-clear]").addEventListener("click", clear);
 
   update();
   P.hydrateIcons(); window.PIPS_observe();

@@ -8,18 +8,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
 <body data-page="careers" data-section="about">
 <div id="site-header-mount"></div>
 
 <main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="9"></span>
+  <header class="page-header">
     <div class="container">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Careers</span></nav>
-      <h1>Careers at PIPS</h1>
-      <p class="lede">Work where Kosovo's next political generation is trained, and where the research behind the debate is written.</p>
+      <div class="ph-title"><span class="ph-icon"><span data-icon="briefcase"></span></span><h1 data-i18n="hCareersT">Careers at PIPS</h1></div>
+      <p class="lede" data-i18n="hCareersL">Work where Kosovo's next political generation is trained.</p>
     </div>
   </header>
 
@@ -27,7 +28,7 @@
     <div class="container">
       <div class="section-head">
         <div><h2 id="open-title">Open positions</h2><p class="num" id="open-count"></p></div>
-        <div class="tabs proto-only" role="group" aria-label="Preview state">
+        <div class="tabs" role="group" aria-label="Preview state">
           <button class="tab" type="button" aria-selected="true" data-state="open">With openings</button>
           <button class="tab" type="button" aria-selected="false" data-state="empty">Empty state</button>
         </div>
@@ -36,7 +37,7 @@
     </div>
   </section>
 
-  <section class="section section--paper proto-only" aria-labelledby="form-title" id="apply-form">
+  <section class="section section--paper" aria-labelledby="form-title" id="apply-form">
     <div class="container split">
       <div>
         <h2 id="form-title">Apply or send your CV</h2>
@@ -77,9 +78,9 @@
   @media (max-width: 700px) { .role { grid-template-columns: 1fr; } }
 </style>
 
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const P = window.PIPS, esc = P.esc;
@@ -96,7 +97,7 @@
     document.getElementById("open-count").textContent = roles.length ? `${roles.length} open position` : "";
     fillSelect(roles);
     if (!roles.length) {
-      box.innerHTML = `<div class="empty-state"><div class="ring-stack"></div><h3>No open positions right now</h3><p class="text-slate">${window.PIPS_PAGE ? `Open calls are announced on this page. You can always write to <a href="mailto:info@pips-ks.org">info@pips-ks.org</a>.` : "Send us your CV below and we'll reach out when something opens."}</p>${window.PIPS_PAGE ? "" : `<a class="btn btn-secondary mt-4" href="#apply-form" data-role="open-call">Send your CV</a>`}</div>`;
+      box.innerHTML = `<div class="empty-state"><div class="ring-stack"></div><h3>No open positions right now</h3><p class="text-slate">Send us your CV below and we'll reach out when something opens.</p><a class="btn btn-secondary mt-4" href="#apply-form" data-role="open-call">Send your CV</a></div>`;
     } else {
       box.innerHTML = roles.map(r => `<article class="role reveal">
         <div><span class="proto-note">Sample listing</span><h3>${esc(r.title)}</h3><p>${esc(r.summary)}</p>
@@ -110,8 +111,7 @@
     document.querySelectorAll("[data-state]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
     render(b.dataset.state);
   }));
-  // Real site: no listings or CV form in this version (DNN had none); people write to info@ instead.
-  render(window.PIPS_PAGE ? "empty" : "open");
+  render("open");
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

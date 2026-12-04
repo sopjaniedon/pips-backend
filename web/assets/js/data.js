@@ -537,10 +537,54 @@ window.PIPS_DATA = (function () {
       summary: "Designs and implements projects that monitor policy-making, decision-making and implementation by Kosovo institutions at national and local level. Since 2020, with the support of the Embassy of the Kingdom of the Netherlands and in partnership with Lëvizja FOL, PIPS has overseen implementation of the Government Program, with emphasis on public administration, European Agenda priorities and rule of law." }
   ];
 
+  /* Policy Areas: thematic categories, not programmes. Activities and research are tagged with them by the
+     rules below (programme, research topic, words in the title), so areas can be added, merged or renamed
+     here without touching the pages. In the CMS this becomes a taxonomy editors assign directly. */
+  const policyAreas = [
+    { key: "multi-party-dialogue", name: "Multi-Party Dialogue & Political Cooperation", icon: "handshake",
+      short: "Dialogue and cooperation between political parties, beyond party lines.",
+      programs: [], topics: [], match: /multi-?party|inter-?party|cross-party|demo finland|finnish delegation|political dialogue/i,
+      partner: "Demo Finland",
+      hero: ["2026-09-multiparty-youth-dialogue-gjakova.jpg", "2026-09-finnish-delegation-dialogue.jpg"],
+      page: {
+        title: "Multi-Party Dialogue Platform",
+        tagline: "Building dialogue and cooperation across political divides",
+        activitiesIntro: "Explore the latest activities and developments related to multi-party dialogue and political cooperation.",
+        intro: [
+          "The Multi-Party Dialogue Platform, facilitated by the Prishtina Institute for Political Studies (PIPS), with the support of Demo Finland, brings together representatives of political parties in Kosovo from all levels to create opportunities for dialogue, exchange and cooperation beyond party lines.",
+          "The platform provides a space where participants can share perspectives, discuss common political and societal challenges, exchange experiences and explore opportunities for joint initiatives. Through regular meetings, thematic discussions and collaborative activities, it seeks to strengthen relationships among political representatives and encourage a more constructive and cooperative political culture."
+        ],
+        sections: [
+          { h: "A sustained commitment to political dialogue", p: [
+            "Cross-party dialogue has long been part of PIPS's institutional work and approach. Through discussions, roundtables, exchanges and dialogue initiatives, PIPS has sought to create opportunities for political representatives to engage with one another, discuss issues of common interest and build channels of communication across party lines."
+          ] },
+          { h: "Partnership with Demo Finland", since: "Since January 2025", p: [
+            "Since January 2025, PIPS has been cooperating with Demo Finland to strengthen multi-party dialogue and political cooperation in Kosovo.",
+            "Through this cooperation, PIPS and Demo Finland support opportunities for political representatives to engage in dialogue, exchange experiences and develop stronger channels of cooperation across party lines.",
+            "The partnership has contributed to the development and strengthening of the Multi-Party Dialogue Platform, related to political participation, democratic culture and cooperation among political parties.",
+            "Drawing on experiences of multi-party cooperation, including those from Finland, this partnership also seeks to encourage constructive political engagement and contribute to a more inclusive and cooperative democratic environment in Kosovo."
+          ] }
+        ]
+      } },
+    { key: "eu-foreign-policy", name: "EU Integration & Foreign Policy", icon: "globe",
+      short: "Kosovo's path to the EU and its place in Europe and the world.",
+      programs: ["foreign-policy", "eu"], topics: ["Foreign Policy", "EU Integration"], match: /\bEU\b|european (integration|union|reform)|foreign polic/i },
+    { key: "governance-cohesion", name: "Democratic Governance & Social Cohesion", icon: "landmark",
+      short: "Accountable institutions, the rule of law and a society that holds together.",
+      programs: ["governance"], topics: ["Governance", "Digital Governance", "Gender & Disinformation", "Transitional Justice", "Rule of Law"], match: /governance|social cohesion|transitional justice|rule of law/i },
+    { key: "regional-cooperation", name: "Regional Cooperation", icon: "pin",
+      short: "Working with neighbours across the Western Balkans and beyond.",
+      programs: ["energy"], topics: ["Energy"], match: /regional|western balkans/i }
+  ];
+  const areasFor = (item, topics) => policyAreas.filter(a =>
+    a.programs.includes(item.program) || (topics || []).some(t => a.topics.includes(t)) || a.match.test(`${item.title} ${item.excerpt || ""}`)).map(a => a.key);
+
   const about = {
+    intro: "The Prishtina Institute for Political Studies (PIPS) is an independent non-governmental organization established in 2003, under the auspices of the Council of Europe. PIPS focuses on building political and institutional leadership capacities of young professionals from diverse backgrounds and on fostering interparty political dialogue. For more than 20 years, through its School of Politics (SPS) and research projects, PIPS has cemented its role as a key institution in political education. It is widely recognised as an essential platform for fostering democracy and offering valuable networking opportunities to young leaders. Its impact is evident in its alumni who hold influential positions across government, media, and civil society and who credit PIPS for having provided them with the knowledge and skills needed to practice inclusive and pragmatic leadership.",
+    missionStatement: "Enable progressive leadership and dialogue across divides by providing high quality political education and platforms for inclusive policy debate and collaborative action.",
+    vision: "Kosovo is an open, democratic and peaceful society, in which people enjoy equal rights and opportunities and embrace differences.",
     mission: "The Prishtina Institute for Political Studies (PIPS) is a Kosovar non-profit and nonpartisan organization with the mission to contribute to the quality of the political process in Kosovo through informal education, policy research and advocacy. PIPS works to promote democratic practices and decision-making, support Kosovo's integration into the Euro-Atlantic framework, advance energy efficiency policies, build networks among young leaders and strengthen political dialogue. It pursues these goals by providing a platform for public debate, capacity building, policy monitoring and research.",
-    history: "PIPS is a non-governmental organization based in Prishtina, founded in 2004 according to the institute's website. Its flagship School of Politics has run since 2003 under the umbrella of the Council of Europe, and over more than two decades PIPS has built an alumni network of more than 800 alumni. Its Organisational Strategy 2025–2030 focuses on youth engagement, social cohesion, interparty dialogue and evidence-based policymaking.",
-    foundingNote: "The founding year is inconsistent in PIPS's own materials: the website says 2004 (the Facebook handle is also pips2004), while the 2025 policy briefs say PIPS was established in 2003 and the School of Politics has run since 2003. To be confirmed by PIPS.",
+    history: "PIPS is a non-governmental organization based in Prishtina, established in 2003. Its flagship School of Politics has run since 2003 under the umbrella of the Council of Europe, and over more than two decades PIPS has built an alumni network of more than 800 alumni. Its Organisational Strategy 2025–2030 focuses on youth engagement, social cohesion, interparty dialogue and evidence-based policymaking.",
     objectives: [
       "Enhance leadership capacities of young leaders within political parties, civil society, media and business",
       "Promote good governance and democratic decision-making practices",
@@ -586,10 +630,14 @@ window.PIPS_DATA = (function () {
     phone: "+383 (0)38 224 577",
     emails: ["info@pips-ks.org", "shkolla.politike@gmail.com"],
     facebook: "https://www.facebook.com/pips2004/",
+    linkedin: "https://www.linkedin.com/company/pips2004/",
+    instagram: "https://www.instagram.com/shkollapolitike/",
     twitter: "https://twitter.com/ShkollaPolitike"
   };
 
-  return { generations, research, publications, activities, staff, board, associates, donors, programs, about, sop, testimonials, contact };
+  activities.forEach(a => { a.areas = areasFor(a); });
+  research.forEach(r => { r.areas = areasFor(r, r.topics || [r.topic]); });
+  return { generations, research, publications, activities, staff, board, associates, donors, programs, policyAreas, about, sop, testimonials, contact };
 })();
 
 /* Local copies of pips-ks.org images (the live server blocks cross-origin embedding). */

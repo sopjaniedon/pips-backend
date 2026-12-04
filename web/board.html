@@ -3,69 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Board Members — PIPS</title>
-<meta name="description" content="The Board of the Prishtina Institute for Political Studies.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<title>Moved to Team and Board — PIPS</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="team.html#board">
+<meta http-equiv="refresh" content="0; url=team.html#board">
+<script>location.replace("team.html#board");</script>
 </head>
-<body data-page="board" data-section="about">
-<div id="site-header-mount"></div>
-
-<main id="main">
-  <header class="page-header on-ink">
-    <span data-arcs="9"></span>
-    <div class="container">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="about.html">About Us</a><span class="sep"></span><span aria-current="page">Board Members</span></nav>
-      <h1>Board Members</h1>
-      <p class="lede">The Board governs the institute and oversees its programs, the School of Politics first among them.</p>
-    </div>
-  </header>
-
-  <section class="section" aria-labelledby="board-title">
-    <div class="container">
-      <div class="section-head"><div><h2 id="board-title">The Board</h2><p id="board-count" class="num"></p></div></div>
-      <div class="grid grid-4" id="board"></div>
-    </div>
-  </section>
-
-  <section class="section section--paper" aria-labelledby="assoc-title">
-    <div class="container">
-      <div class="section-head"><div><h2 id="assoc-title">Associates</h2><p>Researchers and practitioners who work with PIPS on programs and publications.</p></div></div>
-      <div class="grid grid-4 assoc" id="associates"></div>
-    </div>
-  </section>
-
-  <section class="band-cta on-ink" aria-labelledby="cta-title">
-    <span data-arcs="7"></span>
-    <div class="container">
-      <h2 id="cta-title">See the program the Board oversees.</h2>
-      <div class="row" style="gap:20px"><a class="btn btn-primary" href="school-of-politics.html">School of Politics <span data-icon="arrow" class="i-arrow"></span></a><a class="link-arrow" href="staff.html">Meet the staff <span data-icon="arrow"></span></a></div>
-    </div>
-  </section>
-</main>
-
-<div id="site-footer-mount"></div>
-
-<style>
-  @media (max-width: 640px) { #board, #associates, #staff { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; } .person-name { font-size: .95rem; } }
-  .assoc .person-photo { aspect-ratio: 4 / 3; }
-  .assoc .person-name { font-size: 1rem; }
-</style>
-
-<script src="assets/js/data.js?v=18"></script>
-<script src="assets/js/app.js?v=19"></script>
-<script src="assets/js/render.js?v=18"></script>
-<script>
-(function () {
-  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R;
-  const board = D.board || [];
-  document.getElementById("board-count").textContent = board.length ? `${board.length} members` : "";
-  document.getElementById("board").innerHTML = board.map(p => R.personCard(p)).join("");
-  document.getElementById("associates").innerHTML = (D.associates || []).map(p => R.personCard(p)).join("");
-  P.hydrateIcons(); window.PIPS_observe();
-})();
-</script>
+<body>
+<p>This page now lives under <a href="team.html#board">Team and Board</a>.</p>
 </body>
 </html>
