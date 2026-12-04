@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=60">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
@@ -37,7 +37,10 @@
   </header>
   <!-- Same filter bar as Research and News & Activities: each filter opens a small panel of checkboxes -->
   <div class="page-bar">
-    <div class="container page-bar-in" id="filters" aria-label="Filter publications">
+    <div class="container page-bar-in" id="filters" role="search" aria-label="Search and filter publications">
+      <label class="finder-field"><span data-icon="search"></span><span class="sr-only">Filter publications by a word</span>
+        <input type="search" id="q" placeholder="Filter by a word…" data-i18n-ph="fWord" autocomplete="off">
+      </label>
       <div class="fdrop">
         <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-type"><span data-i18n="fType">Type</span> <span class="fg-count" aria-hidden="true"></span></button>
         <div class="fdrop-panel" id="dd-type" hidden><div id="f-type"></div></div>
@@ -45,6 +48,10 @@
       <div class="fdrop">
         <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-year"><span data-i18n="fYear">Year</span> <span class="fg-count" aria-hidden="true"></span></button>
         <div class="fdrop-panel" id="dd-year" hidden><div id="f-year"></div></div>
+      </div>
+      <div class="fdrop">
+        <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-area"><span data-i18n="policyAreas">Policy Areas</span> <span class="fg-count" aria-hidden="true"></span></button>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-area" hidden><div id="f-area"></div></div>
       </div>
       <button class="fdrop-clear" type="button" id="clear-all" data-i18n="fClear">Clear</button>
       <p class="page-bar-text page-bar-end" id="count" aria-live="polite"></p>
@@ -62,7 +69,7 @@
       <div class="empty-state" id="empty" hidden>
         <div class="ring-stack"></div>
         <h3>No publications match these filters</h3>
-        <p class="text-slate">Try another type or year, or clear the filters.</p>
+        <p class="text-slate">Try another word, type or year, or clear the filters.</p>
         <button class="btn btn-secondary btn-sm" type="button" data-clear>Show all publications</button>
       </div>
       <div class="shelf-note">
@@ -76,7 +83,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=50"></script>
+<script src="assets/js/app.js?v=51"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -115,16 +122,22 @@
     document.getElementById("feature-sec").hidden = !res.featured;
     document.getElementById("empty").hidden = res.total > 0;
     const n = res.total + (res.featured ? 1 : 0);
-    document.getElementById("count").innerHTML = `<b class="num">${n}</b> ${n === 1 ? "publication" : "publications"}`;
-    window.PIPS_facet(document.getElementById("f-type"), "type", res.facets.type);
-    window.PIPS_facet(document.getElementById("f-year"), "year", res.facets.year);
+    document.getElementById("count").innerHTML = `<b class="num">${n}</b> ${n === 1 ? "publication" : "publications"}${res.q ? ` for “${esc(res.q)}”` : ""}`;
+    ["type", "year", "area"].forEach(k => window.PIPS_facet(document.getElementById("f-" + k), k, res.facets[k]));
+    P.hydrateIcons();
   } });
   document.getElementById("filters").addEventListener("change", e => {
     const i = e.target; if (!i.dataset.key) return;
     L.toggle(i.dataset.key, i.value, i.checked);
   });
-  document.getElementById("clear-all").addEventListener("click", () => L.clear());
-  document.querySelector("[data-clear]").addEventListener("click", () => L.clear());
+  // The word filter is matched on the server, like the other filters
+  const qInput = document.getElementById("q");
+  qInput.value = ((window.PIPS_PAGE || {}).list || {}).q || "";
+  let deb;
+  qInput.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => L.search(qInput.value.trim()), 250); });
+  const clear = () => { qInput.value = ""; L.clear(); };
+  document.getElementById("clear-all").addEventListener("click", clear);
+  document.querySelector("[data-clear]").addEventListener("click", clear);
 
   P.hydrateIcons(); window.PIPS_observe();
 })();

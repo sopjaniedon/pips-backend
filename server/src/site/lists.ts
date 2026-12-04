@@ -26,11 +26,11 @@ const present = (known: string[], all: Item[], field: string) =>
 const DEFS: Record<ListKey, { facets: Facet[]; search: boolean; sort: boolean; feature: boolean }> = {
   activities: {
     facets: [{ key: "category", param: "category", values: x => str(x.category), options: all => ACTIVITY_TYPES.filter(c => all.some(a => a.category === c)) }, areaFacet, yearFacet],
-    search: false, sort: true, feature: false,
+    search: true, sort: true, feature: false,
   },
   publications: {
-    facets: [{ key: "type", param: "type", values: x => str(x.kind), options: all => present(PUBLICATION_TYPES, all, "kind") }, yearFacet],
-    search: false, sort: false, feature: true,
+    facets: [{ key: "type", param: "type", values: x => str(x.kind), options: all => present(PUBLICATION_TYPES, all, "kind") }, yearFacet, areaFacet],
+    search: true, sort: false, feature: true,
   },
   research: {
     facets: [
@@ -45,7 +45,7 @@ const DEFS: Record<ListKey, { facets: Facet[]; search: boolean; sort: boolean; f
 function topicsOf(x: Item): string[] { const t = x.topics as string[] | undefined; return t?.length ? t : str(x.topic); }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const haystack = (x: Item) => norm([x.title, x.summary, x.kind, topicsOf(x).join(" "), ((x.authors as string[] | undefined) ?? []).join(" "), x.year].join(" "));
+const haystack = (x: Item) => norm([x.title, x.summary, x.excerpt, x.kind, x.category, topicsOf(x).join(" "), ((x.authors as string[] | undefined) ?? []).join(" "), x.year].join(" "));
 
 export type ListQuery = Record<string, unknown>;
 const listParam = (q: ListQuery, k: string) => String(q[k] ?? "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 30);

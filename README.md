@@ -197,9 +197,11 @@ Lists: `activities`, `publications`, `research` (anything else is a 404). Filter
 
 | List | Parameters |
 |---|---|
-| `activities` | `category`, `area`, `year`, `sort` (`new` or `old`). Old `program=` links count as `area=` when the program is an area |
-| `publications` | `type`, `year` |
-| `research` | `q` (words in the title, summary, type, topics or authors; accents ignored), `type`, `year`, `topic`, `area` |
+| `activities` | `q`, `category`, `area`, `year`, `sort` (`new` or `old`). Old `program=` links count as `area=` when the program is an area |
+| `publications` | `q`, `type`, `year`, `area` |
+| `research` | `q`, `type`, `year`, `topic`, `area` |
+
+`q` matches every word in the title, summary, type, topics or authors, ignoring accents.
 
 ```json
 {

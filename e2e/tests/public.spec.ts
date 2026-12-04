@@ -61,6 +61,24 @@ test("lists are filtered and paged on the server; pages carry one page, not the 
   await expect(page.locator("#act-grid > *")).toHaveCount(shown);
 });
 
+test("legal pages: Privacy and Terms from the admin, old addresses redirect", async ({ page, request }) => {
+  for (const [from, to] of [["/Privacy", "/privatesia"], ["/en/Terms", "/en/terms"]]) {
+    const r = await request.get(from, { maxRedirects: 0 });
+    expect(r.status()).toBe(301);
+    expect(new URL(r.headers().location, "http://x").pathname).toBe(to);
+  }
+  await page.goto("/en/privacy");
+  await expect(page.locator("h1")).toHaveText("Privacy statement");
+  await expect(page.locator("#lg-body h2").first()).toBeVisible();
+});
+
+test("article pages show the requested article in full, not the latest one", async ({ page }) => {
+  await page.goto("/aktivitetet/273");
+  const item = await page.evaluate(() => (window as unknown as { PIPS_PAGE: { item: { title: string } } }).PIPS_PAGE.item.title);
+  await expect(page.locator("#activity h1")).toHaveText(item);
+  expect((await page.locator(".act-body").textContent())!.length).toBeGreaterThan(1000);
+});
+
 test("activity detail: body, gallery and canonical slug", async ({ page }) => {
   const res = await page.goto("/aktivitetet/311");
   expect(res?.status()).toBe(200);
@@ -103,7 +121,7 @@ test("contact form: required fields are checked in the browser", async ({ page }
 
 test("pages merged in the new design redirect in one hop", async ({ request }) => {
   for (const [from, to] of [["/per-ne/bordi", "/per-ne/ekipi#board"], ["/per-ne/stafi", "/per-ne/ekipi#staff"], ["/per-ne/strategjia", "/per-ne#strategy"],
-    ["/shkolla-politike/gjenerata?y=2025", "/alumni?gen=2025"], ["/lajme", "/aktivitetet#newsletter"], ["/programet", "/fushat"], ["/en/about-us/board", "/en/about-us/team#board"]]) {
+    ["/shkolla-politike/gjenerata?y=2025", "/alumni?gen=2025"], ["/lajme", "/aktivitetet"], ["/programet", "/fushat"], ["/en/about-us/board", "/en/about-us/team#board"]]) {
     const r = await request.get(from, { maxRedirects: 0 });
     expect(r.status(), from).toBe(301);
     expect(new URL(r.headers()["location"], "http://x").href.replace("http://x", "").replace(/^https?:\/\/[^/]+/, ""), from).toBe(to);

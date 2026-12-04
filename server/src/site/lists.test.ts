@@ -39,6 +39,11 @@ describe("server lists", () => {
     expect(r.items.map(x => x.id)).toEqual(["a", "c"]);
     expect(listPage("research", research, areas, { type: "Report" }).featured).toBeNull();
   });
+  it("searches activities and publications by a word too", () => {
+    expect(listPage("activities", acts, areas, { q: "activity" }).total).toBe(30);
+    expect(listPage("activities", acts, areas, { q: "seminar" }).total).toBe(0);
+    expect(listPage("publications", research, areas, { q: "courts" }).items.map(x => x.id)).toEqual(["b"]);
+  });
   it("searches research words without accents", () => {
     expect(listPage("research", research, areas, { q: "energie" }).items.map(x => x.id)).toEqual(["b"]);
     expect(listPage("research", research, areas, { q: "energy" }).items.map(x => x.id)).toEqual(["a"]);

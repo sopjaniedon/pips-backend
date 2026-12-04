@@ -269,9 +269,8 @@
             <li><a href="school-of-politics.html">${L("overview")}</a></li><li><a href="apply.html">${L("apply")}</a></li>
             ${gens.slice(0, 3).map(g => `<li><a href="alumni.html?gen=${g.year}">${L("generation")} ${g.year}</a></li>`).join("")}
             <li><a href="alumni.html">${L("alumni")}</a></li></ul></div>
-          <div class="footer-sub"><h4>${L("resources")}</h4><ul style="margin-bottom:22px">
-            <li><a href="research.html">${L("research")}</a></li><li><a href="activities.html">${L("newsActs")}</a></li><li><a href="activities.html#newsletter">${L("newsletter")}</a></li><li><a href="publications.html">${L("publications")}</a></li></ul>
-            <form class="subscribe" data-subscribe><label class="sr-only" for="f-email">Email</label><input id="f-email" class="input" type="email" placeholder="${t("yourEmail")}" data-i18n-ph="yourEmail" required><button class="btn btn-primary" type="submit">${L("subscribe")}</button></form>
+          <div class="footer-sub"><h4>${L("resources")}</h4><ul>
+            <li><a href="research.html">${L("research")}</a></li><li><a href="activities.html">${L("newsActs")}</a></li><li><a href="publications.html">${L("publications")}</a></li></ul>
           </div>
         </div>
         <div class="footer-donors" aria-label="Donors and partners">
@@ -279,7 +278,7 @@
           <a href="donors.html" class="small" style="margin-left:auto;color:var(--on-ink-muted)">${L("allDonors")} →</a>
         </div>
         <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a></span>
+          <span>© ${new Date().getFullYear()} PIPS · <a href="privacy.html">${L("privacy")}</a> · <a href="terms.html">${L("terms")}</a></span>
           <div class="lang" role="group" aria-label="Language">${LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
           <div class="socials">
             <a href="${(D.contact || {}).facebook || "https://www.facebook.com/pips2004/"}" aria-label="Facebook">${icon("facebook")}</a><a href="${(D.contact || {}).linkedin || "https://www.linkedin.com/company/pips2004/"}" aria-label="LinkedIn">${icon("linkedin")}</a>
@@ -466,7 +465,7 @@
   (D.publications || []).forEach(r => index.push({ type: "Publications", title: r.title, sub: `${r.kind} · ${r.year}`, href: `item.html?type=publication&id=${r.id}`, ic: "book", text: `${r.title} ${r.kind} ${r.summary || ""}` }));
   (D.activities || []).forEach(r => index.push({ type: "Activities", title: r.title, sub: `${r.category} · ${r.date}`, href: `activity.html?id=${r.id}`, ic: "calendar", text: `${r.title} ${r.category} ${r.excerpt || ""} ${r.program || ""}` }));
   [...(D.staff || []), ...(D.board || [])].forEach(p => index.push({ type: "People", title: p.name, sub: p.role, href: (D.board || []).includes(p) ? "team.html#board" : "team.html#staff", ic: "user", text: `${p.name} ${p.role}` }));
-  [["School of Politics", "school-of-politics.html", "Flagship program · since 2003"], ["Apply to the School of Politics", "apply.html", "Online application"], ["About PIPS", "about.html", "Who we are"], ["Strategy 2025–2030", "about.html#strategy", "Organisational strategy"], ["Team and Board", "team.html", "Staff, Board and associates"], ["Publications", "publications.html", "Annual reports, strategy, brochures, open calls"], ["Careers", "careers.html", "Open positions"], ["Partners & Donors", "donors.html", "Who supports PIPS"], ["Contact", "contact.html", "Address, phone, email"], ["Alumni", "alumni.html", "800+ alumni"], ["News & Activities", "activities.html", "Seminars, events and news"], ["Newsletter archive", "activities.html#newsletter", "Past issues and sign-up"], ["Design System", "design-system.html", "Tokens & components"]]
+  [["School of Politics", "school-of-politics.html", "Flagship program · since 2003"], ["Apply to the School of Politics", "apply.html", "Online application"], ["About PIPS", "about.html", "Who we are"], ["Strategy 2025–2030", "about.html#strategy", "Organisational strategy"], ["Team and Board", "team.html", "Staff, Board and associates"], ["Publications", "publications.html", "Annual reports, strategy, brochures, open calls"], ["Careers", "careers.html", "Open positions"], ["Partners & Donors", "donors.html", "Who supports PIPS"], ["Contact", "contact.html", "Address, phone, email"], ["Alumni", "alumni.html", "800+ alumni"], ["News & Activities", "activities.html", "Seminars, events and news"], ["Privacy statement", "privacy.html", "How PIPS handles your information"], ["Terms of use", "terms.html", "Terms of using this website"]]
     .forEach(p => index.push({ type: "Pages", title: p[0], sub: p[2], href: p[1], ic: "arrow", text: p.join(" ") }));
   gens.forEach(g => index.push({ type: "Pages", title: `School of Politics ${g.year} — Generation ${g.n}`, sub: "Participants of the generation", href: `alumni.html?gen=${g.year}`, ic: "users", text: `shkolla politike school of politics ${g.year} generation ${g.n} gjenerata` }));
 
@@ -786,7 +785,7 @@
   function closeLightbox() { lb && lb.classList.remove("is-open"); }
   function initLightbox(root) { $$("[data-lightbox] button:not([data-ready])", root || document).forEach(b => { b.dataset.ready = "1"; b.addEventListener("click", () => {
     if (!lb) { lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img alt=""><button class="icon-btn" aria-label="Close">${icon("x")}</button>`; document.body.appendChild(lb); lb.addEventListener("click", closeLightbox); }
-    const img = b.querySelector("img"); lb.querySelector("img").src = img.src; lb.querySelector("img").alt = img.alt; lb.classList.add("is-open");
+    const img = b.querySelector("img"); lb.querySelector("img").src = b.dataset.full || img.src; lb.querySelector("img").alt = img.alt; lb.classList.add("is-open");
   }); }); }
   initLightbox();
 
