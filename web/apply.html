@@ -193,6 +193,8 @@
             <p class="help consent-help" hidden style="color:var(--red);font-size:.8rem;margin:4px 0 0">Please confirm the data-processing consent to submit.</p>
           </fieldset>
 
+          <!-- Spam trap: people never see or fill this; the backend ignores submissions that fill it -->
+          <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="hp-website">Website</label><input id="hp-website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="wizard-nav">
             <span class="autosave" id="autosave" aria-live="polite"><i></i><span>Saved on this device</span></span>
             <button class="clear-form" type="button" id="clear-form">Clear all answers</button>
@@ -355,9 +357,71 @@
 <script src="assets/js/app.js?v=49"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
+/* Live site: the steps come from the application form set up in the admin (PIPS_PAGE.form), so PIPS can change
+   fields without a developer. Labels and options are PIPS's own text and never machine-translated (data-no-i18n).
+   The static steps above stay for the prototype preview, where there is no backend. */
+(function () {
+  const PG = window.PIPS_PAGE || {}, F = PG.form;
+  if (!F) return;
+  const esc = window.PIPS.esc, icon = window.PIPS.icon;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const form = $("#wizard");
+  if (!F.open) {
+    form.hidden = true; $("#stepper").hidden = true; $("#step-mini").hidden = true;
+    form.insertAdjacentHTML("afterend", `<div class="wizard-card mt-5"><h2>Applications are closed</h2><p class="lede mb-0">The call for the next generation of the School of Politics is not open at the moment. Follow PIPS for the next call.</p></div>`);
+    return;
+  }
+  const req = f => f.required ? `<span class="req">${esc(F.requiredText || "*")}</span>` : "";
+  const fileHint = a => /image/.test(a || "") && !/pdf|word/.test(a || "") ? "JPG, PNG or HEIC, up to 10 MB" : "PDF or Word, up to 10 MB";
+  const acceptAttr = a => (a || "").split(",").map(x => x.trim()).map(m => m === "application/msword" ? ".doc" : /wordprocessingml/.test(m) ? ".docx" : m === "application/pdf" ? ".pdf" : m).join(",");
+  function fieldHtml(f) {
+    const id = "f-" + f.id, r = f.required ? " required" : "", ml = f.maxLength ? ` maxlength="${f.maxLength}"` : "";
+    const lab = `<label for="${id}"><span data-no-i18n>${esc(f.label)}</span>${req(f)}</label>`;
+    const help = f.help ? `<span class="help" data-persist data-no-i18n>${esc(f.help)}</span>` : "";
+    switch (f.type) {
+      case "TEXTAREA":
+        return `<div class="field field-span q-block" data-code="${esc(f.code)}">${lab}${help}<textarea class="textarea" id="${id}" name="${esc(f.code)}" rows="6"${ml}${r}></textarea></div>`;
+      case "DROPDOWN":
+        return `<div class="field" data-code="${esc(f.code)}">${lab}<select class="select" id="${id}" name="${esc(f.code)}"${r}><option value="">Choose one…</option>${(f.options || []).map(o => `<option data-no-i18n>${esc(o)}</option>`).join("")}</select>${help}</div>`;
+      case "RADIO":
+        return `<div class="field field-span" data-code="${esc(f.code)}" data-radio><span class="label" id="${id}-l"><span data-no-i18n>${esc(f.label)}</span>${req(f)}</span>
+          <div class="levels" role="radiogroup" aria-labelledby="${id}-l">${(f.options || []).map((o, k) => `<label><input type="radio" name="${esc(f.code)}" value="${esc(o)}" id="${id}-${k}"${r}><span data-no-i18n>${esc(o)}</span></label>`).join("")}</div>${help}</div>`;
+      case "FILE":
+        return `<div class="field field-span doc-field" data-code="${esc(f.code)}"${f.required ? " data-file-required" : ""}><span class="label"><span data-no-i18n>${esc(f.label)}</span>${req(f)}</span>
+          <div class="dropzone" tabindex="0" role="button" aria-label="${esc(f.label)}"><span data-icon="upload" class="i-lg"></span><b>Drop the file here or click to browse</b><p class="small">${fileHint(f.accept)}</p>
+          <input type="file" name="${esc(f.code)}" accept="${esc(acceptAttr(f.accept))}"></div><div class="file-out"></div>${help}<span class="help" hidden>Upload this document.</span></div>`;
+      case "HEADING":
+        return `<h3 class="sub-h field-span" data-no-i18n>${esc(f.label)}</h3>`;
+      default: {
+        const type = f.type === "EMAIL" ? "email" : f.type === "DATE" ? "date" : "text";
+        const ac = f.type === "EMAIL" ? ' autocomplete="email"' : f.encrypted ? ' autocomplete="off"' : "";
+        const enc = f.encrypted ? `<span class="help" data-persist>${icon("lock", "i-sm")} Stored encrypted.</span>` : "";
+        return `<div class="field" data-code="${esc(f.code)}">${lab}<input class="input" id="${id}" name="${esc(f.code)}" type="${type}"${ml}${r}${ac}>${help}${enc}</div>`;
+      }
+    }
+  }
+  const review = $(".wstep[data-step]:last-of-type", form) || $$(".wstep", form).pop();
+  $$(".wstep", form).filter(x => x !== review).forEach(x => x.remove());
+  review.insertAdjacentHTML("beforebegin", F.steps.map((st, i) => `<fieldset class="wstep" data-step="${i + 1}" data-title="${esc(st.title)}" hidden>
+      <legend class="wstep-title" data-no-i18n>${esc(st.title)}</legend>
+      ${st.sections.map((sec, k) => `${k && sec.title ? `<h3 class="sub-h" data-no-i18n>${esc(sec.title)}</h3>` : ""}${sec.info ? `<div class="section-info" data-no-i18n>${sec.info}</div>` : ""}
+        ${sec.fields.length ? `<div class="field-row">${sec.fields.map(fieldHtml).join("")}</div>` : ""}`).join("")}
+    </fieldset>`).join(""));
+  review.dataset.step = String(F.steps.length + 1);
+  // The consent text is the notice stored with the form (versioned), not the prototype's wording
+  if (F.consent) { const n = $(".notice p", review); if (n) n.textContent = F.consent.text; }
+  else { const c = $("#consent", review); if (c) c.closest(".consent").hidden = true; }
+  // Nothing is kept on the device on the live site: passport details must not stay in the browser
+  $("#autosave").hidden = true; $("#clear-form").hidden = true;
+  const lede = $(".page-header .lede"); if (lede) { lede.removeAttribute("data-i18n"); lede.textContent = "Fill in each step, then review and submit. Answers are not saved until you submit."; }
+  window.PIPS_APPLY_LIVE = F;
+})();
+</script>
+<script>
 (function () {
   const P = window.PIPS, esc = P.esc, icon = P.icon;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const LIVE = window.PIPS_APPLY_LIVE || null; // the admin's form on the live site; null in the prototype preview
   const KEY = "pips-apply-v1";
   const form = $("#wizard");
   const steps = $$(".wstep", form);
@@ -366,7 +430,7 @@
 
   /* ---------- Languages ---------- */
   const LEVELS = ["Basic", "Intermediate", "Advanced", "Native"];
-  $("#langs").innerHTML = ["Albanian", "Serbian", "English", "Turkish"].map(l => {
+  if ($("#langs")) $("#langs").innerHTML = ["Albanian", "Serbian", "English", "Turkish"].map(l => {
     const k = "lang_" + l.toLowerCase();
     return `<div class="level-row" role="radiogroup" aria-label="${l} level"><b style="color:var(--ink)">${l}</b><div class="levels">${LEVELS.map(v => `<label><input type="radio" name="${k}" value="${v}"><span>${v}</span></label>`).join("")}<label><input type="radio" name="${k}" value="None"><span>None</span></label></div></div>`;
   }).join("");
@@ -379,7 +443,7 @@
     ["Additional: any other information that could support your application.", "Shtesë — çfarëdo informacioni tjetër që mund të ndihmojë aplikimin tuaj.", false]
   ];
   const SOFT = 2000;
-  $("#questions").innerHTML = QS.map((q, i) => `<div class="q-block field">
+  if ($("#questions")) $("#questions").innerHTML = QS.map((q, i) => `<div class="q-block field">
       <label for="q${i}">${i + 1}. ${esc(q[0])}${q[2] ? '<span class="req">*</span>' : ""}</label>
       <p class="q-sq" lang="sq">${esc(q[1])}</p>
       <textarea class="textarea" id="q${i}" name="q${i}" ${q[2] ? "required" : ""} rows="6"></textarea>
@@ -439,6 +503,7 @@
     return data;
   }
   function save() {
+    if (LIVE) return;
     clearTimeout(saveT);
     const as = $("#autosave span"); as.textContent = "Saving…";
     saveT = setTimeout(() => {
@@ -447,6 +512,7 @@
     }, 400);
   }
   function restore() {
+    if (LIVE) return;
     let data = null;
     try { data = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     $$("[data-repeat]", form).forEach(g => {
@@ -492,9 +558,18 @@
   // Required answers still empty in a step, by name, for the red notice
   function missing(step) {
     const s = steps[step - 1], out = [];
-    $$("[required]", s).forEach(inp => { if (!filled(inp)) out.push(inp.tagName === "TEXTAREA" ? `Question ${+inp.name.slice(1) + 1}` : labelFor(inp)); });
+    const seen = new Set();
+    $$("[required]", s).forEach(inp => {
+      // A radio group is one answer: filled when any option is chosen; named by the group's label
+      if (inp.type === "radio") {
+        if (seen.has(inp.name)) return; seen.add(inp.name);
+        if (!$(`input[name="${CSS.escape(inp.name)}"]:checked`, s)) out.push((inp.closest(".field").querySelector(".label") || {}).textContent.replace("*", "").trim() || inp.name);
+        return;
+      }
+      if (!filled(inp)) out.push(inp.tagName === "TEXTAREA" && !LIVE ? `Question ${+inp.name.slice(1) + 1}` : labelFor(inp));
+    });
     $$("[data-file-required]", s).forEach(f => { if (!$(".file-pill", f)) out.push(($(".label", f) || {}).textContent ? $(".label", f).textContent.replace("*", "").trim() : "A document"); });
-    if (step === TOTAL && !$("#consent").checked) out.push("Consent to data processing");
+    if (step === TOTAL && !$("#consent").closest(".consent").hidden && !$("#consent").checked) out.push("Consent to data processing");
     return out;
   }
   const flagged = new Set(); // steps left with required answers empty; they turn red until filled
@@ -607,7 +682,22 @@
 
   /* ---------- Review ---------- */
   function labelFor(el) { const l = el.id && form.querySelector(`label[for="${el.id}"]`); return l ? l.textContent.replace("*", "").trim() : el.name; }
+  // Live: one row per field of the admin's form, with PIPS's own labels
+  function liveValue(f) {
+    const fld = $(`.field[data-code="${CSS.escape(f.code)}"]`, form);
+    if (!fld) return "";
+    if (f.type === "FILE") { const fi = $("input[type=file]", fld); return fi && fi.files[0] ? fi.files[0].name : ""; }
+    if (f.type === "RADIO") { const c = $("input:checked", fld); return c ? c.value : ""; }
+    const v = $("input,select,textarea", fld).value.trim();
+    return f.type === "TEXTAREA" && v.length > 220 ? v.slice(0, 220) + "…" : v;
+  }
   function buildReview() {
+    if (LIVE) {
+      $("#review").innerHTML = LIVE.steps.map((st, i) => `<section class="review-block"><header><h4>${i + 1}. <span data-no-i18n>${esc(st.title)}</span></h4><button class="edit" type="button" data-edit="${i + 1}">Edit</button></header>
+        <dl>${st.sections.flatMap(x => x.fields).filter(f => f.type !== "HEADING").map(f => { const v = liveValue(f); return `<dt data-no-i18n>${esc(f.label)}</dt><dd data-no-i18n>${v ? esc(v) : '<span class="muted">Not provided</span>'}</dd>`; }).join("")}</dl></section>`).join("");
+      $$("[data-edit]").forEach(b => b.addEventListener("click", () => go(+b.dataset.edit)));
+      return;
+    }
     const blocks = steps.slice(0, TOTAL - 1).map((s, i) => {
       const rows = [];
       $$(".dropzone input[type=file]", s).forEach(fi => {
@@ -649,6 +739,7 @@
       return;
     }
     const nx = $("#next");
+    if (LIVE) return submitLive(nx);
     nx.disabled = true; nx.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Submitting';
     setTimeout(() => {
       const d = collect().fields;
@@ -661,6 +752,84 @@
       scrollTo({ top: 0, behavior: "smooth" });
     }, 1100);
   });
+  /* ---------- Live submit: multipart to the backend, with its token, honeypot and consent notice ---------- */
+  let token = (window.PIPS_PAGE || {}).formToken, sent = false, dirty = false;
+  form.addEventListener("input", () => { dirty = true; });
+  addEventListener("beforeunload", e => { if (LIVE && dirty && !sent) { e.preventDefault(); e.returnValue = ""; } });
+  const FAIL = {
+    tooFast: "Please wait a moment and submit again.", expired: "This page has expired. Reload it and submit again.",
+    closed: "Applications are closed at the moment.", consent: "Please confirm the data-processing consent to submit.",
+    network: "The application could not be sent. Check your connection and try again.", rate: "Too many attempts. Please try again in an hour.",
+  };
+  function payload() {
+    const fd = new FormData();
+    LIVE.steps.flatMap(st => st.sections.flatMap(x => x.fields)).filter(f => f.type !== "HEADING").forEach(f => {
+      const fld = $(`.field[data-code="${CSS.escape(f.code)}"]`, form); if (!fld) return;
+      if (f.type === "FILE") { const fi = $("input[type=file]", fld); if (fi && fi.files[0]) fd.append(f.code, fi.files[0], fi.files[0].name); }
+      else if (f.type === "RADIO") { const c = $("input:checked", fld); fd.append(f.code, c ? c.value : ""); }
+      else fd.append(f.code, $("input,select,textarea", fld).value);
+    });
+    fd.append("website", ($("#hp-website") || { value: "" }).value);
+    fd.append("_t", token || "");
+    if (LIVE.consent) { fd.append("_consent", $("#consent").checked ? "1" : ""); fd.append("_notice", String(LIVE.consent.id)); }
+    return fd;
+  }
+  const send = onProgress => new Promise(resolve => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `/api/public/forms/${encodeURIComponent(LIVE.key)}/submissions`);
+    x.upload.onprogress = e => e.lengthComputable && onProgress(Math.round(e.loaded / e.total * 100));
+    x.onload = () => { let body = {}; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ } resolve({ status: x.status, body }); };
+    x.onerror = () => resolve({ status: 0, body: {} });
+    x.send(payload());
+  });
+  function showFail(msg) {
+    const box = $("#step-alert");
+    box.hidden = false;
+    $("#step-alert-list").innerHTML = `<li>${esc(msg)}</li>`;
+    box.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  async function submitLive(nx) {
+    const label = nx.innerHTML;
+    nx.disabled = true;
+    const busy = p => { nx.innerHTML = `<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Sending <span class="num">${p}%</span>`; };
+    busy(0);
+    let res = await send(busy);
+    if (res.status === 400 && (res.body.error === "tooFast" || res.body.error === "expired")) {
+      // A fresh token (waiting out the minimum time if needed), then one more try
+      if (res.body.error === "tooFast") await new Promise(ok => setTimeout(ok, 3200));
+      try { token = (await (await fetch(`/api/public/forms/${encodeURIComponent(LIVE.key)}`, { cache: "no-store" })).json()).token; } catch (e) { /* keep the old one */ }
+      if (res.body.error === "tooFast") await new Promise(ok => setTimeout(ok, 3200));
+      res = await send(busy);
+    }
+    nx.disabled = false; nx.innerHTML = label;
+    if (res.status === 200 && res.body.ok) {
+      sent = true;
+      form.hidden = true; $("#stepper").hidden = true; $("#step-mini").hidden = true;
+      const lede = $("#done .lede");
+      if (res.body.thankYouHtml) lede.innerHTML = res.body.thankYouHtml;
+      else lede.textContent = `Thank you. Your reference number is ${res.body.ref}.`;
+      const d = $("#done"); d.hidden = false; d.focus();
+      scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if ((res.status === 422 || res.status === 413) && res.body.errors) {
+      // Mark each field the server rejected and send the applicant to the first step with one
+      let first = null;
+      Object.keys(res.body.errors).forEach(code => {
+        const fld = $(`.field[data-code="${CSS.escape(code)}"]`, form); if (!fld) return;
+        fld.classList.add("is-error");
+        const n = +fld.closest(".wstep").dataset.step; flagged.add(n);
+        if (first == null || n < first) first = n;
+      });
+      stateKey = ""; refresh();
+      if (first) go(first);
+      return showFail("Some answers need another look. The steps marked in red show where.");
+    }
+    const key = res.status === 0 ? "network" : res.status === 429 ? "rate" : res.status === 410 ? "closed" : FAIL[res.body.error] ? res.body.error : "network";
+    if (key === "consent") $(".consent-help").hidden = false;
+    showFail(FAIL[key]);
+  }
+
   // Clear all answers: a second click within 4 s confirms, so one stray tap loses nothing
   let armT;
   $("#clear-form").addEventListener("click", e => {
