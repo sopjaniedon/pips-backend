@@ -922,7 +922,7 @@ details.filter-group:not([open]) { padding-bottom: 14px; margin-bottom: 14px; }
 .footer-bottom { border-top: 1px solid var(--ink-line); padding: 22px 0 28px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; font-size: .8rem; color: var(--on-ink-faint); }
 .footer-bottom .links { display: flex; gap: 20px; }
 .footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.footer-legal a { font-size: .95rem; font-weight: 600; color: var(--on-ink); }
+.footer-legal a { font-size: .9rem; }
 .footer-bottom .socials { display: flex; gap: 8px; }
 .footer-bottom .socials a { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ink-line); display: grid; place-items: center; }
 .footer-bottom .socials a:hover { border-color: var(--gold); }

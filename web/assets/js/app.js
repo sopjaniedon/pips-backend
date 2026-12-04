@@ -84,7 +84,7 @@
       who: "Who We Are", board: "Board Members", staff: "Staff", strategy: "Strategy 2025–2030", careers: "Careers", donors: "Partners & Donors", team: "Team and Board", orgDocs: "Organizational Documents", newsActs: "News & Activities",
       allActs: "All Activities", fp: "Foreign Policy", energy: "Energy & Environment", eu: "European Integration", gov: "Quality Governance",
       overview: "Overview", meetBoard: "Meet the Board", alumniNet: "Alumni network", allGens: "All generations", theSchool: "The School", generations: "Generations", gen: "Gen", generation: "Generation",
-      news: "News", activities: "Activities", resources: "Resources", subscribe: "Subscribe", yourEmail: "Your email", allDonors: "All donors", privacy: "Privacy", terms: "Terms", designSystem: "Design system",
+      news: "News", activities: "Activities", resources: "Resources", subscribe: "Subscribe", yourEmail: "Your email", allDonors: "All donors", privacy: "Privacy", terms: "Terms", madeBy: "Made by", designSystem: "Design system",
       mission: "An independent institute building democratic political leadership and policy research in Kosovo since 2003.",
       searchPh: "Search research, publications, activities, people…",
       dWho: "Mission, history and Strategy 2025–2030", dTeam: "Staff, Board and associates", dOrgDocs: "Annual reports, strategy, brochures", dNews: "Stories and the newsletter", dPubs: "Annual reports, strategy, brochures and open calls", dBoard: "Governance of the institute", dStaff: "The day-to-day PIPS team", dStrategy: "Our organisational strategy", dCareers: "Open positions & open call", dDonors: "Who makes the work possible",
@@ -95,7 +95,7 @@
       who: "Kush jemi", board: "Bordi drejtues", staff: "Stafi", strategy: "Strategjia 2025–2030", careers: "Karriera", donors: "Partnerët & donatorët", team: "Ekipi dhe bordi", orgDocs: "Dokumente organizative", newsActs: "Lajme & aktivitete",
       allActs: "Të gjitha aktivitetet", fp: "Politika e jashtme", energy: "Energjia & mjedisi", eu: "Integrimi evropian", gov: "Qeverisja cilësore",
       overview: "Përmbledhje", meetBoard: "Njihuni me bordin", alumniNet: "Rrjeti i alumnëve", allGens: "Të gjitha gjeneratat", theSchool: "Shkolla", generations: "Gjeneratat", gen: "Gjen.", generation: "Gjenerata",
-      news: "Lajme", activities: "Aktivitete", resources: "Burime", subscribe: "Abonohu", yourEmail: "Email-i juaj", allDonors: "Të gjithë donatorët", privacy: "Privatësia", terms: "Kushtet", designSystem: "Sistemi i dizajnit",
+      news: "Lajme", activities: "Aktivitete", resources: "Burime", subscribe: "Abonohu", yourEmail: "Email-i juaj", allDonors: "Të gjithë donatorët", privacy: "Privatësia", terms: "Kushtet", madeBy: "Punuar nga", designSystem: "Sistemi i dizajnit",
       mission: "Institut i pavarur që ndërton lidership politik demokratik dhe hulumtim të politikave në Kosovë që nga viti 2003.",
       searchPh: "Kërko hulumtime, publikime, aktivitete, njerëz…",
       dWho: "Misioni, historia dhe Strategjia 2025–2030", dTeam: "Stafi, bordi dhe bashkëpunëtorët", dOrgDocs: "Raporte vjetore, strategjia, broshura", dNews: "Lajme dhe buletini", dPubs: "Raporte vjetore, strategjia, broshura dhe thirrje të hapura", dBoard: "Qeverisja e institutit", dStaff: "Ekipi i përditshëm i PIPS", dStrategy: "Strategjia jonë organizative", dCareers: "Pozita të hapura & thirrje e hapur", dDonors: "Kush e bën të mundur punën",
@@ -106,7 +106,7 @@
       who: "Ko smo", board: "Upravni odbor", staff: "Osoblje", strategy: "Strategija 2025–2030", careers: "Karijera", donors: "Partneri i donatori", team: "Tim i odbor", orgDocs: "Organizacioni dokumenti", newsActs: "Vesti i aktivnosti",
       allActs: "Sve aktivnosti", fp: "Spoljna politika", energy: "Energija i životna sredina", eu: "Evropske integracije", gov: "Kvalitetno upravljanje",
       overview: "Pregled", meetBoard: "Upoznajte odbor", alumniNet: "Alumni mreža", allGens: "Sve generacije", theSchool: "Škola", generations: "Generacije", gen: "Gen.", generation: "Generacija",
-      news: "Vesti", activities: "Aktivnosti", resources: "Resursi", subscribe: "Pretplati se", yourEmail: "Vaš email", allDonors: "Svi donatori", privacy: "Privatnost", terms: "Uslovi", designSystem: "Dizajn sistem",
+      news: "Vesti", activities: "Aktivnosti", resources: "Resursi", subscribe: "Pretplati se", yourEmail: "Vaš email", allDonors: "Svi donatori", privacy: "Privatnost", terms: "Uslovi", madeBy: "Izradio", designSystem: "Dizajn sistem",
       mission: "Nezavisni institut koji od 2003. gradi demokratsko političko liderstvo i istraživanje politika na Kosovu.",
       searchPh: "Pretražite istraživanja, publikacije, aktivnosti, ljude…",
       dWho: "Misija, istorija i Strategija 2025–2030", dTeam: "Osoblje, odbor i saradnici", dOrgDocs: "Godišnji izveštaji, strategija, brošure", dNews: "Vesti i bilten", dPubs: "Godišnji izveštaji, strategija, brošure i otvoreni pozivi", dBoard: "Upravljanje institutom", dStaff: "Svakodnevni tim PIPS-a", dStrategy: "Naša organizaciona strategija", dCareers: "Otvorene pozicije i otvoreni poziv", dDonors: "Ko omogućava naš rad",
@@ -273,7 +273,7 @@
           </div>
         </div>
         <div class="footer-bottom">
-          <div class="footer-legal"><span>© ${new Date().getFullYear()} PIPS</span><a href="privacy.html">${L("privacy")}</a><a href="terms.html">${L("terms")}</a></div>
+          <div class="footer-legal"><span>© ${new Date().getFullYear()} PIPS</span><a href="privacy.html">${L("privacy")}</a><a href="terms.html">${L("terms")}</a><span class="footer-credit">${L("madeBy")} <a href="https://avocodex.io" target="_blank" rel="noopener">Avocodex</a></span></div>
           <div class="socials">
             <a href="${(D.contact || {}).facebook || "https://www.facebook.com/pips2004/"}" aria-label="Facebook">${icon("facebook")}</a><a href="${(D.contact || {}).linkedin || "https://www.linkedin.com/company/pips2004/"}" aria-label="LinkedIn">${icon("linkedin")}</a>
             <a href="${(D.contact || {}).instagram || "https://www.instagram.com/shkollapolitike/"}" aria-label="Instagram">${icon("instagram")}</a><a href="${(D.contact || {}).twitter || "https://x.com/"}" aria-label="X">${icon("xsocial")}</a>
