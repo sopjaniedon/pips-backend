@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { articlePath, type Lang } from "./routes.js";
+import { listPage, type ListKey, type ListPage, type ListQuery } from "./lists.js";
 
 export const CAT = {
   activities: 5, publications: 6, pipsEngages: 7, team: 8, board: 9, donors: [10, 22], partners: 17,
@@ -204,19 +205,36 @@ export async function articleDetail(db: PrismaClient, id: number, lang: Lang) {
   };
 }
 
-type Item = { id: string; featured?: boolean; kind?: string; title?: string };
+type Item = { id: string; featured?: boolean; kind?: string; title?: string; areas?: string[]; iso?: string };
 const BIG = ["activities", "publications", "research"] as const;
+const LIST_TEMPLATES: Record<string, ListKey> = { "activities.html": "activities", "publications.html": "publications", "research.html": "research" };
+
 /**
- * The part of the site data a page template uses. List pages get the full lists; other pages get only the few
- * items they show (the header search asks the API instead), which keeps every page small.
+ * The part of the site data a page template uses. Every page gets only the items it shows: list pages one page of
+ * their list (filtered on the server, see lists.ts), other pages a few items (the header search asks the API).
  */
-export function dataFor(template: string, data: Record<string, unknown>, currentId?: number): Record<string, unknown> {
+export function dataFor(template: string, data: Record<string, unknown>, currentId?: number, query: ListQuery = {}): { data: Record<string, unknown>; list?: Omit<ListPage, "items"> } {
   const lists = Object.fromEntries(BIG.map(k => [k, (data[k] ?? []) as Item[]])) as Record<(typeof BIG)[number], Item[]>;
   const keep = (arr: Item[], n: number, extra: (x: Item) => boolean = () => false) => arr.filter((x, i) => i < n || extra(x) || (currentId != null && x.id === String(currentId)));
+  const areas = (data.policyAreas ?? []) as { key: string; name: string }[];
   let pick: Partial<Record<(typeof BIG)[number], Item[]>>;
-  switch (template) {
-    case "activities.html": case "publications.html": case "research.html": case "news.html": case "programs.html": case "design-system.html": case "area.html":
-      return data;
+  let list: ListPage | undefined;
+  const listKey = LIST_TEMPLATES[template];
+  if (listKey) {
+    list = listPage(listKey, lists[listKey] as never, areas, query, { upTo: true });
+    pick = { [listKey]: [...(list.featured ? [list.featured as Item] : []), ...(list.items as Item[])] };
+    // Activities also shows the latest publications and the newsletter archive
+    if (listKey === "activities") pick.publications = keep(lists.publications, 3, x => x.kind === "Newsletter");
+  } else switch (template) {
+    case "design-system.html": return { data };
+    case "area.html": {
+      // The area's latest activities and research, and how many it has in all
+      const key = typeof query.a === "string" ? query.a : areas[0]?.key;
+      const inArea = (arr: Item[]) => arr.filter(x => (x.areas ?? []).includes(key ?? ""));
+      const acts = inArea(lists.activities), res = inArea(lists.research);
+      pick = { activities: acts.slice(0, 6), research: res.slice(0, 3) };
+      return { data: { ...data, ...pick, publications: [], areaCounts: { activities: acts.length, research: res.length } } };
+    }
     case "index.html": pick = { activities: keep(lists.activities, 12, x => !!x.featured), publications: keep(lists.publications, 6), research: keep(lists.research, 6) }; break;
     case "activity.html": pick = { activities: keep(lists.activities, 40) }; break;
     case "item.html": pick = { publications: keep(lists.publications, 20), research: keep(lists.research, 20) }; break;
@@ -226,5 +244,7 @@ export function dataFor(template: string, data: Record<string, unknown>, current
   }
   const out: Record<string, unknown> = { ...data };
   for (const k of BIG) out[k] = pick[k] ?? [];
-  return out;
+  if (!list) return { data: out };
+  const { items: _items, ...meta } = list;
+  return { data: out, list: meta };
 }

@@ -76,23 +76,16 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=50"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc, icon = P.icon;
-  const all = (D.publications || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
-  const TYPES = ["Annual Report", "Brochure", "Strategy", "Newsletter", "Open Call"];
-  const years = [...new Set(all.map(p => p.year))].sort((a, b) => b - a);
   const href = p => `item.html?type=publication&id=${encodeURIComponent(p.id)}`;
-  const qs = new URLSearchParams(location.search);
-  const state = {
-    type: new Set((qs.get("type") || "").split(",").filter(Boolean)),
-    year: new Set((qs.get("year") || "").split(",").filter(Boolean))
-  };
 
-  const f = all[0];
+  // The server picks the latest publication for the feature block while no filter is on
+  const f = ((window.PIPS_PAGE || {}).list || {}).featured;
   if (f) {
     document.getElementById("feature").innerHTML = `
       <article class="pub-feature reveal">
@@ -117,45 +110,22 @@
       <span class="small num">${esc(p.date || p.year)}</span>
     </article>`;
   const shelf = document.getElementById("shelf");
-  const loader = window.PIPS_loadMore(shelf, [], book, 12);
-  const KEYS = ["type", "year"];
-  const val = (p, k) => String(k === "type" ? p.kind : p.year);
-  const match = (p, skip) => KEYS.every(k => k === skip || !state[k].size || state[k].has(val(p, k)));
-
-  function opts(el, key, values) {
-    const base = all.filter(p => match(p, key));
-    el.innerHTML = values.map(v => {
-      const c = base.filter(p => val(p, key) === String(v)).length;
-      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(v)} <span class="count num">${c}</span></label>`;
-    }).join("");
-  }
-
-  function update() {
-    const filtering = state.type.size || state.year.size;
-    // The latest one has its own feature block; it joins the shelf once a filter is on
-    document.getElementById("feature-sec").hidden = !!filtering;
-    const res = all.filter(p => match(p) && (filtering || p !== f));
-    loader.update(res);
-    document.getElementById("empty").hidden = res.length > 0;
-    const n = all.filter(p => match(p)).length;
+  // Filtering, counts and paging happen on the server (/api/public/lists/publications)
+  const L = window.PIPS_serverList("publications", { container: shelf, render: book, onResult: res => {
+    document.getElementById("feature-sec").hidden = !res.featured;
+    document.getElementById("empty").hidden = res.total > 0;
+    const n = res.total + (res.featured ? 1 : 0);
     document.getElementById("count").innerHTML = `<b class="num">${n}</b> ${n === 1 ? "publication" : "publications"}`;
-    // The known types first, then any other type the content uses (the live site's types come from the admin)
-    opts(document.getElementById("f-type"), "type", [...TYPES, ...new Set(all.map(p => p.kind))].filter((t, i, x) => t && x.indexOf(t) === i && all.some(p => p.kind === t)));
-    opts(document.getElementById("f-year"), "year", years);
-    const u = new URLSearchParams();
-    KEYS.forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));
-    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
-  }
+    window.PIPS_facet(document.getElementById("f-type"), "type", res.facets.type);
+    window.PIPS_facet(document.getElementById("f-year"), "year", res.facets.year);
+  } });
   document.getElementById("filters").addEventListener("change", e => {
     const i = e.target; if (!i.dataset.key) return;
-    i.checked ? state[i.dataset.key].add(i.value) : state[i.dataset.key].delete(i.value);
-    update();
+    L.toggle(i.dataset.key, i.value, i.checked);
   });
-  const clear = () => { KEYS.forEach(k => state[k].clear()); update(); };
-  document.getElementById("clear-all").addEventListener("click", clear);
-  document.querySelector("[data-clear]").addEventListener("click", clear);
+  document.getElementById("clear-all").addEventListener("click", () => L.clear());
+  document.querySelector("[data-clear]").addEventListener("click", () => L.clear());
 
-  update();
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

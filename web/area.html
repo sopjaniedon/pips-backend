@@ -97,7 +97,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=50"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -110,6 +110,8 @@
   const acts = (D.activities || []).filter(a => (a.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
   const res = (D.research || []).filter(r => (r.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
   const pg = area.page;
+  // The server sends this area's latest items and how many it has in all
+  const n = D.areaCounts || { activities: acts.length, research: res.length };
 
   document.title = `${area.name} — PIPS`;
   if (area.key !== key && !window.PIPS_PAGE) history.replaceState(null, "", `area.html?a=${area.key}`);
@@ -137,7 +139,7 @@
        <span class="proto-note">Page text for this area to come from PIPS</span>`;
 
   document.getElementById("area-side").innerHTML = `
-    <div class="area-card"><h4>In this area</h4><p class="big num">${acts.length} ${acts.length === 1 ? "activity" : "activities"}</p>${res.length ? `<p>${res.length} research ${res.length === 1 ? "paper" : "papers"}</p>` : ""}
+    <div class="area-card"><h4>In this area</h4><p class="big num">${n.activities} ${n.activities === 1 ? "activity" : "activities"}</p>${n.research ? `<p>${n.research} research ${n.research === 1 ? "paper" : "papers"}</p>` : ""}
       <a class="link-arrow" href="activities.html?area=${area.key}">Browse activities <span data-icon="arrow"></span></a></div>
     ${area.partner ? `<div class="area-card"><h4>Partner</h4><p class="big">${esc(area.partner)}</p><p>Supporting the Multi-Party Dialogue Platform since January 2025.</p><a class="link-arrow" href="donors.html">Partners &amp; donors <span data-icon="arrow"></span></a></div>` : ""}`;
 

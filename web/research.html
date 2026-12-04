@@ -96,32 +96,19 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=50"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc;
-  const all = (D.research || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
-  const STARTER = ["Energy", "Transitional Justice", "Rule of Law", "EU Integration", "Digital Governance", "Gender & Disinformation"];
-  const topicsInData = [...new Set(all.flatMap(r => r.topics && r.topics.length ? r.topics : [r.topic]))];
-  const TOPICS = [...STARTER, ...topicsInData.filter(t => !STARTER.includes(t))];
-  const KINDS = ["Policy Brief", "Research Paper", "Report"];
-  const years = [...new Set(all.map(r => r.year))].sort((a, b) => b - a);
-  const topicsOf = r => r.topics && r.topics.length ? r.topics : [r.topic];
-
-  const qs = new URLSearchParams(location.search);
-  const state = {
-    q: qs.get("q") || "",
-    topic: new Set((qs.get("topic") || "").split(",").filter(Boolean)),
-    area: new Set((qs.get("area") || "").split(",").filter(Boolean)),
-    kind: new Set((qs.get("type") || "").split(",").filter(Boolean)),
-    year: new Set((qs.get("year") || "").split(",").filter(Boolean))
-  };
+  const PAGE_LIST = ((window.PIPS_PAGE || {}).list) || {};
   const qInput = document.getElementById("q");
-  qInput.value = state.q;
+  qInput.value = PAGE_LIST.q || "";
+  let q = qInput.value;
 
-  const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  // Highlights the search words in a card (the matching itself happens on the server)
+  const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function hl(text, q) {
     const words = norm(q).split(/\s+/).filter(w => w.length > 1);
     if (!words.length) return esc(text);
@@ -134,29 +121,17 @@
     marks.forEach(([s, e]) => { if (s < last) return; out += esc(text.slice(last, s)) + "<mark>" + esc(text.slice(s, e)) + "</mark>"; last = e; });
     return out + esc(text.slice(last));
   }
-  const matchQ = r => {
-    const words = norm(state.q).split(/\s+/).filter(Boolean);
-    if (!words.length) return true;
-    const hay = norm([r.title, r.summary, r.kind, topicsOf(r).join(" "), (r.authors || []).join(" "), r.year].join(" "));
-    return words.every(w => hay.includes(w));
-  };
-  const match = (r, skip) =>
-    matchQ(r) &&
-    (skip === "topic" || !state.topic.size || topicsOf(r).some(t => state.topic.has(t))) &&
-    (skip === "area" || !state.area.size || (r.areas || []).some(a => state.area.has(a))) &&
-    (skip === "kind" || !state.kind.size || state.kind.has(r.kind)) &&
-    (skip === "year" || !state.year.size || state.year.has(String(r.year)));
-
   function render(r) {
     // docCard, with search-term highlights in the title and summary
     let html = R.docCard(r, "research");
-    if (state.q.trim()) {
-      html = html.replace(`>${esc(r.title)}</a>`, `>${hl(r.title, state.q)}</a>`)
-                 .replace(`>${esc(r.summary || "")}</p>`, `>${hl(r.summary || "", state.q)}</p>`);
+    if (q.trim()) {
+      html = html.replace(`>${esc(r.title)}</a>`, `>${hl(r.title, q)}</a>`)
+                 .replace(`>${esc(r.summary || "")}</p>`, `>${hl(r.summary || "", q)}</p>`);
     }
     return html;
   }
-  const f = all[0];
+  // The server picks the latest paper for the feature block while nothing is filtered
+  const f = PAGE_LIST.featured;
   const fHref = r => `item.html?type=research&id=${encodeURIComponent(r.id)}`;
   if (f) {
     const by = (f.authors || []).length ? `<p class="small mb-4">By ${esc(f.authors.join(", "))}</p>` : "";
@@ -176,67 +151,43 @@
         </div>
       </article>`;
   }
-  const filtering = () => !!(state.q || state.topic.size || state.area.size || state.kind.size || state.year.size);
   const list = document.getElementById("res-list");
-  const loader = window.PIPS_loadMore(list, [], render, 12);
-
-  const AREAS = D.policyAreas || [];
-  const label = (key, v) => key === "area" ? ((AREAS.find(a => a.key === v) || {}).name || v) : v;
-  function checks(el, key, values) {
-    const base = all.filter(r => match(r, key));
-    el.innerHTML = values.map(v => {
-      const c = base.filter(r => key === "topic" ? topicsOf(r).includes(v) : key === "area" ? (r.areas || []).includes(v) : String(r[key]) === String(v)).length;
-      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(label(key, v))} <span class="count num">${c}</span></label>`;
-    }).join("");
-  }
-
-  function update() {
-    const res = all.filter(r => match(r) && !(r === f && !filtering()));
-    loader.update(res);
-    document.getElementById("feature").hidden = filtering();
-    document.querySelector(".res-layout").classList.toggle("is-filtering", filtering());
-    document.getElementById("empty").hidden = res.length > 0;
-    document.getElementById("empty-title").textContent = state.q ? `Nothing matches “${state.q}”` : "Nothing matches these filters";
-    document.getElementById("empty-search").dataset.query = state.q;
-    document.getElementById("search-all").dataset.query = state.q;
-    document.getElementById("count").innerHTML = filtering()
-      ? `<b class="num">${res.length}</b> of <span class="num">${all.length}</span> papers${state.q ? ` for “${esc(state.q)}”` : ""}`
-      : `<b class="num">${res.length}</b> more papers, newest first`;
-    checks(document.getElementById("f-kind"), "kind", KINDS);
-    checks(document.getElementById("f-year"), "year", years);
-    checks(document.getElementById("f-topic"), "topic", TOPICS);
-    checks(document.getElementById("f-area"), "area", AREAS.map(a => a.key));
+  // Search, filtering, counts and paging happen on the server (/api/public/lists/research)
+  const L = window.PIPS_serverList("research", { container: list, render, onResult: res => {
+    q = res.q;
+    document.getElementById("feature").hidden = res.filtering;
+    document.querySelector(".res-layout").classList.toggle("is-filtering", res.filtering);
+    document.getElementById("empty").hidden = res.total > 0;
+    document.getElementById("empty-title").textContent = res.q ? `Nothing matches “${res.q}”` : "Nothing matches these filters";
+    document.getElementById("empty-search").dataset.query = res.q;
+    document.getElementById("search-all").dataset.query = res.q;
+    document.getElementById("count").innerHTML = res.filtering
+      ? `<b class="num">${res.total}</b> of <span class="num">${res.totalAll}</span> papers${res.q ? ` for “${esc(res.q)}”` : ""}`
+      : `<b class="num">${res.total}</b> more papers, newest first`;
+    ["kind", "year", "topic", "area"].forEach(k => window.PIPS_facet(document.getElementById("f-" + k), k, res.facets[k]));
     const chips = [];
-    if (state.q) chips.push(`<button type="button" data-k="q">“${esc(state.q)}” <span data-icon="x" class="i-sm"></span></button>`);
-    ["area", "topic", "kind", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(label(k, v))} <span data-icon="x" class="i-sm"></span></button>`)));
+    if (res.q) chips.push(`<button type="button" data-k="q">“${esc(res.q)}” <span data-icon="x" class="i-sm"></span></button>`);
+    ["area", "topic", "kind", "year"].forEach(k => res.filters[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(L.label(k, v))} <span data-icon="x" class="i-sm"></span></button>`)));
     document.getElementById("chips").innerHTML = chips.join("");
-    const u = new URLSearchParams();
-    if (state.q) u.set("q", state.q);
-    if (state.topic.size) u.set("topic", [...state.topic].join(","));
-    if (state.area.size) u.set("area", [...state.area].join(","));
-    if (state.kind.size) u.set("type", [...state.kind].join(","));
-    if (state.year.size) u.set("year", [...state.year].join(","));
-    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
     P.hydrateIcons();
     if (window.PIPS_tabsFit) PIPS_tabsFit();
-  }
+  } });
 
   let deb;
-  qInput.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { state.q = qInput.value.trim(); update(); }, 90); });
+  qInput.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { q = qInput.value.trim(); L.search(q); }, 250); });
   document.getElementById("filters").addEventListener("change", e => {
     const i = e.target; if (!i.dataset.key) return;
-    i.checked ? state[i.dataset.key].add(i.value) : state[i.dataset.key].delete(i.value); update();
+    L.toggle(i.dataset.key, i.value, i.checked);
   });
   document.getElementById("chips").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.k === "q") { state.q = ""; qInput.value = ""; } else state[b.dataset.k].delete(b.dataset.v);
-    update();
+    if (b.dataset.k === "q") { q = ""; qInput.value = ""; }
+    L.remove(b.dataset.k, b.dataset.v);
   });
-  const clear = () => { state.q = ""; qInput.value = ""; ["area", "topic", "kind", "year"].forEach(k => state[k].clear()); update(); };
+  const clear = () => { q = ""; qInput.value = ""; L.clear(); };
   document.getElementById("clear-all").addEventListener("click", clear);
   document.querySelector("[data-clear]").addEventListener("click", clear);
 
-  update();
   window.PIPS_observe();
 })();
 </script>

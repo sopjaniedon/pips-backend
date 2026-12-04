@@ -48,6 +48,19 @@ test("activities: load more and program filter", async ({ page }) => {
   await expect.poll(() => cards.count()).toBeGreaterThan(before);
 });
 
+test("lists are filtered and paged on the server; pages carry one page, not the archive", async ({ page, request }) => {
+  const api = await (await request.get("/api/public/lists/activities?area=eu-foreign-policy&lang=en")).json();
+  expect(api.items.length).toBeLessThanOrEqual(api.perPage);
+  expect(api.items.every((a: { areas: string[] }) => a.areas.includes("eu-foreign-policy"))).toBe(true);
+  expect(api.facets.area.options.find((o: { value: string }) => o.value === "eu-foreign-policy").checked).toBe(true);
+  expect((await request.get("/api/public/lists/nope")).status()).toBe(404);
+  // A filtered address renders that list on the server, with every page up to ?page=
+  await page.goto("/en/activities?area=eu-foreign-policy&page=2");
+  const shown = await page.evaluate(() => (window as unknown as { PIPS_DATA: { activities: unknown[] } }).PIPS_DATA.activities.length);
+  expect(shown).toBe(Math.min(api.total, api.perPage * 2));
+  await expect(page.locator("#act-grid > *")).toHaveCount(shown);
+});
+
 test("activity detail: body, gallery and canonical slug", async ({ page }) => {
   const res = await page.goto("/aktivitetet/311");
   expect(res?.status()).toBe(200);

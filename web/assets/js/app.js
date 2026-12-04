@@ -679,6 +679,74 @@
     return { update(newItems) { items = newItems; draw(true); } };
   };
 
+  /* ---------------- Server lists: filters, counts and pages come from /api/public/lists ---------------- */
+  // The page arrives with its first page (PIPS_PAGE.list + PIPS_DATA[list]); each change asks the server again.
+  window.PIPS_serverList = function (list, { container, render, onResult }) {
+    const meta = (PAGE && PAGE.list) || { facets: {}, filters: {}, page: 1, pages: 1, total: 0, q: "", sort: "new" };
+    const state = { q: meta.q || "", sort: meta.sort || "new", filters: {} };
+    Object.keys(meta.facets).forEach(k => { state.filters[k] = new Set((meta.filters || {})[k] || []); });
+    const wrap = container.parentElement.querySelector(".load-more") || (() => { const d = document.createElement("div"); d.className = "load-more"; container.after(d); return d; })();
+    let last = null, seq = 0;
+
+    function params(page) {
+      const u = new URLSearchParams();
+      if (state.q) u.set("q", state.q);
+      Object.entries(state.filters).forEach(([k, s]) => s.size && u.set(meta.facets[k].param, [...s].join(",")));
+      if (state.sort !== "new") u.set("sort", state.sort);
+      if (page > 1) u.set("page", page);
+      return u;
+    }
+    function show(res, append) {
+      last = res;
+      if (!append) container.innerHTML = "";
+      container.insertAdjacentHTML("beforeend", res.items.map(render).join(""));
+      hydrateIcons(container);
+      $$(".reveal:not(.is-in)", container).forEach((el, i) => setTimeout(() => el.classList.add("is-in"), 40 * i));
+      const shown = Math.min(res.page * res.perPage, res.total);
+      const pct = res.total ? Math.round((shown / res.total) * 100) : 100;
+      wrap.innerHTML = res.total === 0 ? "" : `<div class="progress-line"><i style="width:${pct}%"></i></div><p class="small num">Showing ${shown} of ${res.total}</p>` + (res.page < res.pages ? `<button class="btn btn-secondary" type="button">Load more</button>` : "");
+      const u = params(res.page);
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
+      onResult(res);
+    }
+    async function load(page = 1) {
+      const n = ++seq;
+      const u = params(page); u.set("lang", lang === "en" ? "en" : "sq");
+      container.setAttribute("aria-busy", "true");
+      try {
+        const res = await (await fetch(`/api/public/lists/${list}?${u}`)).json();
+        if (n !== seq) return; // a newer change replaced this one
+        show(res, page > 1);
+      } catch (e) {
+        if (n === seq) { toast("The list couldn’t be loaded. Check your connection and try again."); if (last) show(last, true); }
+      } finally { if (n === seq) container.removeAttribute("aria-busy"); }
+    }
+    wrap.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b || !last) return;
+      b.disabled = true; b.innerHTML = '<span class="loader" style="width:18px;height:18px"></span>';
+      load(last.page + 1);
+    });
+    const api = {
+      state,
+      toggle(key, value, on) { on ? state.filters[key].add(value) : state.filters[key].delete(value); load(); },
+      remove(key, value) { if (key === "q") state.q = ""; else state.filters[key].delete(value); load(); },
+      clear() { state.q = ""; Object.values(state.filters).forEach(s => s.clear()); load(); },
+      search(q) { state.q = q; load(); },
+      sort(v) { state.sort = v; load(); },
+      label(key, value) { const o = (((last || meta).facets[key] || {}).options || []).find(x => x.value === value); return o ? o.label : value; },
+    };
+    const first = (D[list] || []).slice();
+    if (meta.featured) first.shift();
+    // The first onResult call runs before the caller has the api: defer it a tick
+    setTimeout(() => show(Object.assign({}, meta, { items: first }), false));
+    return api;
+  };
+  /** Checkbox options of one server facet, with their counts */
+  window.PIPS_facet = (el, key, facet) => {
+    el.innerHTML = ((facet && facet.options) || []).map(o =>
+      `<label class="check"><input type="checkbox" value="${esc(o.value)}" data-key="${key}" ${o.checked ? "checked" : ""}> ${esc(o.label)} <span class="count num">${o.count}</span></label>`).join("");
+  };
+
   /* ---------------- Mobile filters panel ---------------- */
   $$("[data-filters-toggle]").forEach(b => {
     const panel = document.getElementById(b.getAttribute("aria-controls"));

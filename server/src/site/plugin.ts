@@ -4,6 +4,7 @@ import fastifyStatic from "@fastify/static";
 import { Prisma } from "@prisma/client";
 import { PAGES, matchPath, pagePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
 import { siteData, articleDetail, docUrl, fmtDate, CAT, dataFor } from "./data.js";
+import { LISTS, listPage, type ListKey, type ListQuery } from "./lists.js";
 import { publicCsp, renderPage, template } from "./render.js";
 import { randomBytes } from "node:crypto";
 import { clientScript, translateHtml } from "./i18n.js";
@@ -50,14 +51,14 @@ export async function sitePlugin(app: FastifyInstance) {
 
   async function sendPage(reply: FastifyReply, tpl: string, lang: Lang, opts: { title: string; description?: string | null; canonical: string; alternates: Partial<Record<Lang, string>>; ogImage?: string | null; ogType?: "website" | "article"; page: Record<string, unknown> }) {
     const [{ data: all }, s] = await Promise.all([siteData(db, lang, webDir), settings()]);
-    const data = dataFor(tpl, all, typeof opts.page.id === "number" ? opts.page.id : Number(opts.page.id) || undefined);
+    const { data, list } = dataFor(tpl, all, typeof opts.page.id === "number" ? opts.page.id : Number(opts.page.id) || undefined, (opts.page.query ?? {}) as ListQuery);
     const nonce = randomBytes(16).toString("base64");
     reply.header("Content-Security-Policy", publicCsp(nonce, config.PUBLIC_BASE_URL.startsWith("https:")));
     const html = renderPage(pageTemplate(tpl, lang), {
       nonce,
       lang, bodyScript: lang === "sq" ? clientScript(webDir, dev) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
       title: opts.title, description: opts.description ?? s.description[lang] ?? s.description.sq ?? null,
-      canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates },
+      canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates, ...(list ? { list } : {}) },
     });
     if (!reply.getHeader("cache-control")) reply.header("Cache-Control", "no-cache");
     return reply.type("text/html; charset=utf-8").send(html);
@@ -228,6 +229,16 @@ export async function sitePlugin(app: FastifyInstance) {
         kind: r.isActivity ? "activity" : "publication", href: articlePath(r.isActivity ? "activity" : "publication", lang, r.id, r.slug),
       })),
     };
+  });
+
+  // ─── Lists (Activities, Publications, Research): filtered, counted and paged here; the list pages ask for each change ───
+  app.get<{ Params: { list: string }; Querystring: Record<string, string> }>("/api/public/lists/:list", async (req, reply) => {
+    const list = req.params.list as ListKey;
+    if (!LISTS.includes(list)) return reply.code(404).send({ error: "not_found" });
+    const lang: Lang = req.query.lang === "en" ? "en" : "sq";
+    const { data } = await siteData(db, lang, webDir);
+    reply.header("Cache-Control", "no-cache");
+    return listPage(list, (data[list] ?? []) as never, (data.policyAreas ?? []) as never, req.query);
   });
 
   // ─── RSS (one feed per section, per language) ───

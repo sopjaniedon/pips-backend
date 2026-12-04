@@ -95,7 +95,7 @@ The replacement sets three globals:
 | `years` | Years present on articles, newest first |
 | `associates` | Always `[]` today |
 
-List templates (`activities.html`, `publications.html`, `research.html`, `news.html`, `programs.html`) receive the full lists. Other templates receive a short slice, because the header search calls the API instead of filtering a giant payload. Home gets 12 activities (featured ones are kept) and 6 publications and research items.
+No page receives a whole archive. List templates (`activities.html`, `publications.html`, `research.html`) receive one page of their list, already filtered on the server from the address (`?area=`, `?year=`, `?page=`…; see [Lists](#lists)), and `PIPS_PAGE.list` with the counts and the filters. A `?page=3` address renders pages 1–3 together. Each filter change in the browser asks `/api/public/lists/…` again. The area template receives the area's 6 latest activities, 3 latest research items and `areaCounts` (how many it has in all). Other templates receive a short slice, because the header search calls the API. Home gets 12 activities (featured ones are kept) and 6 publications and research items.
 
 On an article page, `PIPS_PAGE` also has `id`, `type` (`research` or `publication`), and `item`:
 
@@ -186,6 +186,32 @@ GET /api/public/search?q=democracy&lang=sq&program=school-of-politics&year=2024&
 ```
 
 An empty `q` returns `{ "q": "", "total": 0, "items": [] }`. `kind` is `activity` or `publication`. `snippet` may contain `<mark>` and is otherwise escaped.
+
+### Lists
+
+```
+GET /api/public/lists/activities?lang=en&area=eu-foreign-policy,regional-cooperation&year=2025&sort=old&page=2
+```
+
+Lists: `activities`, `publications`, `research` (anything else is a 404). Filters are comma-separated and can be combined; the page size is 12.
+
+| List | Parameters |
+|---|---|
+| `activities` | `category`, `area`, `year`, `sort` (`new` or `old`). Old `program=` links count as `area=` when the program is an area |
+| `publications` | `type`, `year` |
+| `research` | `q` (words in the title, summary, type, topics or authors; accents ignored), `type`, `year`, `topic`, `area` |
+
+```json
+{
+  "list": "activities", "q": "", "sort": "new", "page": 2, "perPage": 12, "pages": 4, "filtering": true,
+  "total": 40, "totalAll": 155, "featured": null,
+  "items": [ { "id": "4182", "title": "…", "areas": ["eu-foreign-policy"], "…": "same fields as PIPS_DATA.activities" } ],
+  "facets": { "area": { "param": "area", "options": [ { "value": "eu-foreign-policy", "label": "EU Integration & Foreign Policy", "count": 40, "checked": true } ] } },
+  "filters": { "category": [], "area": ["eu-foreign-policy"], "year": [] }
+}
+```
+
+`count` is how many items that option would give with the other filters on. Publications and Research return their latest item as `featured` (and leave it out of `items`) while nothing is filtered.
 
 ### Contact form
 
