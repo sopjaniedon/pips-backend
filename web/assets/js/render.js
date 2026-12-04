@@ -20,14 +20,14 @@
     return `<div class="cover-gen ${variant}"><span class="cg-type">${esc(item.kind || "")}</span><span class="cg-title">${esc(item.title)}</span><span class="cg-foot"><i></i>PIPS · ${esc(item.year || "")}</span></div>`;
   }
   function coverBox(item, lg) {
-    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const img = item.cover ? `<img src="${esc(item.cover)}" alt="" loading="lazy" data-fb="remove">` : "";
     return `<div class="doc-cover${lg ? " doc-cover--lg" : ""}">${cover(item)}${img ? `<div style="position:absolute;inset:0">${img}</div>` : ""}</div>`;
   }
 
   function activityCard(a, opts = {}) {
     const feature = opts.feature;
     return `<article class="card${feature ? " card--feature" : ""} reveal">
-      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+      <div class="card-media">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" data-fb="remove">` : ""}</div>
       <div class="card-body">
         <div class="tag-row"><a class="tag ${ACT_TAG}" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>${a.year ? `<span class="tag tag-outline num">${a.year}</span>` : ""}</div>
         <h3 class="card-title"><a href="activity.html?id=${encodeURIComponent(a.id)}">${esc(a.title)}</a></h3>
@@ -57,7 +57,7 @@
 
   function photo(p, ink) {
     return p.photo
-      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;monogram${ink ? " is-ink" : ""}&quot;><span>${initials(p.name)}</span></div>'">`
+      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" data-fb="mono" data-mono="${initials(p.name)}"${ink ? " data-ink" : ""}>`
       : `<div class="monogram${ink ? " is-ink" : ""}"><span>${initials(p.name)}</span></div>`;
   }
 
@@ -80,7 +80,7 @@
   function authorCard(name, bio) {
     const person = [...(D.staff || []), ...(D.board || []), ...(D.associates || [])].find(p => p.name === name) || {};
     return `<div class="author-card">
-      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" onerror="this.outerHTML='<span>${initials(name)}</span>'">` : `<span>${initials(name)}</span>`}</div>
+      <div class="avatar">${person.photo ? `<img src="${esc(person.photo)}" alt="" data-fb="initials" data-mono="${initials(name)}">` : `<span>${initials(name)}</span>`}</div>
       <div><h4>${esc(name)}</h4><p>${esc(bio || person.role || "Author")}</p>
         <a class="link-arrow" href="${person.linkedin ? esc(person.linkedin) : "mailto:info@pips-ks.org"}">${icon(person.linkedin ? "linkedin" : "mail")} Connect</a></div>
     </div>`;

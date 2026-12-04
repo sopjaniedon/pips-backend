@@ -107,6 +107,12 @@
   document.getElementById("board-count").textContent = board.length ? `${board.length} members.` : "";
   document.getElementById("board-grid").innerHTML = board.map(p => R.personCard(p)).join("");
   document.getElementById("assoc-grid").innerHTML = (D.associates || []).map(p => R.personCard(p)).join("");
+  // Hide a group with nobody in it yet (the live site has no associates list), and its tab
+  [["staff-grid", "staff"], ["board-grid", "board"], ["assoc-grid", "associates"]].forEach(([g, id]) => {
+    if (document.getElementById(g).children.length) return;
+    document.getElementById(id).hidden = true;
+    const tab = document.querySelector(`#team-bar a[href="#${id}"]`); if (tab) tab.hidden = true;
+  });
   // Sliders: arrows and a count beside each heading; hidden while everyone fits in view
   document.querySelectorAll(".rail-ctrl").forEach(ctrl => {
     const rail = document.getElementById(ctrl.dataset.for), n = rail.children.length;

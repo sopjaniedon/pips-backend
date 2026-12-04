@@ -150,7 +150,10 @@
     loader.update(res);
     empty.hidden = res.length > 0;
     document.getElementById("count").innerHTML = `<b class="num">${res.length}</b> ${res.length === 1 ? "activity" : "activities"}`;
-    opts(document.getElementById("f-category"), "category", CATS.filter(c => all.some(a => a.category === c)));
+    // Activity types (Seminar, Roundtable…) are not in the imported content yet: hide the filter until they are
+    const cats = CATS.filter(c => all.some(a => a.category === c));
+    document.getElementById("f-category").closest(".fdrop").hidden = !cats.length;
+    opts(document.getElementById("f-category"), "category", cats);
     opts(document.getElementById("f-program"), "area", areas.map(p => p.key), areaName);
     opts(document.getElementById("f-year"), "year", years);
     // chips

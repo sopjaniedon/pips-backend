@@ -139,7 +139,8 @@
     document.getElementById("empty").hidden = res.length > 0;
     const n = all.filter(p => match(p)).length;
     document.getElementById("count").innerHTML = `<b class="num">${n}</b> ${n === 1 ? "publication" : "publications"}`;
-    opts(document.getElementById("f-type"), "type", TYPES.filter(t => all.some(p => p.kind === t)));
+    // The known types first, then any other type the content uses (the live site's types come from the admin)
+    opts(document.getElementById("f-type"), "type", [...TYPES, ...new Set(all.map(p => p.kind))].filter((t, i, x) => t && x.indexOf(t) === i && all.some(p => p.kind === t)));
     opts(document.getElementById("f-year"), "year", years);
     const u = new URLSearchParams();
     KEYS.forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));

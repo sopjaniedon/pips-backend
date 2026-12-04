@@ -103,7 +103,8 @@
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
   const areas = D.policyAreas || [];
-  const key = new URLSearchParams(location.search).get("a");
+  // The backend passes the area in PIPS_PAGE.query (/fushat/<key>); the static prototype uses ?a=<key>
+  const key = ((window.PIPS_PAGE || {}).query || {}).a || new URLSearchParams(location.search).get("a");
   const area = areas.find(a => a.key === key) || areas[0];
   if (!area) return;
   const acts = (D.activities || []).filter(a => (a.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
@@ -111,7 +112,7 @@
   const pg = area.page;
 
   document.title = `${area.name} — PIPS`;
-  if (area.key !== key) history.replaceState(null, "", `area.html?a=${area.key}`);
+  if (area.key !== key && !window.PIPS_PAGE) history.replaceState(null, "", `area.html?a=${area.key}`);
   document.getElementById("ah-icon").innerHTML = P.icon(area.icon || "globe");
   document.getElementById("ah-title").textContent = area.name;
   document.getElementById("ah-lede").textContent = pg ? pg.tagline : area.short;
@@ -125,8 +126,9 @@
   document.getElementById("area-tabs").innerHTML = areas.map(a => `<a href="area.html?a=${a.key}"${a.key === area.key ? ' aria-current="page"' : ""}>${esc(a.name)}</a>`).join("");
 
   // Text: the area's own page copy, or for now the summaries of the programmes it took over
-  const progs = (D.programs || []).filter(p => area.programs.includes(p.key));
-  document.getElementById("area-text").innerHTML = pg
+  // On the live site the text is the admin's text block "area.<key>" (pageHtml), written by PIPS staff
+  const progs = (D.programs || []).filter(p => (area.programs || []).includes(p.key));
+  document.getElementById("area-text").innerHTML = area.pageHtml ? area.pageHtml : pg
     ? `<h2>${esc(pg.title)}</h2><p class="area-tag">${esc(pg.tagline)}</p>${pg.intro.map(p => `<p>${esc(p)}</p>`).join("")}
        ${pg.sections.map(s => `<h3>${s.since ? `<small>${esc(s.since)}</small>` : ""}${esc(s.h)}</h3>${s.p.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}`
     : `<h2>${esc(area.name)}</h2><p class="area-tag">${esc(area.short)}</p>

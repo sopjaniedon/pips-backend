@@ -731,5 +731,18 @@
   window.PIPS_observe();
 
   /* Expose helpers */
+  /* Images that fail to load: drop them, or show the person's initials. One listener instead of inline
+     onerror attributes, which the site's Content Security Policy blocks. */
+  document.addEventListener("error", e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.fb) return;
+    const fb = img.dataset.fb, mono = (img.dataset.mono || "").replace(/[^A-ZÇË]/gi, "");
+    if (fb === "remove") return img.remove();
+    const el = document.createElement(fb === "mono" ? "div" : "span");
+    if (fb === "mono") { el.className = "monogram" + (img.hasAttribute("data-ink") ? " is-ink" : ""); el.innerHTML = "<span></span>"; el.firstChild.textContent = mono; }
+    else el.textContent = mono;
+    img.replaceWith(el);
+  }, true);
+
   window.PIPS = { icon, toast, hydrateIcons, pageMarks, esc, openSearch, t, initPdf, initLightbox, initTabs, genTable };
 })();
