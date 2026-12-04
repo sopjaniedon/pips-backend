@@ -33,15 +33,20 @@ export const PAGES: PageRoute[] = [
   { key: "publications", template: "publications.html", sq: "/publikimet", en: "/en/publications", title: { sq: "Publikimet", en: "Publications" } },
   // Public in the new design: it is also the generations page (participant lists PIPS publishes).
   { key: "alumni", template: "alumni.html", sq: "/alumni", en: "/en/alumni", title: { sq: "Alumni", en: "Alumni" } },
-  { key: "news", template: "news.html", sq: "/lajme", en: "/en/news", movedTo: l => pagePath("activities", l) + "#newsletter" },
+  { key: "news", template: "news.html", sq: "/lajme", en: "/en/news", movedTo: l => pagePath("activities", l) },
   { key: "contact", template: "contact.html", sq: "/kontakti", en: "/en/contact", title: { sq: "Kontakti", en: "Contact" } },
   { key: "search", template: "search.html", sq: "/kerkimi", en: "/en/search", title: { sq: "Kërkimi", en: "Search" } },
+  // Text from the admin's text blocks "page.privacy" / "page.terms"; the old /Privacy and /Terms redirect here
+  { key: "privacy", template: "legal.html", sq: "/privatesia", en: "/en/privacy", title: { sq: "Politika e privatësisë", en: "Privacy statement" } },
+  { key: "terms", template: "legal.html", sq: "/kushtet-e-perdorimit", en: "/en/terms", title: { sq: "Kushtet e përdorimit", en: "Terms of use" } },
 ];
 
 /** Prototype file names (web/*.html) → page keys; used to rewrite links and redirect old prototype URLs. */
 export const FILE_TO_KEY: Record<string, string> = Object.fromEntries([
   ...PAGES.map(p => [p.template, p.key]),
   ["activity.html", "activity"], ["item.html", "item"],
+  // Privacy and Terms share legal.html; links name them by these file names
+  ["privacy.html", "privacy"], ["terms.html", "terms"],
 ]);
 
 export function pagePath(key: string, lang: Lang): string {

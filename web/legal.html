@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy statement — PIPS</title>
+<meta name="description" content="How the Prishtina Institute for Political Studies handles your information, and the terms of using this website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=60">
+<link rel="stylesheet" href="assets/css/themes.css?v=10">
+<script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
+<style>
+  .legal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 64px; align-items: start; }
+  .legal-aside { position: sticky; top: 112px; display: grid; gap: 12px; font-size: .9rem; }
+  .legal-aside a { color: var(--slate); text-decoration: none; }
+  .legal-aside a[aria-current] { color: var(--ink); font-weight: 650; }
+  .legal-aside a:hover { color: var(--ink); }
+  .legal-aside h2 { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--slate); margin: 0; }
+  .legal-updated { color: var(--slate); font-size: .9rem; margin: 0 0 8px; }
+  @media (max-width: 900px) { .legal-layout { grid-template-columns: 1fr; gap: 32px; } .legal-aside { position: static; order: -1; } }
+</style>
+</head>
+<body data-page="legal">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><span aria-current="page" id="lg-crumb">Privacy statement</span></nav>
+      <div class="ph-title"><span class="ph-icon" id="lg-icon"><span data-icon="lock"></span></span><h1 id="lg-title">Privacy statement</h1></div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container legal-layout">
+      <div>
+        <p class="legal-updated" id="lg-updated" data-no-i18n></p>
+        <!-- The text comes from the admin's text block "page.privacy" or "page.terms" -->
+        <article class="prose" id="lg-body" data-no-i18n></article>
+      </div>
+      <nav class="legal-aside" aria-label="Legal">
+        <h2>Legal</h2>
+        <a href="privacy.html" data-key="privacy">Privacy statement</a>
+        <a href="terms.html" data-key="terms">Terms of use</a>
+        <a href="contact.html">Contact PIPS</a>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=23"></script>
+<script src="assets/js/app.js?v=51"></script>
+<script src="assets/js/render.js?v=20"></script>
+<script>
+(function () {
+  const PAGE = window.PIPS_PAGE || {}, P = window.PIPS;
+  const terms = PAGE.key === "terms";
+  const title = terms ? "Terms of use" : "Privacy statement";
+  document.getElementById("lg-title").textContent = title;
+  document.getElementById("lg-crumb").textContent = title;
+  if (terms) document.getElementById("lg-icon").innerHTML = P.icon("file");
+  const legal = PAGE.legal || {};
+  document.getElementById("lg-body").innerHTML = legal.html || "<p>This text is not available yet.</p>";
+  if (legal.updatedAt) {
+    const d = new Date(legal.updatedAt);
+    const SQ = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
+    document.getElementById("lg-updated").textContent = PAGE.lang === "sq"
+      ? `Përditësuar më ${d.getDate()} ${SQ[d.getMonth()]} ${d.getFullYear()}`
+      : "Last updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
+  document.querySelectorAll(".legal-aside [data-key]").forEach(a => { if (a.dataset.key === PAGE.key) a.setAttribute("aria-current", "page"); });
+  P.hydrateIcons();
+})();
+</script>
+</body>
+</html>

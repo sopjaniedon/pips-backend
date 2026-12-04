@@ -115,11 +115,18 @@ export async function sitePlugin(app: FastifyInstance) {
         if (sub && !area) return reply.callNotFound();
         const areaName = area ? (area.translations.find(t => t.lang === lang) ?? area.translations.find(t => t.lang === "sq"))?.name : null;
         const at = (base: string) => (area ? `${base}/${area.key}` : base);
+        // Privacy and Terms: the text block "page.<key>" in this language, else Albanian, else any
+        let legal: { html: string; updatedAt: Date } | null = null;
+        if (p.template === "legal.html") {
+          const blocks = await db.htmlBlock.findMany({ where: { key: `page.${p.key}`, isLive: true } });
+          const b = blocks.find(x => x.lang === lang) ?? blocks.find(x => x.lang === "sq") ?? blocks[0];
+          legal = b ? { html: b.html, updatedAt: b.updatedAt } : { html: "", updatedAt: new Date() };
+        }
         return sendPage(reply, p.template, lang, {
           title: (() => { const t = areaName ?? meta?.title ?? p.title?.[lang]; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
           description: meta?.description, canonical: at(path),
           alternates: { sq: at(p.sq), ...(p.en ? { en: at(p.en) } : {}) },
-          page: { key: p.key, lang, query, ...(await pageForms(app, p.key, lang)) },
+          page: { key: p.key, lang, query, ...(legal ? { legal } : {}), ...(await pageForms(app, p.key, lang)) },
         });
       };
       app.get(path, handler);
