@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=63">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
@@ -31,7 +31,7 @@
     </div>
   </section>
 
-  <!-- 1b · Video hero (prototype option, after giz.de): a 15 s film of the round table, looping -->
+  <!-- 1b · Video hero: a 15 s film of the round table, looping. Admin › Settings › Site chooses this one or the carousel -->
   <section class="vh on-ink" id="hero-video" aria-labelledby="vh-title">
     <video class="vh-video" id="vh-video" muted loop playsinline preload="metadata" poster="assets/video/pips-hero-reel-poster.jpg" aria-hidden="true">
       <source src="assets/video/pips-hero-reel.mp4?v=3" type="video/mp4">
@@ -50,12 +50,6 @@
       </div>
     </div>
   </section>
-
-  <div class="hero-switch" role="group" aria-label="Prototype option: homepage hero">
-    <span>Hero</span>
-    <button type="button" data-hero="video" aria-pressed="true">Video</button>
-    <button type="button" data-hero="carousel" aria-pressed="false">Carousel</button>
-  </div>
 
   <!-- 2 · PIPS in numbers: the same row list as About "What we do", a figure in each row -->
   <section class="section section--paper impact" aria-labelledby="impact-title">
@@ -137,19 +131,12 @@
     </div>
   </section>
 
-  <!-- 7 · Newsletter -->
-  <section class="band-news" aria-labelledby="nl-title" id="subscribe">
-    <div class="container">
-      <div><h2 id="nl-title">Get PIPS news in your inbox</h2><p>New research, School of Politics calls and events. About once a month, in English, Albanian or Serbian.</p></div>
-      <form class="subscribe" data-subscribe><label class="sr-only" for="nl-email">Email address</label><input id="nl-email" class="input" type="email" placeholder="name@example.com" required><button class="btn btn-primary" type="submit">Subscribe</button></form>
-    </div>
-  </section>
 </main>
 
 <div id="site-footer-mount"></div>
 
 <style>
-  /* ---------- Hero carousel (prototype option): text column + framed photo, never overlapping ---------- */
+  /* ---------- Hero carousel: text column + framed photo, never overlapping ---------- */
   .hc { position: relative; height: clamp(580px, calc(100svh - 128px), 760px); overflow: hidden; color: var(--on-ink); touch-action: pan-y; }
   .hc-slides { position: absolute; inset: 0; }
   .hc-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease-out), visibility 0s linear 700ms; }
@@ -242,7 +229,7 @@
     .hc-rings .gen-strip { min-width: 0; }
     .hc-rings .table-wrap { width: min(100%, 320px); height: auto; }
   }
-  /* ---------- Video hero (prototype option, after giz.de) ----------
+  /* ---------- Video hero ----------
      The film runs edge to edge; a large headline anchors the bottom, the introduction and actions sit under a hairline. */
   .vh { position: relative; box-sizing: content-box; padding-top: var(--hdr-h, 85px); height: clamp(580px, calc(100svh - 40px - var(--hdr-h, 85px)), 820px); background: var(--ink-bg); color: var(--on-ink); overflow: hidden; isolation: isolate; }
   /* Live footage, edge to edge, starting below the menu bar */
@@ -277,15 +264,8 @@
     .vh-actions .btn { min-height: 44px; }
   }
 
-  /* Prototype switch between the two hero versions: a small tab on the left edge */
-  /* Switching heroes changes the page height; keep the browser from re-anchoring the scroll */
+  /* The two hero versions differ in height; keep the browser from re-anchoring the scroll */
   body { overflow-anchor: none; }
-  .hero-switch { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 6px; border-radius: 0 14px 14px 0; background: rgba(17,17,17,.9); border: 1px solid rgba(255,255,255,.14); border-left: 0; box-shadow: 0 10px 28px rgba(0,0,0,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--on-ink-muted); }
-  .hero-switch > span { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .62rem; text-align: center; margin-bottom: 2px; }
-  .hero-switch button { border: 0; background: transparent; color: var(--on-ink-muted); font-weight: 600; font-size: .74rem; padding: 7px 10px; border-radius: 8px; text-align: left; cursor: pointer; }
-  .hero-switch button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
-  .hero-switch button:not([aria-pressed="true"]):hover { color: var(--on-ink); background: rgba(255,255,255,.08); }
-  @media (max-width: 900px) { .hero-switch { left: auto; right: 0; top: calc(var(--hdr-h, 72px) + 12px); transform: none; flex-direction: row; align-items: center; padding: 4px; border-radius: 12px 0 0 12px; border-left: 1px solid rgba(255,255,255,.14); border-right: 0; } .hero-switch > span { display: none; } }
   .sop-collage { position: relative; aspect-ratio: 5 / 4.4; }
   .sop-ph-a { position: absolute; left: 0; top: 0; width: 78%; aspect-ratio: 4/3; margin: 0; }
   .sop-ph-b { position: absolute; right: 0; bottom: 0; width: 52%; aspect-ratio: 1; margin: 0; border: 8px solid var(--white); border-radius: 12px; box-shadow: var(--shadow-hover); }
@@ -321,7 +301,7 @@
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -440,20 +420,14 @@
   /* Pause while scrolled away, to save battery */
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { onScreen = es[0].isIntersecting; syncVideo(); }).observe(vh);
 
-  /* ---------- Prototype switch: Carousel or Video ---------- */
-  function setHero(v, remember = true) {
+  /* ---------- Which hero: the admin's setting (Settings › Site › Homepage hero); the video when unset ---------- */
+  function setHero(v) {
     const video = v === "video";
     hc.hidden = video; vh.hidden = !video;
-    document.querySelectorAll("[data-hero]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hero === v)));
-    if (remember) { try { localStorage.setItem("pips-hero", v); } catch (e) {} }
     if (video) { vid.preload = "auto"; clearTimeout(timer); } else go(cur);
     syncVideo();
   }
-  document.querySelectorAll("[data-hero]").forEach(b => b.addEventListener("click", () => setHero(b.dataset.hero)));
-  let start = new URLSearchParams(location.search).get("hero");
-  if (!start) { try { start = localStorage.getItem("pips-hero"); } catch (e) {} }
-  /* The video hero loads first; the carousel is the alternative */
-  setHero(start === "carousel" ? "carousel" : "video", false);
+  setHero(((window.PIPS_PAGE || {}).hero) === "carousel" ? "carousel" : "video");
   P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>

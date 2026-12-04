@@ -139,7 +139,7 @@ export async function authRoutes(app: FastifyInstance, mailer: Mailer) {
       user: a.user, permissions: [...a.perms], csrf: a.csrf,
       flags: Object.fromEntries(Object.keys(FLAGS).map(k => [k, flags.find(f => f.key === k)?.enabled ?? false])),
       lookups: {
-        langs: ["sq", "en"],
+        langs: ["sq", "en", "sr"],
         categories: categories.map(c => ({ id: c.id, legacyId: c.legacyId, parentId: c.parentId, isActive: c.isActive, position: c.position, name: Object.fromEntries(c.translations.map(t => [t.lang, t.name])) })),
         programs: programs.map(p => ({ id: p.id, key: p.key, name: Object.fromEntries(p.translations.map(t => [t.lang, t.name])) })),
         forms: a.perms.has("applications.view") || a.perms.has("forms.manage") ? forms : [],

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=63">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
@@ -33,7 +33,10 @@
   </header>
   <!-- Filters and sort on one line; each filter opens a small panel of checkboxes -->
   <div class="page-bar">
-    <div class="container page-bar-in" id="filters" aria-label="Filter activities">
+    <div class="container page-bar-in" id="filters" role="search" aria-label="Search and filter activities">
+      <label class="finder-field"><span data-icon="search"></span><span class="sr-only">Filter activities by a word</span>
+        <input type="search" id="q" placeholder="Filter by a word…" data-i18n-ph="fWord" autocomplete="off">
+      </label>
       <div class="fdrop">
         <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-category"><span data-i18n="fCategory">Category</span> <span class="fg-count" aria-hidden="true"></span></button>
         <div class="fdrop-panel" id="dd-category" hidden><div id="f-category"></div></div>
@@ -85,117 +88,64 @@
     </div>
   </section>
 
-  <!-- From the former News page: the newsletter archive, then the sign-up -->
-  <section class="section" aria-labelledby="arch-title" id="newsletter">
-    <div class="container split">
-      <div><h2 id="arch-title">Newsletter archive</h2><p class="text-slate">Past issues of the PIPS newsletter, readable in the browser.</p><span class="proto-note">Issue list to come from the newsletter tool</span></div>
-      <div class="list-rows" id="archive"></div>
-    </div>
-  </section>
-
-  <section class="band-news" aria-labelledby="nl-title">
-    <div class="container">
-      <div><h2 id="nl-title">Never miss an event</h2><p>Invitations to roundtables and seminar reports, about once a month.</p></div>
-      <form class="subscribe" data-subscribe><label class="sr-only" for="nl-email">Email address</label><input id="nl-email" class="input" type="email" placeholder="name@example.com" required><button class="btn btn-primary" type="submit">Subscribe</button></form>
-    </div>
-  </section>
 </main>
 
 <div id="site-footer-mount"></div>
 
 <script>/* Arriving from a Policy Areas link keeps Policy Areas highlighted */ if (new URLSearchParams(location.search).get("area")) document.body.dataset.section = "policyAreas";</script>
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
   const esc = P.esc;
-  const all = (D.activities || []).slice();
   const areas = D.policyAreas || [];
-  const areaName = k => (areas.find(p => p.key === k) || {}).name || k;
-  const CATS = ["Seminar", "Regional Event", "Roundtable", "Conference", "Press"];
-  const years = [...new Set(all.map(a => a.year))].sort((a, b) => b - a);
-
-  const qs = new URLSearchParams(location.search);
-  // Old ?program= links land on the policy areas that took those programmes over
-  const fromPrograms = (qs.get("program") || "").split(",").filter(Boolean).flatMap(p => areas.filter(a => a.programs.includes(p)).map(a => a.key));
-  const state = {
-    category: new Set((qs.get("category") || "").split(",").filter(Boolean)),
-    area: new Set([...(qs.get("area") || "").split(",").filter(Boolean), ...fromPrograms]),
-    year: new Set((qs.get("year") || "").split(",").filter(Boolean)),
-    sort: "new"
-  };
-
-  function opts(el, key, values, label) {
-    const base = all.filter(a => match(a, key));
-    el.innerHTML = values.map(v => {
-      const c = base.filter(a => has(a, key, v)).length;
-      return `<label class="check"><input type="checkbox" value="${esc(v)}" data-key="${key}" ${state[key].has(String(v)) ? "checked" : ""}> ${esc(label ? label(v) : v)} <span class="count num">${c}</span></label>`;
-    }).join("");
-  }
-  // An activity can sit in several policy areas; category and year are single values
-  const has = (a, k, v) => k === "area" ? (a.areas || []).includes(String(v)) : String(a[k]) === String(v);
-  function match(a, skip) {
-    return ["category", "area", "year"].every(k => k === skip || !state[k].size || [...state[k]].some(v => has(a, k, v)));
-  }
-
   const grid = document.getElementById("act-grid");
   const empty = document.getElementById("empty");
-  const loader = window.PIPS_loadMore(grid, [], a => R.activityCard(a), 12);
+  const P_facet = window.PIPS_facet;
 
-  function update() {
-    let res = all.filter(a => match(a));
-    res.sort((a, b) => state.sort === "new" ? (b.iso || "").localeCompare(a.iso || "") : (a.iso || "").localeCompare(b.iso || ""));
-    loader.update(res);
-    empty.hidden = res.length > 0;
-    document.getElementById("count").innerHTML = `<b class="num">${res.length}</b> ${res.length === 1 ? "activity" : "activities"}`;
-    // Activity types (Seminar, Roundtable…) are not in the imported content yet: hide the filter until they are
-    const cats = CATS.filter(c => all.some(a => a.category === c));
-    document.getElementById("f-category").closest(".fdrop").hidden = !cats.length;
-    opts(document.getElementById("f-category"), "category", cats);
-    opts(document.getElementById("f-program"), "area", areas.map(p => p.key), areaName);
-    opts(document.getElementById("f-year"), "year", years);
-    // chips
-    const chips = [];
-    ["category", "area", "year"].forEach(k => state[k].forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(k === "area" ? areaName(v) : v)} <span data-icon="x" class="i-sm"></span></button>`)));
+  // Filtering, counts and paging happen on the server (/api/public/lists/activities); this draws what comes back
+  const L = window.PIPS_serverList("activities", { container: grid, render: a => R.activityCard(a), onResult: res => {
+    empty.hidden = res.total > 0;
+    document.getElementById("count").innerHTML = `<b class="num">${res.total}</b> ${res.total === 1 ? "activity" : "activities"}${res.q ? ` for “${esc(res.q)}”` : ""}`;
+    // Activity types (Seminar, Roundtable…) are not in the imported content yet: the filter shows once they are
+    document.getElementById("f-category").closest(".fdrop").hidden = !res.facets.category.options.length;
+    P_facet(document.getElementById("f-category"), "category", res.facets.category);
+    P_facet(document.getElementById("f-program"), "area", res.facets.area);
+    P_facet(document.getElementById("f-year"), "year", res.facets.year);
+    document.getElementById("sort").value = res.sort;
+    const chips = res.q ? [`<button type="button" data-k="q">“${esc(res.q)}” <span data-icon="x" class="i-sm"></span></button>`] : [];
+    Object.entries(res.filters).forEach(([k, vs]) => vs.forEach(v => chips.push(`<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(L.label(k, v))} <span data-icon="x" class="i-sm"></span></button>`)));
     document.getElementById("chips").innerHTML = chips.join("");
-    // program strip state + description
-    const one = state.area.size === 1 ? areas.find(p => state.area.has(p.key)) : null;
+    const one = res.filters.area.length === 1 ? areas.find(p => p.key === res.filters.area[0]) : null;
     document.getElementById("prog-desc").innerHTML = one ? `${esc(one.short)} <a href="area.html?a=${one.key}">About this policy area</a>` : "";
-    // url
-    const u = new URLSearchParams();
-    ["category", "area", "year"].forEach(k => state[k].size && u.set(k, [...state[k]].join(",")));
-    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
     P.hydrateIcons();
     if (window.PIPS_tabsFit) PIPS_tabsFit();
-  }
-  function $$(s) { return Array.from(document.querySelectorAll(s)); }
-
+  } });
+  // The word filter is matched on the server, like the other filters
+  const qInput = document.getElementById("q");
+  qInput.value = ((window.PIPS_PAGE || {}).list || {}).q || "";
+  let deb;
+  qInput.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => L.search(qInput.value.trim()), 250); });
   document.getElementById("filters").addEventListener("change", e => {
     const i = e.target; if (!i.dataset.key) return;
-    i.checked ? state[i.dataset.key].add(i.value) : state[i.dataset.key].delete(i.value);
-    update();
+    L.toggle(i.dataset.key, i.value, i.checked);
   });
   document.getElementById("chips").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    state[b.dataset.k].delete(b.dataset.v); update();
+    if (b.dataset.k === "q") qInput.value = "";
+    L.remove(b.dataset.k, b.dataset.v);
   });
-  const clear = () => { ["category", "area", "year"].forEach(k => state[k].clear()); update(); };
+  const clear = () => { qInput.value = ""; L.clear(); };
   document.getElementById("clear-all").addEventListener("click", clear);
   document.querySelector("[data-clear]").addEventListener("click", clear);
-  document.getElementById("sort").addEventListener("change", e => { state.sort = e.target.value; update(); });
+  document.getElementById("sort").addEventListener("change", e => L.sort(e.target.value));
 
   const pubs = (D.publications || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || "")).slice(0, 3);
   document.getElementById("act-pubs").innerHTML = pubs.map(p => R.docCard(p, "publication")).join("");
 
-  const letters = (D.publications || []).filter(p => p.kind === "Newsletter");
-  const rows = letters.length
-    ? letters.map(l => ({ title: l.title, date: l.date || l.year, href: `item.html?type=publication&id=${encodeURIComponent(l.id)}` }))
-    : ["September 2026", "July 2026", "May 2026", "March 2026"].map(m => ({ title: `PIPS Newsletter — ${m}`, date: m, href: "#", sample: true }));
-  document.getElementById("archive").innerHTML = rows.map(r => `<a class="list-row" href="${r.href}"><div><h3>${esc(r.title)}</h3><p class="num">${esc(r.date)}${r.sample ? " · sample entry" : ""}</p></div>${P.icon("arrow")}</a>`).join("");
 
-  update();
   window.PIPS_observe();
 })();
 </script>

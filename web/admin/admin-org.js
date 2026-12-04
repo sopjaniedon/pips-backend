@@ -141,18 +141,20 @@
     if (tab === "site") {
       const s = await api("GET", "/settings");
       if (!live()) return;
-      const two = (k, label, ta) => `<div class="g g-2">${["sq", "en"].map(l => field(`${label} (${l.toUpperCase()})`, ta ? `<textarea class="textarea" rows="3" name="${k}.${l}">${esc((s[k] || {})[l] || "")}</textarea>` : input(`${k}.${l}`, (s[k] || {})[l] || ""))).join("")}</div>`;
+      const two = (k, label, ta) => `<div class="g g-3">${["sq", "en", "sr"].map(l => field(`${label} (${l.toUpperCase()})`, ta ? `<textarea class="textarea" rows="3" name="${k}.${l}">${esc((s[k] || {})[l] || "")}</textarea>` : input(`${k}.${l}`, (s[k] || {})[l] || ""))).join("")}</div>`;
       box.innerHTML = `<div class="card-b form-stack" style="max-width:860px">
+        ${field("Homepage hero", select("hero", [["video", "Video (the round-table film)"], ["carousel", "Carousel (featured slides)"]], s["home.hero"] || "video"), { help: "What the top of the homepage shows." })}
         ${two("site.name", "Site name")}${two("site.description", "Description for search engines", true)}${two("site.keywords", "Keywords")}${two("site.footerText", "Footer text")}
         <div class="g g-2">${Object.entries(Object.assign({ facebook: "", twitter: "" }, s["site.social"] || {})).map(([k, val]) => field(k.charAt(0).toUpperCase() + k.slice(1), input(`social.${k}`, val, 'type="url"'))).join("")}</div>
         ${field("Analytics code (head)", `<textarea class="textarea code" rows="6" name="analytics">${esc(s["analytics.headHtml"] || "")}</textarea>`, { help: "Added to the head of every public page, as DNN's “Page head text”." })}
         <div><button class="btn btn-primary" id="save">${icon("check", "i-sm")} Save</button></div></div>`;
       $("#save", box).onclick = async () => {
-        const d = A.formData(box), pair = k => ({ sq: d[`${k}.sq`].trim() || null, en: d[`${k}.en`].trim() || null });
+        const d = A.formData(box), pair = k => ({ sq: d[`${k}.sq`].trim() || null, en: d[`${k}.en`].trim() || null, sr: d[`${k}.sr`].trim() || null });
         for (const k of ["site.name", "site.description", "site.keywords", "site.footerText"]) await save(k, pair(k));
         const social = {}; Object.keys(d).filter(k => k.startsWith("social.") && d[k].trim()).forEach(k => { social[k.slice(7)] = d[k].trim(); });
         await save("site.social", social);
         await save("analytics.headHtml", d.analytics.trim() || null);
+        await save("home.hero", d.hero === "carousel" ? "carousel" : "video");
       };
     }
 
@@ -161,7 +163,7 @@
       if (!live()) return;
       const cs = s["contact.settings"] || {};
       const FIELDS = [["name", "Name"], ["email", "Email"], ["telephone", "Phone"], ["street", "Address"], ["city", "City"], ["country", "Country"], ["subject", "Subject"], ["message", "Message"]];
-      box.innerHTML = `<div class="card-b"><div class="g g-2">${["sq", "en"].map(l => { const c = cs[l] || { fields: {} }; return `<div class="form-stack" data-l="${l}"><h3 style="margin:0">${l === "sq" ? "Albanian page" : "English page"}</h3>
+      box.innerHTML = `<div class="card-b"><div class="g g-3">${["sq", "en", "sr"].map(l => { const c = cs[l] || (l === "sr" && cs.sq) || { fields: {} }; return `<div class="form-stack" data-l="${l}"><h3 style="margin:0">${{ sq: "Albanian page", en: "English page", sr: "Serbian page" }[l]}</h3>
           ${field("Send messages to", input("sendTo", c.sendTo || "", 'placeholder="info@pips-ks.org"'), { help: "Comma-separated addresses." })}
           ${field("Maximum message length", input("maxMessage", c.maxMessage || 1000, 'type="number" min="100" max="20000"'))}
           ${FIELDS.map(([k, lab]) => field(lab, select("f." + k, [["required", "Required"], ["optional", "Optional"], ["hidden", "Hidden"]], (c.fields || {})[k] || "hidden", k === "email" || k === "message" ? "disabled" : ""))).join("")}</div>`; }).join("")}</div>

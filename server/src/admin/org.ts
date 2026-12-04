@@ -23,7 +23,7 @@ export async function orgRoutes(app: FastifyInstance, mailer: Mailer) {
     const where: Prisma.ContactMessageWhereInput = { deletedAt: null };
     if (q.spam === "1") where.spamFlag = true; else if (q.spam !== "all") where.spamFlag = false;
     if (q.unread === "1") where.readAt = null;
-    if (q.lang === "sq" || q.lang === "en") where.lang = q.lang;
+    if (q.lang === "sq" || q.lang === "en" || q.lang === "sr") where.lang = q.lang;
     if (q.q) where.OR = [{ name: { contains: q.q, mode: "insensitive" } }, { email: { contains: q.q, mode: "insensitive" } }, { subject: { contains: q.q, mode: "insensitive" } }, { message: { contains: q.q, mode: "insensitive" } }];
     const [total, rows, unread] = await Promise.all([
       db.contactMessage.count({ where }),
@@ -119,6 +119,7 @@ export async function orgRoutes(app: FastifyInstance, mailer: Mailer) {
   // ─── Site settings (DNN portal settings) ───
   const SETTING_KEYS: Record<string, z.ZodTypeAny> = {
     "site.name": z.record(z.string().max(300).nullable()),
+    "home.hero": z.enum(["video", "carousel"]),
     "site.description": z.record(z.string().max(2000).nullable()),
     "site.keywords": z.record(z.string().max(2000).nullable()),
     "site.footerText": z.record(z.string().max(1000).nullable()),

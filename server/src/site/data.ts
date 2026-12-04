@@ -4,7 +4,8 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { articlePath, type Lang } from "./routes.js";
+import { FALLBACK, articlePath, type Lang } from "./routes.js";
+import { listPage, type ListKey, type ListPage, type ListQuery } from "./lists.js";
 
 export const CAT = {
   activities: 5, publications: 6, pipsEngages: 7, team: 8, board: 9, donors: [10, 22], partners: 17,
@@ -14,6 +15,13 @@ export const CAT = {
 const MONTHS: Record<Lang, string[]> = {
   sq: ["jan", "shk", "mar", "pri", "maj", "qer", "kor", "gus", "sht", "tet", "nën", "dhj"],
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  sr: ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"],
+};
+/** Words the lists use when an article has no programme or type of its own. */
+const WORD: Record<Lang, { activity: string; publication: string; general: string }> = {
+  sq: { activity: "Aktivitet", publication: "Publikim", general: "Të përgjithshme" },
+  en: { activity: "Activity", publication: "Publication", general: "General" },
+  sr: { activity: "Aktivnost", publication: "Publikacija", general: "Opšte" },
 };
 export const fmtDate = (d: Date, lang: Lang) => `${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
@@ -43,17 +51,26 @@ const liveWhere = (now: Date): Prisma.ArticleWhereInput => ({
   status: "PUBLISHED", deletedAt: null, publishAt: { lte: now }, OR: [{ expireAt: null }, { expireAt: { gt: now } }],
 });
 
-/** EN falls back to the Albanian text when untranslated (as DNN did), unless the article hides its default locale. */
+/**
+ * An untranslated article shows its text in the fallback language (as DNN did for EN): Serbian → English → Albanian.
+ * An article that hides its default locale never falls back to the Albanian text.
+ */
 export function pickTranslation(a: { translations: ArticleRow["translations"]; hideDefaultLocale: boolean }, lang: Lang) {
   const own = a.translations.find(t => t.lang === lang);
   if (own) return { t: own, fallback: false };
-  if (lang === "en" && a.hideDefaultLocale) return null;
-  const sq = a.translations.find(t => t.lang === "sq");
-  return sq ? { t: sq, fallback: lang !== "sq" } : null;
+  for (const l of FALLBACK[lang]) {
+    if (l === "sq" && a.hideDefaultLocale) continue;
+    const t = a.translations.find(x => x.lang === l);
+    if (t) return { t, fallback: true };
+  }
+  return null;
 }
 
-const progName = (p: { translations: { lang: string; name: string }[] }, lang: Lang) =>
-  p.translations.find(t => t.lang === lang)?.name ?? p.translations.find(t => t.lang === "sq")?.name ?? "";
+/** A name or text in this language, else its fallback languages. */
+export const inLang = <T extends { lang: string }>(rows: T[], lang: Lang): T | undefined =>
+  [lang, ...FALLBACK[lang]].map(l => rows.find(r => r.lang === l)).find(Boolean);
+
+const progName = (p: { translations: { lang: string; name: string }[] }, lang: Lang) => inLang(p.translations, lang)?.name ?? "";
 
 function href(a: ArticleRow, kind: "activity" | "publication", lang: Lang, slug: string): string | null {
   if (a.detailType === "LINK") return a.linkUrl;
@@ -68,8 +85,8 @@ function activityDto(a: ArticleRow, lang: Lang) {
   const summary = text(tr.t.summary) || excerpt(tr.t.bodyText);
   return {
     id: String(a.id), href: href(a, "activity", lang, tr.t.slug), external: a.detailType === "LINK", legacyId: a.legacyId,
-    title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
-    category: progs[0] ? progName(progs[0], lang) : lang === "en" ? "Activity" : "Aktivitet",
+    title: tr.t.title, fallbackLang: tr.fallback ? tr.t.lang : null,
+    category: progs[0] ? progName(progs[0], lang) : WORD[lang].activity,
     program: progs[0]?.key ?? null, programs: progs.map(p => p.key), areas: progs.filter(p => p.isArea).map(p => p.key),
     date: fmtDate(a.publishAt, lang), iso: a.publishAt.toISOString().slice(0, 10), year: a.publicationYear ?? a.publishAt.getUTCFullYear(),
     location: null, excerpt: excerpt(summary), image: a.showCover ? img(a.cover, "w1600") : null, thumb: img(a.cover, "w800"),
@@ -84,9 +101,9 @@ function publicationDto(a: ArticleRow, lang: Lang) {
   const docs = a.documents.map(d => d.document).filter(d => d.visible && d.fileId);
   return {
     id: String(a.id), href: href(a, "publication", lang, tr.t.slug), external: a.detailType === "LINK", legacyId: a.legacyId,
-    title: tr.t.title, fallbackLang: tr.fallback ? "sq" : null,
-    kind: a.analyticalType ?? (lang === "en" ? "Publication" : "Publikim"), analytical: !!a.analyticalType,
-    topic: progs[0] ?? (lang === "en" ? "General" : "Të përgjithshme"), topics: progs, programs: a.programs.map(p => p.program.key),
+    title: tr.t.title, fallbackLang: tr.fallback ? tr.t.lang : null,
+    kind: a.analyticalType ?? WORD[lang].publication, analytical: !!a.analyticalType,
+    topic: progs[0] ?? WORD[lang].general, topics: progs, programs: a.programs.map(p => p.program.key),
     areas: a.programs.filter(p => p.program.isArea).map(p => p.program.key),
     authors: [] as string[], year: a.publicationYear ?? a.publishAt.getUTCFullYear(),
     date: fmtDate(a.publishAt, lang), iso: a.publishAt.toISOString().slice(0, 10),
@@ -100,6 +117,9 @@ function personDto(a: ArticleRow, lang: Lang) {
   if (!tr) return null;
   return { id: String(a.id), name: tr.t.title, role: tr.t.subtitle ?? "", org: null, photo: img(a.cover, "w400"), bio: excerpt(text(tr.t.summary) || tr.t.bodyText, 500) || null, email: null, linkedin: null };
 }
+
+/** A person in the Board category whose role, in any language, is "Associate" / "Bashkëpunëtor(e)". */
+const isAssociate = (a: ArticleRow) => a.translations.some(t => /associate|bashk[eë]pun[eë]tor/i.test(t.subtitle ?? ""));
 
 function donorDto(a: ArticleRow, lang: Lang, current = true) {
   const tr = pickTranslation(a, lang);
@@ -146,11 +166,18 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     return { key: p.key, name, since: null, summary: tr ? excerpt(text(tr.t.summary) || tr.t.bodyText, 600) : "" };
   });
 
+  // Page texts PIPS edits in Admin › Text blocks: "text.<name>", in this language or its fallback (empty = not shown)
+  const textBlocks = await db.htmlBlock.findMany({ where: { key: { startsWith: "text." }, isLive: true } });
+  const pageText = Object.fromEntries([...new Set(textBlocks.map(b => b.key))].map(k => {
+    const own = textBlocks.filter(b => b.key === k && b.html.replace(/<[^>]+>|&nbsp;|\s/g, ""));
+    return [k.slice(5), (inLang(own, lang) ?? own[0])?.html ?? ""];
+  }));
+
   // Policy Areas: the programs flagged isArea, in admin order. Each area page's text is the HTML block "area.<key>".
   const areaBlocks = await db.htmlBlock.findMany({ where: { key: { startsWith: "area." }, isLive: true } });
-  const blockHtml = (key: string) => (areaBlocks.find(b => b.key === key && b.lang === lang) ?? areaBlocks.find(b => b.key === key && b.lang === "sq") ?? areaBlocks.find(b => b.key === key))?.html ?? null;
+  const blockHtml = (key: string) => { const own = areaBlocks.filter(b => b.key === key); return (inLang(own, lang) ?? own[0])?.html ?? null; };
   const policyAreas = programs.filter(p => p.isArea).map(p => {
-    const t = p.translations.find(x => x.lang === lang) ?? p.translations.find(x => x.lang === "sq");
+    const t = inLang(p.translations, lang);
     return { key: p.key, name: t?.name ?? p.key, short: t?.summary ?? "", icon: p.icon ?? "globe", pageHtml: blockHtml(`area.${p.key}`) };
   });
 
@@ -161,20 +188,38 @@ export async function siteData(db: PrismaClient, lang: Lang, webDir: string): Pr
     publications,
     research: publications.filter(p => p.analytical),
     staff: pick([CAT.team], a => personDto(a, lang)),
-    board: pick([CAT.board], a => personDto(a, lang)),
-    associates: [],
+    // DNN keeps the Board and associates in one category; the role tells them apart (as the old About page did)
+    board: pick([CAT.board], a => (isAssociate(a) ? null : personDto(a, lang))),
+    associates: pick([CAT.board], a => (isAssociate(a) ? personDto(a, lang) : null)),
     donors: [...pick(CAT.donors, a => donorDto(a, lang)), ...pick([CAT.partners], a => donorDto(a, lang, true))]
       .filter((d, i, arr) => arr.findIndex(x => x.name === d.name) === i),
     testimonials: pick([CAT.alumni], a => { const p = personDto(a, lang); return p ? { name: p.name, role: p.role, quote: p.bio ?? "", photo: p.photo } : null; }),
     pipsEngages: pick([CAT.pipsEngages], a => activityDto(a, lang)),
     programs: programDtos,
     policyAreas,
+    text: pageText,
     generations: s.generations, sop: s.sop, about: s.about, contact: s.contact,
     years: [...new Set(rows.map(a => a.publicationYear ?? a.publishAt.getUTCFullYear()))].sort((x, y) => y - x),
   };
   const value = { data, byId: new Map(rows.map(r => [r.id, r])) };
   cache.set(lang, { at: Date.now(), value });
   return value;
+}
+
+/** Open positions for the Careers page: live articles in the category "Karriera"; the expiry date is the deadline. */
+export async function careerJobs(db: PrismaClient, lang: Lang) {
+  const rows = await db.article.findMany({
+    where: { ...liveWhere(new Date()), categories: { some: { category: { translations: { some: { slug: "karriera", lang: "sq" } } } } } },
+    include: { translations: true }, orderBy: { publishAt: "desc" },
+  });
+  return rows.flatMap(a => {
+    const tr = pickTranslation(a, lang);
+    if (!tr) return [];
+    return [{
+      id: String(a.id), title: tr.t.title, type: tr.t.subtitle ?? "", summary: excerpt(text(tr.t.summary) || tr.t.bodyText, 400),
+      bodyHtml: tr.t.bodyHtml || null, deadline: a.expireAt ? fmtDate(a.expireAt, lang) : null,
+    }];
+  });
 }
 
 /** Detail payload for one article (body, gallery, documents). Not cached: also used for view counting. */
@@ -194,7 +239,7 @@ export async function articleDetail(db: PrismaClient, id: number, lang: Lang) {
     article: a, tr: tr.t, fallback: tr.fallback, kind: (isActivity ? "activity" : "publication") as "activity" | "publication",
     item: {
       id: String(a.id), title: tr.t.title, subtitle: tr.t.subtitle, bodyHtml: tr.t.bodyHtml, summaryHtml: tr.t.summary,
-      fallbackLang: tr.fallback ? "sq" : null, type: a.analyticalType ? "research" : "publication",
+      fallbackLang: tr.fallback ? tr.t.lang : null, type: a.analyticalType ? "research" : "publication",
       gallery: a.gallery.filter(g => g.mediaType === "IMAGE" && g.file).map(g => img(g.file, "w1600")),
       galleryThumbs: a.gallery.filter(g => g.mediaType === "IMAGE" && g.file).map(g => img(g.file, "w400")),
       videos: a.gallery.filter(g => g.mediaType === "VIDEO" && g.embedUrl).map(g => youtubeEmbed(g.embedUrl!)).filter(Boolean),
@@ -204,27 +249,46 @@ export async function articleDetail(db: PrismaClient, id: number, lang: Lang) {
   };
 }
 
-type Item = { id: string; featured?: boolean; kind?: string; title?: string };
+type Item = { id: string; featured?: boolean; kind?: string; title?: string; areas?: string[]; iso?: string };
 const BIG = ["activities", "publications", "research"] as const;
+const LIST_TEMPLATES: Record<string, ListKey> = { "activities.html": "activities", "publications.html": "publications", "research.html": "research" };
+
 /**
- * The part of the site data a page template uses. List pages get the full lists; other pages get only the few
- * items they show (the header search asks the API instead), which keeps every page small.
+ * The part of the site data a page template uses. Every page gets only the items it shows: list pages one page of
+ * their list (filtered on the server, see lists.ts), other pages a few items (the header search asks the API).
  */
-export function dataFor(template: string, data: Record<string, unknown>, currentId?: number): Record<string, unknown> {
+export function dataFor(template: string, data: Record<string, unknown>, currentId?: number, query: ListQuery = {}): { data: Record<string, unknown>; list?: Omit<ListPage, "items"> } {
   const lists = Object.fromEntries(BIG.map(k => [k, (data[k] ?? []) as Item[]])) as Record<(typeof BIG)[number], Item[]>;
   const keep = (arr: Item[], n: number, extra: (x: Item) => boolean = () => false) => arr.filter((x, i) => i < n || extra(x) || (currentId != null && x.id === String(currentId)));
+  const areas = (data.policyAreas ?? []) as { key: string; name: string }[];
   let pick: Partial<Record<(typeof BIG)[number], Item[]>>;
-  switch (template) {
-    case "activities.html": case "publications.html": case "research.html": case "news.html": case "programs.html": case "design-system.html": case "area.html":
-      return data;
+  let list: ListPage | undefined;
+  const listKey = LIST_TEMPLATES[template];
+  if (listKey) {
+    list = listPage(listKey, lists[listKey] as never, areas, query, { upTo: true });
+    pick = { [listKey]: [...(list.featured ? [list.featured as Item] : []), ...(list.items as Item[])] };
+    // Activities also shows the latest publications and the newsletter archive
+    if (listKey === "activities") pick.publications = keep(lists.publications, 3, x => x.kind === "Newsletter");
+  } else switch (template) {
+    case "design-system.html": return { data };
+    case "area.html": {
+      // The area's latest activities and research, and how many it has in all
+      const key = typeof query.a === "string" ? query.a : areas[0]?.key;
+      const inArea = (arr: Item[]) => arr.filter(x => (x.areas ?? []).includes(key ?? ""));
+      const acts = inArea(lists.activities), res = inArea(lists.research);
+      pick = { activities: acts.slice(0, 6), research: res.slice(0, 3) };
+      return { data: { ...data, ...pick, publications: [], areaCounts: { activities: acts.length, research: res.length } } };
+    }
     case "index.html": pick = { activities: keep(lists.activities, 12, x => !!x.featured), publications: keep(lists.publications, 6), research: keep(lists.research, 6) }; break;
     case "activity.html": pick = { activities: keep(lists.activities, 40) }; break;
     case "item.html": pick = { publications: keep(lists.publications, 20), research: keep(lists.research, 20) }; break;
     case "school-of-politics.html": pick = { activities: keep(lists.activities, 6, x => /strasbourg|strasburg|world forum|forumi bot/i.test(x.title ?? "")) }; break;
-    case "strategy.html": pick = { publications: lists.publications.filter(x => x.kind === "Strategy" || /strateg/i.test(x.title ?? "")) }; break;
+    case "strategy.html": case "about.html": pick = { publications: lists.publications.filter(x => x.kind === "Strategy" || /strateg/i.test(x.title ?? "")) }; break;
     default: pick = {};
   }
   const out: Record<string, unknown> = { ...data };
   for (const k of BIG) out[k] = pick[k] ?? [];
-  return out;
+  if (!list) return { data: out };
+  const { items: _items, ...meta } = list;
+  return { data: out, list: meta };
 }

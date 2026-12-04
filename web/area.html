@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=63">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 <style>
@@ -97,7 +97,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -110,6 +110,8 @@
   const acts = (D.activities || []).filter(a => (a.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
   const res = (D.research || []).filter(r => (r.areas || []).includes(area.key)).sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
   const pg = area.page;
+  // The server sends this area's latest items and how many it has in all
+  const n = D.areaCounts || { activities: acts.length, research: res.length };
 
   document.title = `${area.name} — PIPS`;
   if (area.key !== key && !window.PIPS_PAGE) history.replaceState(null, "", `area.html?a=${area.key}`);
@@ -133,11 +135,10 @@
     ? `<h2>${esc(pg.title)}</h2><p class="area-tag">${esc(pg.tagline)}</p>${pg.intro.map(p => `<p>${esc(p)}</p>`).join("")}
        ${pg.sections.map(s => `<h3>${s.since ? `<small>${esc(s.since)}</small>` : ""}${esc(s.h)}</h3>${s.p.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}`
     : `<h2>${esc(area.name)}</h2><p class="area-tag">${esc(area.short)}</p>
-       ${progs.map(p => `<p>${esc(p.summary)}</p>`).join("")}
-       <span class="proto-note">Page text for this area to come from PIPS</span>`;
+       ${progs.map(p => `<p>${esc(p.summary)}</p>`).join("")}`;
 
   document.getElementById("area-side").innerHTML = `
-    <div class="area-card"><h4>In this area</h4><p class="big num">${acts.length} ${acts.length === 1 ? "activity" : "activities"}</p>${res.length ? `<p>${res.length} research ${res.length === 1 ? "paper" : "papers"}</p>` : ""}
+    <div class="area-card"><h4>In this area</h4><p class="big num">${n.activities} ${n.activities === 1 ? "activity" : "activities"}</p>${n.research ? `<p>${n.research} research ${n.research === 1 ? "paper" : "papers"}</p>` : ""}
       <a class="link-arrow" href="activities.html?area=${area.key}">Browse activities <span data-icon="arrow"></span></a></div>
     ${area.partner ? `<div class="area-card"><h4>Partner</h4><p class="big">${esc(area.partner)}</p><p>Supporting the Multi-Party Dialogue Platform since January 2025.</p><a class="link-arrow" href="donors.html">Partners &amp; donors <span data-icon="arrow"></span></a></div>` : ""}`;
 

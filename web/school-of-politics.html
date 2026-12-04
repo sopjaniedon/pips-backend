@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=63">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
@@ -99,24 +99,9 @@
     </div>
   </section>
 
-  <!-- Founder + board -->
-  <section class="section" aria-labelledby="fd-title">
-    <div class="container split--even split">
-      <div class="founder">
-        <div class="founder-photo"><div class="monogram"><span>?</span></div></div>
-        <div>
-          <span class="proto-note">Founder story pending from PIPS</span>
-          <h2 id="fd-title" class="mt-4">About the founder</h2>
-          <p class="text-slate">Why the School was created, and by whom. This section will carry the founder's photo and story once PIPS provides them.</p>
-        </div>
-      </div>
-      <div class="board-teaser">
-        <h2>Meet the Board</h2>
-        <p class="text-slate">The School is guided by the PIPS Board. Their profiles live under About Us.</p>
-        <div class="board-strip" id="board-strip"></div>
-        <a class="link-arrow mt-5" href="team.html#board">Meet the full Board <span data-icon="arrow"></span></a>
-      </div>
-    </div>
+  <!-- Founder: the admin's text block "text.sop.founder" (its own heading, photo and story); hidden while it is empty -->
+  <section class="section" id="founder" aria-label="About the founder" hidden>
+    <div class="container"><div class="prose founder-text" id="founder-text" data-no-i18n></div></div>
   </section>
 
   <!-- Supported by -->
@@ -193,16 +178,8 @@
   .tm-grid .quote figcaption { color: var(--on-ink-muted); }
   .tm-grid .quote figcaption b { color: var(--on-ink); }
 
-  .founder { display: grid; grid-template-columns: 160px 1fr; gap: 28px; align-items: start; }
-  .founder-photo { position: relative; aspect-ratio: 1; border-radius: var(--r-m); overflow: hidden; }
-  .board-strip { display: flex; margin-top: 20px; }
-  .board-strip a { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; position: relative; border: 3px solid var(--white); margin-left: -14px; background: var(--paper-2); transition: transform var(--t-base) var(--ease-out); }
-  .board-strip a:first-child { margin-left: 0; }
-  .board-strip a:hover { transform: translateY(-4px); z-index: 1; }
-  .board-strip img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-  .board-strip .monogram span { font-size: 1.1rem; }
-  .board-strip .more { display: grid; place-items: center; background: var(--ink-bg); color: var(--on-ink); font-family: var(--font-display); font-weight: 800; font-size: .9rem; text-decoration: none; }
-  /* Light theme: no dark blocks. The Strasbourg card, the listed generations and the "+N" tile turn light; dark keeps its zinc */
+  .founder-text img { max-width: 220px; border-radius: var(--r-m); float: left; margin: 0 28px 16px 0; }
+  /* Light theme: no dark blocks. The Strasbourg card and the listed generations turn light; dark keeps its zinc */
   :root:not([data-theme="dark"]) .wfd { --on-ink: var(--ink); --on-ink-muted: var(--text); background: var(--white); border: 1px solid var(--hairline); max-width: 760px; }
   :root:not([data-theme="dark"]) .wfd .link-arrow { color: var(--ink); }
   :root:not([data-theme="dark"]) .wfd-ring { box-shadow: 0 0 0 7px var(--white), 0 0 0 8px var(--hairline-strong), 0 0 0 15px var(--white), 0 0 0 16px var(--hairline); }
@@ -210,17 +187,17 @@
   :root:not([data-theme="dark"]) .gx.has-list .gx-n, :root:not([data-theme="dark"]) .gx.has-list .gx-status { color: var(--text); }
   :root:not([data-theme="dark"]) .gx.has-list::after { border-color: #F0DC8C; box-shadow: 0 0 0 10px var(--gold-wash), 0 0 0 11px #F0DC8C; }
   :root:not([data-theme="dark"]) .lg-on { background: var(--gold-wash); }
-  :root:not([data-theme="dark"]) .board-strip .more { background: var(--paper-2); color: var(--ink); }
-  .board-teaser .link-arrow { display: inline-flex; }
-  @media (max-width: 640px) { .founder { grid-template-columns: 1fr; } .founder-photo { width: 120px; } }
+  @media (max-width: 640px) { .founder-text img { float: none; max-width: 160px; margin: 0 0 16px; } }
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const founder = (D.text || {})["sop.founder"];
+  if (founder) { document.getElementById("founder-text").innerHTML = founder; document.getElementById("founder").hidden = false; }
   const sop = D.sop || {};
   const gens = (D.generations || []).slice().sort((a, b) => b.year - a.year);
   const cur = gens[0] || { n: 24, year: 2026, seminars: [] };
@@ -257,11 +234,6 @@
     const q = t.quote.length > 340 ? t.quote.slice(0, t.quote.lastIndexOf(" ", 330)) + "…" : t.quote;
     return `<figure class="quote reveal" style="margin:0"><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(t.name)}</b>${esc(t.bio || "School of Politics alumna/alumnus")}</figcaption></figure>`;
   }).join("");
-
-  // Board strip
-  const board = (D.board || []).slice(0, 4);
-  document.getElementById("board-strip").innerHTML = board.map(b => `<a href="team.html#board" title="${esc(b.name)}">${R.photo(b)}</a>`).join("") +
-    ((D.board || []).length > 4 ? `<a class="more num" href="team.html#board" aria-label="See all board members">+${D.board.length - 4}</a>` : "");
 
   // Supported by: Council of Europe first, then current donors
   const ds = (D.donors || []).filter(d => d.current || /council of europe/i.test(d.name));

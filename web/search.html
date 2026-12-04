@@ -47,9 +47,11 @@
   // DNN search parity: keyword search over titles, text and attached documents, filtered by program and year.
   const D = window.PIPS_DATA || {}, P = window.PIPS, esc = P.esc;
   const lang = (window.PIPS_PAGE || {}).lang || "sq";
-  const T = lang === "sq"
-    ? { title: "Kërkimi", label: "Kërko", go: "Kërko", ph: "Shkruani fjalë kyçe…", allProg: "Të gjitha programet", allYear: "Çdo vit", found: n => `${n} rezultate`, none: "Nuk u gjet asgjë. Provoni fjalë të tjera.", more: "Më shumë", act: "Aktivitet", pub: "Publikim" }
-    : { title: "Search", label: "Search", go: "Search", ph: "Type keywords…", allProg: "All programs", allYear: "Any year", found: n => `${n} results`, none: "Nothing found. Try other keywords.", more: "Load more", act: "Activity", pub: "Publication" };
+  const T = {
+    sq: { title: "Kërkimi", label: "Kërko", go: "Kërko", ph: "Shkruani fjalë kyçe…", allProg: "Të gjitha programet", allYear: "Çdo vit", found: n => `${n} rezultate`, none: "Nuk u gjet asgjë. Provoni fjalë të tjera.", more: "Më shumë", act: "Aktivitet", pub: "Publikim" },
+    en: { title: "Search", label: "Search", go: "Search", ph: "Type keywords…", allProg: "All programs", allYear: "Any year", found: n => `${n} results`, none: "Nothing found. Try other keywords.", more: "Load more", act: "Activity", pub: "Publication" },
+    sr: { title: "Pretraga", label: "Pretraga", go: "Traži", ph: "Unesite ključne reči…", allProg: "Svi programi", allYear: "Svaka godina", found: n => `Rezultati: ${n}`, none: "Ništa nije pronađeno. Pokušajte s drugim rečima.", more: "Još", act: "Aktivnost", pub: "Publikacija" },
+  }[lang] || {};
   document.querySelectorAll("[data-t]").forEach(el => { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
   const qs = new URLSearchParams(location.search);
   const $q = document.getElementById("q"), $p = document.getElementById("program"), $y = document.getElementById("year");

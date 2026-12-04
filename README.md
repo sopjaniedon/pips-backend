@@ -41,6 +41,8 @@ pnpm --filter @pips/server dev           # http://127.0.0.1:8080
 
 Set `WEB_DIR` in `.env` to the frontend root. The default is `./web`, resolved from the repository root. A sibling checkout is `WEB_DIR=../pips-web`. Restart the API after changing it.
 
+A laptop with a database dump but no stored files can set `MEDIA_FALLBACK_URL` (for example the staging site) in `.env`. Public photos and documents missing from `STORAGE_DIR` are then fetched from that server when a page asks for them; nothing is copied. It is refused in production.
+
 `GET /health` returns `{ "status": "ok", "db": "ok" }` when the database is up.
 
 In this repository the frontend is `web/` (the default `WEB_DIR`): the public templates, `assets/`, `i18n/sq.json` and the admin in `web/admin/`.
@@ -74,7 +76,7 @@ The replacement sets three globals:
 | Global | What it is |
 |---|---|
 | `window.PIPS_DATA` | Lists and static copy for that page |
-| `window.PIPS_PAGE` | The current page: `key`, `lang` (`sq` or `en`), `query`, and any form payload |
+| `window.PIPS_PAGE` | The current page: `key`, `lang` (`sq`, `en` or `sr`), `query`, and any form payload |
 | `window.PIPS_ROUTES` | `{ lang, files, paths }`. `files` maps `about.html` to a page key. `paths` maps that key to the pretty URL for the current language |
 
 `assets/js/data.js` must still exist and must assign `window.PIPS_DATA`. The server executes it once at startup and keeps four keys that have no database table: `generations`, `sop`, `about`, `contact`. Those values are copied into `PIPS_DATA` on every page. Everything else in that file (articles, people, publications) is ignored. The database is the source for those.
@@ -83,7 +85,7 @@ The replacement sets three globals:
 
 | Key | Source |
 |---|---|
-| `lang` | `sq` or `en` |
+| `lang` | `sq`, `en` or `sr` |
 | `activities`, `publications`, `research` | Published articles. `research` is the publications flagged analytical. Each item has `areas` (its Policy Area keys) and `legacyId` (old-site article number) |
 | `staff`, `board` | People articles |
 | `donors` | Donors and partners, de-duplicated by name |
@@ -95,7 +97,7 @@ The replacement sets three globals:
 | `years` | Years present on articles, newest first |
 | `associates` | Always `[]` today |
 
-List templates (`activities.html`, `publications.html`, `research.html`, `news.html`, `programs.html`) receive the full lists. Other templates receive a short slice, because the header search calls the API instead of filtering a giant payload. Home gets 12 activities (featured ones are kept) and 6 publications and research items.
+No page receives a whole archive. List templates (`activities.html`, `publications.html`, `research.html`) receive one page of their list, already filtered on the server from the address (`?area=`, `?year=`, `?page=`…; see [Lists](#lists)), and `PIPS_PAGE.list` with the counts and the filters. A `?page=3` address renders pages 1–3 together. Each filter change in the browser asks `/api/public/lists/…` again. The area template receives the area's 6 latest activities, 3 latest research items and `areaCounts` (how many it has in all). Other templates receive a short slice, because the header search calls the API. Home gets 12 activities (featured ones are kept) and 6 publications and research items.
 
 On an article page, `PIPS_PAGE` also has `id`, `type` (`research` or `publication`), and `item`:
 
@@ -122,7 +124,9 @@ The server rewrites `href="about.html"` (and `activity.html?id=`) to the pretty 
 
 ### Public paths
 
-Albanian path, then English. Article URLs add `/{id}` or `/{id}/{slug}`.
+Albanian path, then English. Serbian (Latin script) is the English path under `/sr` instead of `/en` (`/sr/about-us`, `/sr/activities/{id}`). Article URLs add `/{id}` or `/{id}/{slug}`.
+
+Text a language does not have yet falls back: English to Albanian, Serbian to English and then Albanian (articles, programme names, text blocks). The interface wording comes from `web/i18n/sq.json` and `web/i18n/sr.json`; a string missing there stays in English. On an sq or sr page, `PIPS_I18N.missing` in the browser console lists what is still untranslated. The admin has a Serbian tab for articles, categories, programs and settings, and the page text blocks (`area.*`, `page.*`) have Serbian versions to edit.
 
 | Page key | Template | Albanian | English |
 |---|---|---|---|
@@ -140,12 +144,14 @@ Albanian path, then English. Article URLs add `/{id}` or `/{id}/{slug}`.
 | alumni | `alumni.html` | `/alumni` | `/en/alumni` |
 | contact | `contact.html` | `/kontakti` | `/en/contact` |
 | search | `search.html` | `/kerkimi` | `/en/search` |
+| privacy | `legal.html` | `/privatesia` | `/en/privacy` |
+| terms | `legal.html` | `/kushtet-e-perdorimit` | `/en/terms` |
 
-Pages the new design merged answer with a 301: board and staff go to Team (`#board`, `#staff`), strategy to About (`#strategy`), generation to Alumni (`?gen=`), news to Activities (`#newsletter`), programs to the Policy Areas.
+Pages the new design merged answer with a 301: board and staff go to Team (`#board`, `#staff`), strategy to About (`#strategy`), generation to Alumni (`?gen=`), news to Activities, programs to the Policy Areas.
 
 Detail templates are `activity.html` and `item.html`. A link-only article redirects to its external URL. `/alumni` is public in the new design: it is also the generations page.
 
-Also served: `/sitemap.xml`, `/robots.txt`, `/rss/activities.xml`, `/rss/publications.xml`, and the same feeds under `/en/rss/`. Old DNN URLs answer with 301. `/Portals/0/DigForm/…` answers 410. Those applicant files are never public.
+Also served: `/sitemap.xml`, `/robots.txt`, `/rss/activities.xml`, `/rss/publications.xml`, and the same feeds under `/en/rss/` and `/sr/rss/`. Old DNN URLs answer with 301. `/Portals/0/DigForm/…` answers 410. Those applicant files are never public.
 
 ### Files the pages can request
 
@@ -164,7 +170,7 @@ The private bucket is not on these routes. Applicant uploads are only available 
 GET /api/public/search?q=democracy&lang=sq&program=school-of-politics&year=2024&page=1
 ```
 
-`q` is required (max 200 characters). `lang` is `sq` or `en` (anything else is treated as `sq`). `program` is a program key. `year` is a number. Page size is 20.
+`q` is required (max 200 characters). `lang` is `sq`, `en` or `sr` (anything else is treated as `sq`). `program` is a program key. `year` is a number. Page size is 20.
 
 ```json
 {
@@ -186,6 +192,40 @@ GET /api/public/search?q=democracy&lang=sq&program=school-of-politics&year=2024&
 ```
 
 An empty `q` returns `{ "q": "", "total": 0, "items": [] }`. `kind` is `activity` or `publication`. `snippet` may contain `<mark>` and is otherwise escaped.
+
+### Lists
+
+```
+GET /api/public/lists/activities?lang=en&area=eu-foreign-policy,regional-cooperation&year=2025&sort=old&page=2
+```
+
+Lists: `activities`, `publications`, `research` (anything else is a 404). Filters are comma-separated and can be combined; the page size is 12.
+
+| List | Parameters |
+|---|---|
+| `activities` | `q`, `category`, `area`, `year`, `sort` (`new` or `old`). Old `program=` links count as `area=` when the program is an area |
+| `publications` | `q`, `type`, `year`, `area` |
+| `research` | `q`, `type`, `year`, `topic`, `area` |
+
+`q` matches every word in the title, summary, type, topics or authors, ignoring accents.
+
+```json
+{
+  "list": "activities", "q": "", "sort": "new", "page": 2, "perPage": 12, "pages": 4, "filtering": true,
+  "total": 40, "totalAll": 155, "featured": null,
+  "items": [ { "id": "4182", "title": "…", "areas": ["eu-foreign-policy"], "…": "same fields as PIPS_DATA.activities" } ],
+  "facets": { "area": { "param": "area", "options": [ { "value": "eu-foreign-policy", "label": "EU Integration & Foreign Policy", "count": 40, "checked": true } ] } },
+  "filters": { "category": [], "area": ["eu-foreign-policy"], "year": [] }
+}
+```
+
+`count` is how many items that option would give with the other filters on. Publications and Research return their latest item as `featured` (and leave it out of `items`) while nothing is filtered.
+
+### Careers
+
+Job ads are articles in the category **Karriera**: title, summary (the short description), subtitle (type and place, e.g. "Full-time · Prishtina"), body (the full description) and **expiry date** (the deadline: an expired ad disappears by itself). The careers page receives them as `PIPS_PAGE.jobs` (`id`, `title`, `type`, `summary`, `bodyHtml`, `deadline`). An ad's own article address redirects to the careers page.
+
+Applications go to the form `careers` (Admin › Applications, its own tab) with `name`, `email`, `phone`, `role` (the job title or "General / Open Call"), `cv` (PDF or Word, 10 MB) and `note`, through the same `POST /api/public/forms/careers/submissions` as the apply form (`PIPS_PAGE.form`, `PIPS_PAGE.formToken`). Its two emails, the notice to info@pips-ks.org and the confirmation to the applicant, are switched off; turn them on in Admin › Forms. The page says CVs are kept for 12 months: they are deleted by hand in the admin.
 
 ### Contact form
 

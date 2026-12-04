@@ -583,7 +583,25 @@
     "Follow PIPS": "Ndiqni PIPS",
     "News from the School, events and new research.": "Lajme nga Shkolla, ngjarje dhe hulumtime të reja.",
     "Open in Google Maps": "Hape në Google Maps",
-    "Google map of the PIPS office, Rexhep Luci 15/5, Prishtina": "Harta e zyrës së PIPS, Rexhep Luci 15/5, Prishtinë"
+    "Google map of the PIPS office, Rexhep Luci 15/5, Prishtina": "Harta e zyrës së PIPS, Rexhep Luci 15/5, Prishtinë",
+    "Privacy statement": "Politika e privatësisë",
+    "Terms of use": "Kushtet e përdorimit",
+    "Legal": "Informacione ligjore",
+    "Contact PIPS": "Kontakto PIPS",
+    "This text is not available yet.": "Ky tekst nuk është ende në dispozicion.",
+    "How PIPS handles your information": "Si i trajton PIPS të dhënat tuaja",
+    "Terms of using this website": "Kushtet e përdorimit të kësaj faqeje",
+    "Full description": "Përshkrimi i plotë",
+    "No open positions right now": "Aktualisht nuk ka pozita të hapura",
+    "Send us your CV below and we'll reach out when something opens.": "Na dërgoni CV-në më poshtë dhe do t'ju kontaktojmë kur të hapet një pozitë.",
+    "Send your CV": "Dërgoni CV-në",
+    "Attach your CV as a PDF or Word file.": "Bashkëngjitni CV-në si skedar PDF ose Word.",
+    "Please wait a moment and send again.": "Ju lutem prisni pak dhe dërgojeni sërish.",
+    "This page has expired. Reload it and send again.": "Kjo faqe ka skaduar. Ringarkojeni dhe dërgojeni sërish.",
+    "Your application could not be sent. Check your connection and try again.": "Aplikimi nuk u dërgua. Kontrolloni lidhjen dhe provoni sërish.",
+    "Some answers need another look.": "Disa përgjigje duhen kontrolluar sërish.",
+    "A few lines on why PIPS, and what you'd bring.": "Disa rreshta pse PIPS dhe çfarë do të sillnit.",
+    "Applying for a listed role? Pick it below. No fitting role right now? Choose “General / Open Call” and we'll reach out when something opens.": "Po aplikoni për një pozitë të shpallur? Zgjidheni më poshtë. Nuk ka pozitë që ju përshtatet? Zgjidhni “E përgjithshme / Thirrje e hapur” dhe do t'ju kontaktojmë kur të hapet diçka."
   },
   "patterns": [
     [
@@ -597,6 +615,18 @@
     [
       "^(\\d+) activities$",
       "$1 aktivitete"
+    ],
+    [
+      "^(\\d+) more papers, newest first$",
+      "$1 punime të tjera, më të rejat në fillim"
+    ],
+    [
+      "^(\\d+) publications?$",
+      "$1 publikime"
+    ],
+    [
+      "^(\\d+) research papers?$",
+      "$1 punime kërkimore"
     ],
     [
       "^(\\d+) results$",

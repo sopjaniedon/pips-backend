@@ -48,6 +48,37 @@ test("activities: load more and program filter", async ({ page }) => {
   await expect.poll(() => cards.count()).toBeGreaterThan(before);
 });
 
+test("lists are filtered and paged on the server; pages carry one page, not the archive", async ({ page, request }) => {
+  const api = await (await request.get("/api/public/lists/activities?area=eu-foreign-policy&lang=en")).json();
+  expect(api.items.length).toBeLessThanOrEqual(api.perPage);
+  expect(api.items.every((a: { areas: string[] }) => a.areas.includes("eu-foreign-policy"))).toBe(true);
+  expect(api.facets.area.options.find((o: { value: string }) => o.value === "eu-foreign-policy").checked).toBe(true);
+  expect((await request.get("/api/public/lists/nope")).status()).toBe(404);
+  // A filtered address renders that list on the server, with every page up to ?page=
+  await page.goto("/en/activities?area=eu-foreign-policy&page=2");
+  const shown = await page.evaluate(() => (window as unknown as { PIPS_DATA: { activities: unknown[] } }).PIPS_DATA.activities.length);
+  expect(shown).toBe(Math.min(api.total, api.perPage * 2));
+  await expect(page.locator("#act-grid > *")).toHaveCount(shown);
+});
+
+test("legal pages: Privacy and Terms from the admin, old addresses redirect", async ({ page, request }) => {
+  for (const [from, to] of [["/Privacy", "/privatesia"], ["/en/Terms", "/en/terms"]]) {
+    const r = await request.get(from, { maxRedirects: 0 });
+    expect(r.status()).toBe(301);
+    expect(new URL(r.headers().location, "http://x").pathname).toBe(to);
+  }
+  await page.goto("/en/privacy");
+  await expect(page.locator("h1")).toHaveText("Privacy statement");
+  await expect(page.locator("#lg-body h2").first()).toBeVisible();
+});
+
+test("article pages show the requested article in full, not the latest one", async ({ page }) => {
+  await page.goto("/aktivitetet/273");
+  const item = await page.evaluate(() => (window as unknown as { PIPS_PAGE: { item: { title: string } } }).PIPS_PAGE.item.title);
+  await expect(page.locator("#activity h1")).toHaveText(item);
+  expect((await page.locator(".act-body").textContent())!.length).toBeGreaterThan(1000);
+});
+
 test("activity detail: body, gallery and canonical slug", async ({ page }) => {
   const res = await page.goto("/aktivitetet/311");
   expect(res?.status()).toBe(200);
@@ -82,6 +113,25 @@ test("apply form: steps from the DigForm definition; submitting with gaps lists 
   await expect(page.locator("#stepper .step.is-missing")).not.toHaveCount(0);
 });
 
+test("careers: an application with a CV reaches the backend", async ({ page, baseURL }) => {
+  // It stores a real application: only against a local server, never staging or live
+  test.skip(!/localhost|127\.0\.0\.1/.test(baseURL ?? ""), "sends a real application");
+  test.setTimeout(60_000);
+  await page.goto("/en/about-us/careers");
+  // Empty form: the required fields are marked, nothing is sent
+  await page.locator("#careers-form [type=submit]").click();
+  await expect(page.locator('#careers-form .field[data-code="name"]')).toHaveClass(/is-error/);
+  await expect(page.locator('#careers-form .field[data-code="cv"]')).toHaveClass(/is-error/);
+  await page.fill("#c-name", "E2E Test Applicant");
+  await page.fill("#c-email", "e2e-careers@pips.test");
+  await page.locator("#c-role").selectOption({ index: (await page.locator("#c-role option").count()) - 1 });
+  await page.setInputFiles("#c-cv", { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n") });
+  const sent = page.waitForResponse(r => r.url().includes("/api/public/forms/careers/submissions") && r.status() === 200, { timeout: 30_000 });
+  await page.locator("#careers-form [type=submit]").click();
+  expect((await (await sent).json()).ok).toBe(true);
+  await expect(page.locator("#careers-form .form-success")).toBeVisible();
+});
+
 test("contact form: required fields are checked in the browser", async ({ page }) => {
   await page.goto("/kontakti");
   await page.locator("form.cf-card [type=submit]").click();
@@ -90,7 +140,7 @@ test("contact form: required fields are checked in the browser", async ({ page }
 
 test("pages merged in the new design redirect in one hop", async ({ request }) => {
   for (const [from, to] of [["/per-ne/bordi", "/per-ne/ekipi#board"], ["/per-ne/stafi", "/per-ne/ekipi#staff"], ["/per-ne/strategjia", "/per-ne#strategy"],
-    ["/shkolla-politike/gjenerata?y=2025", "/alumni?gen=2025"], ["/lajme", "/aktivitetet#newsletter"], ["/programet", "/fushat"], ["/en/about-us/board", "/en/about-us/team#board"]]) {
+    ["/shkolla-politike/gjenerata?y=2025", "/alumni?gen=2025"], ["/lajme", "/aktivitetet"], ["/programet", "/fushat"], ["/en/about-us/board", "/en/about-us/team#board"]]) {
     const r = await request.get(from, { maxRedirects: 0 });
     expect(r.status(), from).toBe(301);
     expect(new URL(r.headers()["location"], "http://x").href.replace("http://x", "").replace(/^https?:\/\/[^/]+/, ""), from).toBe(to);
@@ -113,6 +163,21 @@ test("language buttons switch to the same page in the other language", async ({ 
   if (await page.locator("[data-open-menu]").isVisible()) await page.locator("[data-open-menu]").click();
   await page.locator('[data-lang="en"]:visible').first().click();
   await expect(page).toHaveURL(/\/en\/policy-areas\/regional-cooperation$/);
+});
+
+test("Serbian site: /sr pages, the SR button, and English text where there is no Serbian yet", async ({ page, request }) => {
+  for (const path of ["/sr", "/sr/activities", "/sr/about-us/team", "/sr/policy-areas/multi-party-dialogue", "/sr/privacy"]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  await page.goto("/sr/activities");
+  await expect(page.locator("html")).toHaveAttribute("lang", "sr");
+  await expect(page.locator('[data-lang="sr"]').first()).toHaveAttribute("aria-pressed", "true");
+  expect(await page.locator('link[hreflang="sr"]').getAttribute("href")).toMatch(/\/sr\/activities$/);
+  const api = await (await request.get("/api/public/lists/activities?lang=sr")).json();
+  expect(api.items[0].href).toMatch(/^\/sr\/activities\//);
+  // On phones the buttons sit in the closed menu: press it through the page
+  await page.locator('[data-lang="en"]').first().evaluate(b => (b as HTMLElement).click());
+  await expect(page).toHaveURL(/\/en\/activities$/);
 });
 
 test("alumni page is public (it holds the generation lists)", async ({ request }) => {

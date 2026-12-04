@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/pips.css?v=59">
+<link rel="stylesheet" href="assets/css/pips.css?v=63">
 <link rel="stylesheet" href="assets/css/themes.css?v=10">
 <script>(function(){var h=document.documentElement,t;try{t=localStorage.getItem("pips-theme");var c=localStorage.getItem("pips-concept");if(c!==null){if(!t&&c==="f")t="dark";localStorage.removeItem("pips-concept");if(t)localStorage.setItem("pips-theme",t)}}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";h.dataset.theme=t})()</script>
 </head>
@@ -77,8 +77,7 @@
           <dl class="facts">
             <div><dt>Period</dt><dd class="num">2025–2030</dd></div>
             <div><dt>Type</dt><dd>Organisational strategy</dd></div>
-            <div><dt>Languages</dt><dd>EN · SQ · SR</dd></div>
-            <div><dt>Format</dt><dd>PDF, in-page viewer</dd></div>
+            <div><dt>Format</dt><dd>PDF</dd></div>
           </dl>
           <div class="pdf-actions">
             <a class="btn btn-secondary btn-block" id="dl" href="#" download><span data-icon="download"></span> Download PDF</a>
@@ -86,7 +85,7 @@
           </div>
         </aside>
         <div>
-          <div class="row mb-4"><span class="proto-note">Preview: page content rendered from the strategy summary</span></div>
+          <!-- The strategy publication's PDF, read in the page (from the admin's Publications) -->
           <div id="viewer"></div>
         </div>
       </div>
@@ -162,7 +161,7 @@
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=49"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -176,19 +175,18 @@
     const n = (D.activities || []).filter(x => (x.areas || []).includes(p.key)).length + (D.research || []).filter(x => (x.areas || []).includes(p.key)).length;
     return `<li><a class="work" href="area.html?a=${p.key}"><span class="work-ico"><span data-icon="${p.icon || "globe"}"></span></span><h3>${esc(p.name)}</h3><p>${esc(p.short)}</p><span class="work-go">${n} items <span data-icon="arrow"></span></span></a></li>`;
   }).join("");
-  /* Strategy 2025–2030: in-page viewer built from the strategy summary */
-  const doc = (D.publications || []).find(p => p.kind === "Strategy" || /strateg/i.test(p.title)) || { title: "PIPS Organisational Strategy 2025–2030", kind: "Strategy", year: 2025, summary: "" };
-  if (doc.pdf) document.getElementById("dl").href = doc.pdf;
-  const sentences = (doc.summary || "").split(/(?<=\.)\s+/).filter(Boolean);
-  const pages = [
-    { h: "Introduction", p: sentences.length ? sentences : ["Summary text pending."], lines: 12 },
-    { h: "Mission and vision", p: [a.missionStatement, a.vision].filter(Boolean), lines: 10 },
-    { h: "Strategic objectives", p: (a.objectives || []).slice(0, 4).map((o, i) => `${i + 1}. ${o}`), lines: 8 },
-    { h: "Strategic objectives (continued)", p: (a.objectives || []).slice(4, 8).map((o, i) => `${i + 5}. ${o}`), lines: 8 }
-  ];
-  document.getElementById("viewer").innerHTML = R.pdfViewer(doc, pages);
+  /* Strategy 2025–2030: the strategy publication's own PDF in the page; its summary when it has no PDF */
+  const doc = (D.publications || []).find(p => p.kind === "Strategy" || /strateg/i.test(p.title));
+  const dl = document.getElementById("dl");
+  if (doc && doc.pdf) {
+    dl.href = doc.pdf;
+    document.getElementById("viewer").innerHTML = `<div class="pdf-frame"><iframe src="${esc(doc.pdf)}?inline=1" title="${esc(doc.title)} (PDF)" loading="lazy"></iframe></div>`;
+  } else {
+    dl.hidden = true;
+    document.getElementById("viewer").innerHTML = doc && doc.summary ? `<p class="lede">${esc(doc.summary)}</p>` : "";
+  }
   document.querySelector("[data-copy]").addEventListener("click", () => { const u = location.href.split("#")[0] + "#strategy"; try { navigator.clipboard.writeText(u); } catch (e) {} P.toast("Link copied."); });
-  P.hydrateIcons(); P.initPdf(); window.PIPS_observe();
+  P.hydrateIcons(); window.PIPS_observe();
 })();
 </script>
 </body>

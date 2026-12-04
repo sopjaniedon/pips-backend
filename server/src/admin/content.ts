@@ -14,7 +14,7 @@ import { audit, canEditLang, page, routes } from "./registry.js";
 
 const fileUrl = (f: { id: number; originalName: string }, kind?: string) =>
   kind ? `/files/${f.id}/v/${kind}/${encodeURIComponent(f.originalName)}` : `/files/${f.id}/${encodeURIComponent(f.originalName)}`;
-const LANGS = ["sq", "en"] as const;
+const LANGS = ["sq", "en", "sr"] as const;
 type L = (typeof LANGS)[number];
 const Lang = z.enum(LANGS);
 const Id = z.coerce.number().int().positive();
@@ -134,7 +134,7 @@ export async function contentRoutes(app: FastifyInstance) {
     return a ? articleDto(a) : reply.code(404).send({ error: "notFound" });
   });
 
-  const Create = z.object({ base: Base.optional(), translations: z.object({ sq: Translation, en: Translation.optional() }) });
+  const Create = z.object({ base: Base.optional(), translations: z.object({ sq: Translation, en: Translation.optional(), sr: Translation.optional() }) });
   r.post("/articles", "content.edit", async (req, reply) => {
     const b = Create.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: "invalid", issues: b.error.issues });
@@ -152,7 +152,7 @@ export async function contentRoutes(app: FastifyInstance) {
     return articleDto((await load(a.id))!);
   }, big);
 
-  const Update = z.object({ base: Base.optional(), translations: z.object({ sq: Translation.optional(), en: Translation.nullable().optional() }).optional() });
+  const Update = z.object({ base: Base.optional(), translations: z.object({ sq: Translation.optional(), en: Translation.nullable().optional(), sr: Translation.nullable().optional() }).optional() });
   r.put("/articles/:id", "content.edit", async (req, reply) => {
     const b = Update.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: "invalid", issues: b.error.issues });
@@ -167,7 +167,7 @@ export async function contentRoutes(app: FastifyInstance) {
       if (programs) { await tx.articleProgram.deleteMany({ where: { articleId: a.id } }); await tx.articleProgram.createMany({ data: programs.map(programId => ({ articleId: a.id, programId })) }); }
       for (const lang of LANGS) {
         const t = b.data.translations?.[lang];
-        if (t === null && lang === "en") await tx.articleTranslation.deleteMany({ where: { articleId: a.id, lang } });
+        if (t === null && lang !== "sq") await tx.articleTranslation.deleteMany({ where: { articleId: a.id, lang } });
         else if (t) await tx.articleTranslation.upsert({ where: { articleId_lang: { articleId: a.id, lang } }, update: trData(t, docs), create: { articleId: a.id, lang, ...trData(t, docs) } });
       }
     });
@@ -401,7 +401,7 @@ export async function contentRoutes(app: FastifyInstance) {
     return cats.map(c => ({ id: c.id, legacyId: c.legacyId, parentId: c.parentId, position: c.position, isActive: c.isActive, color: c.color, articles: n.get(c.id) ?? 0, translations: Object.fromEntries(c.translations.map(t => [t.lang, { name: t.name, slug: t.slug, description: t.description }])) }));
   });
   const CatTr = z.object({ name: z.string().trim().min(1).max(200), description: z.string().max(2000).nullable().optional() });
-  const Cat = z.object({ parentId: z.number().int().positive().nullable(), position: z.number().int(), isActive: z.boolean(), color: z.string().max(20).nullable(), translations: z.object({ sq: CatTr, en: CatTr.optional() }) });
+  const Cat = z.object({ parentId: z.number().int().positive().nullable(), position: z.number().int(), isActive: z.boolean(), color: z.string().max(20).nullable(), translations: z.object({ sq: CatTr, en: CatTr.optional(), sr: CatTr.optional() }) });
   const catTr = (id: number, t: Record<string, z.infer<typeof CatTr> | undefined>) =>
     Object.entries(t).filter(([, v]) => v).map(([lang, v]) => ({ categoryId: id, lang: lang as L, name: v!.name.normalize("NFC"), slug: slugify(v!.name), description: clean(v!.description) }));
   r.post("/categories", "content.edit", async (req, reply) => {
@@ -440,8 +440,8 @@ export async function contentRoutes(app: FastifyInstance) {
   // Programs = Policy Areas on the site (isArea), plus programs with their own page (School of Politics).
   const Prog = z.object({
     key: z.string().regex(/^[a-z0-9-]{2,40}$/), position: z.number().int(), isArea: z.boolean(), icon: z.string().regex(/^[a-z-]{1,40}$/).nullable(),
-    name: z.object({ sq: z.string().trim().min(1).max(200), en: z.string().trim().max(200).optional() }),
-    summary: z.object({ sq: z.string().trim().max(300).optional(), en: z.string().trim().max(300).optional() }),
+    name: z.object({ sq: z.string().trim().min(1).max(200), en: z.string().trim().max(200).optional(), sr: z.string().trim().max(200).optional() }),
+    summary: z.object({ sq: z.string().trim().max(300).optional(), en: z.string().trim().max(300).optional(), sr: z.string().trim().max(300).optional() }),
   });
   r.get("/programs", [...READ], async () => (await db.program.findMany({ include: { translations: true }, orderBy: { position: "asc" } }))
     .map(p => ({ id: p.id, key: p.key, position: p.position, isArea: p.isArea, icon: p.icon, name: Object.fromEntries(p.translations.map(t => [t.lang, t.name])), summary: Object.fromEntries(p.translations.map(t => [t.lang, t.summary ?? ""])) })));
@@ -473,7 +473,7 @@ export async function contentRoutes(app: FastifyInstance) {
   r.get("/html-blocks", [...READ], async req => {
     const q = req.query as Record<string, string>;
     const where: Prisma.HtmlBlockWhereInput = {};
-    if (q.lang === "sq" || q.lang === "en") where.lang = q.lang;
+    if (q.lang === "sq" || q.lang === "en" || q.lang === "sr") where.lang = q.lang;
     if (q.page) where.pageKey = q.page === "site" ? null : q.page;
     if (q.live === "1") where.isLive = true;
     const rows = await db.htmlBlock.findMany({ where, orderBy: [{ pageKey: "asc" }, { pane: "asc" }, { position: "asc" }, { id: "asc" }], include: { _count: { select: { revisions: true } } } });

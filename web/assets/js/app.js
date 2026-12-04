@@ -84,7 +84,7 @@
       who: "Who We Are", board: "Board Members", staff: "Staff", strategy: "Strategy 2025–2030", careers: "Careers", donors: "Partners & Donors", team: "Team and Board", orgDocs: "Organizational Documents", newsActs: "News & Activities",
       allActs: "All Activities", fp: "Foreign Policy", energy: "Energy & Environment", eu: "European Integration", gov: "Quality Governance",
       overview: "Overview", meetBoard: "Meet the Board", alumniNet: "Alumni network", allGens: "All generations", theSchool: "The School", generations: "Generations", gen: "Gen", generation: "Generation",
-      news: "News", activities: "Activities", resources: "Resources", subscribe: "Subscribe", yourEmail: "Your email", allDonors: "All donors", privacy: "Privacy", terms: "Terms", designSystem: "Design system",
+      news: "News", activities: "Activities", resources: "Resources", subscribe: "Subscribe", yourEmail: "Your email", allDonors: "All donors", privacy: "Privacy", terms: "Terms", madeBy: "Made by", designSystem: "Design system",
       mission: "An independent institute building democratic political leadership and policy research in Kosovo since 2003.",
       searchPh: "Search research, publications, activities, people…",
       dWho: "Mission, history and Strategy 2025–2030", dTeam: "Staff, Board and associates", dOrgDocs: "Annual reports, strategy, brochures", dNews: "Stories and the newsletter", dPubs: "Annual reports, strategy, brochures and open calls", dBoard: "Governance of the institute", dStaff: "The day-to-day PIPS team", dStrategy: "Our organisational strategy", dCareers: "Open positions & open call", dDonors: "Who makes the work possible",
@@ -95,7 +95,7 @@
       who: "Kush jemi", board: "Bordi drejtues", staff: "Stafi", strategy: "Strategjia 2025–2030", careers: "Karriera", donors: "Partnerët & donatorët", team: "Ekipi dhe bordi", orgDocs: "Dokumente organizative", newsActs: "Lajme & aktivitete",
       allActs: "Të gjitha aktivitetet", fp: "Politika e jashtme", energy: "Energjia & mjedisi", eu: "Integrimi evropian", gov: "Qeverisja cilësore",
       overview: "Përmbledhje", meetBoard: "Njihuni me bordin", alumniNet: "Rrjeti i alumnëve", allGens: "Të gjitha gjeneratat", theSchool: "Shkolla", generations: "Gjeneratat", gen: "Gjen.", generation: "Gjenerata",
-      news: "Lajme", activities: "Aktivitete", resources: "Burime", subscribe: "Abonohu", yourEmail: "Email-i juaj", allDonors: "Të gjithë donatorët", privacy: "Privatësia", terms: "Kushtet", designSystem: "Sistemi i dizajnit",
+      news: "Lajme", activities: "Aktivitete", resources: "Burime", subscribe: "Abonohu", yourEmail: "Email-i juaj", allDonors: "Të gjithë donatorët", privacy: "Privatësia", terms: "Kushtet", madeBy: "Punuar nga", designSystem: "Sistemi i dizajnit",
       mission: "Institut i pavarur që ndërton lidership politik demokratik dhe hulumtim të politikave në Kosovë që nga viti 2003.",
       searchPh: "Kërko hulumtime, publikime, aktivitete, njerëz…",
       dWho: "Misioni, historia dhe Strategjia 2025–2030", dTeam: "Stafi, bordi dhe bashkëpunëtorët", dOrgDocs: "Raporte vjetore, strategjia, broshura", dNews: "Lajme dhe buletini", dPubs: "Raporte vjetore, strategjia, broshura dhe thirrje të hapura", dBoard: "Qeverisja e institutit", dStaff: "Ekipi i përditshëm i PIPS", dStrategy: "Strategjia jonë organizative", dCareers: "Pozita të hapura & thirrje e hapur", dDonors: "Kush e bën të mundur punën",
@@ -106,7 +106,7 @@
       who: "Ko smo", board: "Upravni odbor", staff: "Osoblje", strategy: "Strategija 2025–2030", careers: "Karijera", donors: "Partneri i donatori", team: "Tim i odbor", orgDocs: "Organizacioni dokumenti", newsActs: "Vesti i aktivnosti",
       allActs: "Sve aktivnosti", fp: "Spoljna politika", energy: "Energija i životna sredina", eu: "Evropske integracije", gov: "Kvalitetno upravljanje",
       overview: "Pregled", meetBoard: "Upoznajte odbor", alumniNet: "Alumni mreža", allGens: "Sve generacije", theSchool: "Škola", generations: "Generacije", gen: "Gen.", generation: "Generacija",
-      news: "Vesti", activities: "Aktivnosti", resources: "Resursi", subscribe: "Pretplati se", yourEmail: "Vaš email", allDonors: "Svi donatori", privacy: "Privatnost", terms: "Uslovi", designSystem: "Dizajn sistem",
+      news: "Vesti", activities: "Aktivnosti", resources: "Resursi", subscribe: "Pretplati se", yourEmail: "Vaš email", allDonors: "Svi donatori", privacy: "Privatnost", terms: "Uslovi", madeBy: "Izradio", designSystem: "Dizajn sistem",
       mission: "Nezavisni institut koji od 2003. gradi demokratsko političko liderstvo i istraživanje politika na Kosovu.",
       searchPh: "Pretražite istraživanja, publikacije, aktivnosti, ljude…",
       dWho: "Misija, istorija i Strategija 2025–2030", dTeam: "Osoblje, odbor i saradnici", dOrgDocs: "Godišnji izveštaji, strategija, brošure", dNews: "Vesti i bilten", dPubs: "Godišnji izveštaji, strategija, brošure i otvoreni pozivi", dBoard: "Upravljanje institutom", dStaff: "Svakodnevni tim PIPS-a", dStrategy: "Naša organizaciona strategija", dCareers: "Otvorene pozicije i otvoreni poziv", dDonors: "Ko omogućava naš rad",
@@ -120,8 +120,8 @@
   let lang = "en";
   if (PAGE && PAGE.lang) lang = PAGE.lang;
   else try { lang = localStorage.getItem("pips-lang") || "en"; } catch (e) {}
-  // Serbian is not a rendered language on the live site yet (Latin or Cyrillic is still open)
-  const LANGS = PAGE ? ["sq", "en"] : ["en", "sq", "sr"];
+  // Serbian pages are in Latin script, like PIPS's Serbian application form
+  const LANGS = PAGE ? ["sq", "en", "sr"] : ["en", "sq", "sr"];
   const SMALL_TABLE = matchMedia("(max-width: 900px), (pointer: coarse)");
   const HOVER_HINT = SMALL_TABLE.matches ? "Pick a year below" : "Click a ring to open its year";
   const t = (k, n) => String((I18N[lang] && I18N[lang][k]) || I18N.en[k] || k).replace("{n}", n == null ? "" : n);
@@ -249,7 +249,6 @@
   }
 
   function footerHTML() {
-    const donors = (D.donors || []).filter(d => d.current).slice(0, 8);
     return `<footer class="site-footer on-ink">
       <div class="container">
         <div class="footer-grid">
@@ -269,18 +268,12 @@
             <li><a href="school-of-politics.html">${L("overview")}</a></li><li><a href="apply.html">${L("apply")}</a></li>
             ${gens.slice(0, 3).map(g => `<li><a href="alumni.html?gen=${g.year}">${L("generation")} ${g.year}</a></li>`).join("")}
             <li><a href="alumni.html">${L("alumni")}</a></li></ul></div>
-          <div class="footer-sub"><h4>${L("resources")}</h4><ul style="margin-bottom:22px">
-            <li><a href="research.html">${L("research")}</a></li><li><a href="activities.html">${L("newsActs")}</a></li><li><a href="activities.html#newsletter">${L("newsletter")}</a></li><li><a href="publications.html">${L("publications")}</a></li></ul>
-            <form class="subscribe" data-subscribe><label class="sr-only" for="f-email">Email</label><input id="f-email" class="input" type="email" placeholder="${t("yourEmail")}" data-i18n-ph="yourEmail" required><button class="btn btn-primary" type="submit">${L("subscribe")}</button></form>
+          <div class="footer-sub"><h4>${L("resources")}</h4><ul>
+            <li><a href="research.html">${L("research")}</a></li><li><a href="activities.html">${L("newsActs")}</a></li><li><a href="publications.html">${L("publications")}</a></li></ul>
           </div>
         </div>
-        <div class="footer-donors" aria-label="Donors and partners">
-          ${donors.map(d => `<a href="${d.url}" target="_blank" rel="noopener"><span>${d.short || d.name}</span></a>`).join("")}
-          <a href="donors.html" class="small" style="margin-left:auto;color:var(--on-ink-muted)">${L("allDonors")} →</a>
-        </div>
         <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} PIPS · <a href="#">${L("privacy")}</a> · <a href="#">${L("terms")}</a> · <a href="design-system.html">${L("designSystem")}</a></span>
-          <div class="lang" role="group" aria-label="Language">${LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" style="background:none;border:0">${l.toUpperCase()}</button>`).join("")}</div>
+          <div class="footer-legal"><span>© ${new Date().getFullYear()} PIPS</span><a href="privacy.html">${L("privacy")}</a><a href="terms.html">${L("terms")}</a><span class="footer-credit">${L("madeBy")} <a href="https://avocodex.io" target="_blank" rel="noopener">Avocodex</a></span></div>
           <div class="socials">
             <a href="${(D.contact || {}).facebook || "https://www.facebook.com/pips2004/"}" aria-label="Facebook">${icon("facebook")}</a><a href="${(D.contact || {}).linkedin || "https://www.linkedin.com/company/pips2004/"}" aria-label="LinkedIn">${icon("linkedin")}</a>
             <a href="${(D.contact || {}).instagram || "https://www.instagram.com/shkollapolitike/"}" aria-label="Instagram">${icon("instagram")}</a><a href="${(D.contact || {}).twitter || "https://x.com/"}" aria-label="X">${icon("xsocial")}</a>
@@ -466,7 +459,7 @@
   (D.publications || []).forEach(r => index.push({ type: "Publications", title: r.title, sub: `${r.kind} · ${r.year}`, href: `item.html?type=publication&id=${r.id}`, ic: "book", text: `${r.title} ${r.kind} ${r.summary || ""}` }));
   (D.activities || []).forEach(r => index.push({ type: "Activities", title: r.title, sub: `${r.category} · ${r.date}`, href: `activity.html?id=${r.id}`, ic: "calendar", text: `${r.title} ${r.category} ${r.excerpt || ""} ${r.program || ""}` }));
   [...(D.staff || []), ...(D.board || [])].forEach(p => index.push({ type: "People", title: p.name, sub: p.role, href: (D.board || []).includes(p) ? "team.html#board" : "team.html#staff", ic: "user", text: `${p.name} ${p.role}` }));
-  [["School of Politics", "school-of-politics.html", "Flagship program · since 2003"], ["Apply to the School of Politics", "apply.html", "Online application"], ["About PIPS", "about.html", "Who we are"], ["Strategy 2025–2030", "about.html#strategy", "Organisational strategy"], ["Team and Board", "team.html", "Staff, Board and associates"], ["Publications", "publications.html", "Annual reports, strategy, brochures, open calls"], ["Careers", "careers.html", "Open positions"], ["Partners & Donors", "donors.html", "Who supports PIPS"], ["Contact", "contact.html", "Address, phone, email"], ["Alumni", "alumni.html", "800+ alumni"], ["News & Activities", "activities.html", "Seminars, events and news"], ["Newsletter archive", "activities.html#newsletter", "Past issues and sign-up"], ["Design System", "design-system.html", "Tokens & components"]]
+  [["School of Politics", "school-of-politics.html", "Flagship program · since 2003"], ["Apply to the School of Politics", "apply.html", "Online application"], ["About PIPS", "about.html", "Who we are"], ["Strategy 2025–2030", "about.html#strategy", "Organisational strategy"], ["Team and Board", "team.html", "Staff, Board and associates"], ["Publications", "publications.html", "Annual reports, strategy, brochures, open calls"], ["Careers", "careers.html", "Open positions"], ["Partners & Donors", "donors.html", "Who supports PIPS"], ["Contact", "contact.html", "Address, phone, email"], ["Alumni", "alumni.html", "800+ alumni"], ["News & Activities", "activities.html", "Seminars, events and news"], ["Privacy statement", "privacy.html", "How PIPS handles your information"], ["Terms of use", "terms.html", "Terms of using this website"]]
     .forEach(p => index.push({ type: "Pages", title: p[0], sub: p[2], href: p[1], ic: "arrow", text: p.join(" ") }));
   gens.forEach(g => index.push({ type: "Pages", title: `School of Politics ${g.year} — Generation ${g.n}`, sub: "Participants of the generation", href: `alumni.html?gen=${g.year}`, ic: "users", text: `shkolla politike school of politics ${g.year} generation ${g.n} gjenerata` }));
 
@@ -488,7 +481,7 @@
     clearTimeout(searchT);
     searchT = setTimeout(async () => {
       let items = [];
-      try { items = (await (await fetch(`/api/public/search?q=${encodeURIComponent(q)}&lang=${lang === "en" ? "en" : "sq"}`)).json()).items || []; } catch (e) { items = []; }
+      try { items = (await (await fetch(`/api/public/search?q=${encodeURIComponent(q)}&lang=${lang}`)).json()).items || []; } catch (e) { items = []; }
       if (seq !== searchSeq) return; // a newer search replaced this one
       runSearch(items.map(it => ({ type: it.kind === "activity" ? "Activities" : "Publications", title: it.title, sub: it.date, href: it.href,
         ic: it.kind === "activity" ? "calendar" : "file", snippet: it.snippet })));
@@ -679,6 +672,74 @@
     return { update(newItems) { items = newItems; draw(true); } };
   };
 
+  /* ---------------- Server lists: filters, counts and pages come from /api/public/lists ---------------- */
+  // The page arrives with its first page (PIPS_PAGE.list + PIPS_DATA[list]); each change asks the server again.
+  window.PIPS_serverList = function (list, { container, render, onResult }) {
+    const meta = (PAGE && PAGE.list) || { facets: {}, filters: {}, page: 1, pages: 1, total: 0, q: "", sort: "new" };
+    const state = { q: meta.q || "", sort: meta.sort || "new", filters: {} };
+    Object.keys(meta.facets).forEach(k => { state.filters[k] = new Set((meta.filters || {})[k] || []); });
+    const wrap = container.parentElement.querySelector(".load-more") || (() => { const d = document.createElement("div"); d.className = "load-more"; container.after(d); return d; })();
+    let last = null, seq = 0;
+
+    function params(page) {
+      const u = new URLSearchParams();
+      if (state.q) u.set("q", state.q);
+      Object.entries(state.filters).forEach(([k, s]) => s.size && u.set(meta.facets[k].param, [...s].join(",")));
+      if (state.sort !== "new") u.set("sort", state.sort);
+      if (page > 1) u.set("page", page);
+      return u;
+    }
+    function show(res, append) {
+      last = res;
+      if (!append) container.innerHTML = "";
+      container.insertAdjacentHTML("beforeend", res.items.map(render).join(""));
+      hydrateIcons(container);
+      $$(".reveal:not(.is-in)", container).forEach((el, i) => setTimeout(() => el.classList.add("is-in"), 40 * i));
+      const shown = Math.min(res.page * res.perPage, res.total);
+      const pct = res.total ? Math.round((shown / res.total) * 100) : 100;
+      wrap.innerHTML = res.total === 0 ? "" : `<div class="progress-line"><i style="width:${pct}%"></i></div><p class="small num">Showing ${shown} of ${res.total}</p>` + (res.page < res.pages ? `<button class="btn btn-secondary" type="button">Load more</button>` : "");
+      const u = params(res.page);
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
+      onResult(res);
+    }
+    async function load(page = 1) {
+      const n = ++seq;
+      const u = params(page); u.set("lang", lang);
+      container.setAttribute("aria-busy", "true");
+      try {
+        const res = await (await fetch(`/api/public/lists/${list}?${u}`)).json();
+        if (n !== seq) return; // a newer change replaced this one
+        show(res, page > 1);
+      } catch (e) {
+        if (n === seq) { toast("The list couldn’t be loaded. Check your connection and try again."); if (last) show(last, true); }
+      } finally { if (n === seq) container.removeAttribute("aria-busy"); }
+    }
+    wrap.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b || !last) return;
+      b.disabled = true; b.innerHTML = '<span class="loader" style="width:18px;height:18px"></span>';
+      load(last.page + 1);
+    });
+    const api = {
+      state,
+      toggle(key, value, on) { on ? state.filters[key].add(value) : state.filters[key].delete(value); load(); },
+      remove(key, value) { if (key === "q") state.q = ""; else state.filters[key].delete(value); load(); },
+      clear() { state.q = ""; Object.values(state.filters).forEach(s => s.clear()); load(); },
+      search(q) { state.q = q; load(); },
+      sort(v) { state.sort = v; load(); },
+      label(key, value) { const o = (((last || meta).facets[key] || {}).options || []).find(x => x.value === value); return o ? o.label : value; },
+    };
+    const first = (D[list] || []).slice();
+    if (meta.featured) first.shift();
+    // The first onResult call runs before the caller has the api: defer it a tick
+    setTimeout(() => show(Object.assign({}, meta, { items: first }), false));
+    return api;
+  };
+  /** Checkbox options of one server facet, with their counts */
+  window.PIPS_facet = (el, key, facet) => {
+    el.innerHTML = ((facet && facet.options) || []).map(o =>
+      `<label class="check"><input type="checkbox" value="${esc(o.value)}" data-key="${key}" ${o.checked ? "checked" : ""}> ${esc(o.label)} <span class="count num">${o.count}</span></label>`).join("");
+  };
+
   /* ---------------- Mobile filters panel ---------------- */
   $$("[data-filters-toggle]").forEach(b => {
     const panel = document.getElementById(b.getAttribute("aria-controls"));
@@ -718,7 +779,7 @@
   function closeLightbox() { lb && lb.classList.remove("is-open"); }
   function initLightbox(root) { $$("[data-lightbox] button:not([data-ready])", root || document).forEach(b => { b.dataset.ready = "1"; b.addEventListener("click", () => {
     if (!lb) { lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img alt=""><button class="icon-btn" aria-label="Close">${icon("x")}</button>`; document.body.appendChild(lb); lb.addEventListener("click", closeLightbox); }
-    const img = b.querySelector("img"); lb.querySelector("img").src = img.src; lb.querySelector("img").alt = img.alt; lb.classList.add("is-open");
+    const img = b.querySelector("img"); lb.querySelector("img").src = b.dataset.full || img.src; lb.querySelector("img").alt = img.alt; lb.classList.add("is-open");
   }); }); }
   initLightbox();
 
@@ -741,18 +802,6 @@
     dz.addEventListener("drop", e => e.dataTransfer.files[0] && show(e.dataTransfer.files[0]));
   };
   $$(".dropzone").forEach(window.PIPS_dropzone);
-
-  /* ---------------- Generic demo forms ---------------- */
-  $$("form[data-demo]").forEach(f => f.addEventListener("submit", e => {
-    e.preventDefault();
-    if (f.dataset.live) return; // the page sends this one to the backend itself
-    let ok = true;
-    $$("[required]", f).forEach(inp => { const fld = inp.closest(".field"); const bad = !inp.value.trim() || (inp.type === "email" && !/^\S+@\S+\.\S+$/.test(inp.value)); if (fld) fld.classList.toggle("is-error", bad); if (bad) ok = false; });
-    if (!ok) { const first = f.querySelector(".is-error input, .is-error textarea, .is-error select"); first && first.focus(); return; }
-    const btn = f.querySelector("[type=submit]"); const label = btn.innerHTML;
-    btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Sending';
-    setTimeout(() => { btn.disabled = false; btn.innerHTML = label; const ok = f.querySelector(".form-success"); if (ok) { ok.hidden = false; ok.scrollIntoView({ block: "nearest", behavior: "smooth" }); } toast(f.dataset.demo || "Sent."); f.reset(); }, 900);
-  }));
 
   /* ---------------- Reveal on scroll ---------------- */
   const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;

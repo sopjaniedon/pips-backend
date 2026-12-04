@@ -105,9 +105,9 @@
         [["Articles", "#/articles"], isNew ? "New" : "#" + a.id])}
       <div class="edit-layout">
         <div class="form-stack">
-          <div class="card-a"><div class="card-h"><div class="lang-tabs" role="group" aria-label="Language">${["sq", "en"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}"><span class="st ${a.translations[l] ? "ok" : ""}"></span>${l === "sq" ? "Shqip" : "English"}</button>`).join("")}</div>
-            <div class="actions small">${a.hideDefaultLocale ? "Hidden on the English site until translated" : "The English site shows the Albanian text until translated"}</div></div>
-            <div class="card-b" id="tr">${trPanel("sq")}${trPanel("en")}</div></div>
+          <div class="card-a"><div class="card-h"><div class="lang-tabs" role="group" aria-label="Language">${["sq", "en", "sr"].map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}"><span class="st ${a.translations[l] ? "ok" : ""}"></span>${{ sq: "Shqip", en: "English", sr: "Srpski" }[l]}</button>`).join("")}</div>
+            <div class="actions small">${a.hideDefaultLocale ? "Hidden on the English site until translated" : "Untranslated, the English site shows the Albanian text and the Serbian site the English one"}</div></div>
+            <div class="card-b" id="tr">${trPanel("sq")}${trPanel("en")}${trPanel("sr")}</div></div>
           ${isNew ? `<div class="callout">${icon("info", "i-sm")}<span>Save the article first, then add documents and photos.</span></div>` : `
           <div class="card-a" id="docs-card"></div>
           <div class="card-a" id="gal-card"></div>
@@ -170,7 +170,7 @@
     }
     $("#save", v).onclick = async () => {
       const btn = $("#save", v);
-      const sq = collectTr("sq"), en = collectTr("en");
+      const sq = collectTr("sq"), en = collectTr("en"), sr = collectTr("sr");
       const bad = n => { const f = $(`[name="${n}"]`, v).closest(".field"); f.classList.add("is-error"); };
       if (editBase && !sq.title) { $$("[data-lang]", v)[0].click(); bad("sq.title"); return toast("The Albanian title is required.", null, "bad"); }
       const base = editBase ? collectBase() : null;
@@ -181,15 +181,24 @@
         if (!confirm("The English title is empty. Remove the English translation?")) return;
         enOut = null;
       }
+      // Serbian, like English: saved when it has a title; an emptied title removes it
+      let srOut;
+      if (editBase) {
+        if (sr.title) srOut = sr;
+        else if (a.translations.sr) {
+          if (!confirm("The Serbian title is empty. Remove the Serbian translation?")) return;
+          srOut = null;
+        }
+      }
       btn.disabled = true;
       try {
         if (!editBase) {
           if (!en.title) { bad("en.title"); return toast("Enter the English title.", null, "bad"); }
           a = await api("PUT", `/articles/${a.id}/translations/en`, en);
         } else if (isNew) {
-          a = await api("POST", "/articles", { base, translations: { sq, ...(enOut ? { en: enOut } : {}) } });
+          a = await api("POST", "/articles", { base, translations: { sq, ...(enOut ? { en: enOut } : {}), ...(srOut ? { sr: srOut } : {}) } });
           dirty = false; toast("Article created"); location.hash = "#/articles/" + a.id; return;
-        } else a = await api("PUT", `/articles/${a.id}`, { base, translations: { sq, ...(enOut !== undefined ? { en: enOut } : {}) } });
+        } else a = await api("PUT", `/articles/${a.id}`, { base, translations: { sq, ...(enOut !== undefined ? { en: enOut } : {}), ...(srOut !== undefined ? { sr: srOut } : {}) } });
         dirty = false; toast("Saved"); A.render();
       } catch (ex) { apiFail(ex); } finally { btn.disabled = false; }
     };
@@ -293,6 +302,7 @@
     const catForm = c => drawer({ title: c ? "Edit category" : "New category", body: `<div class="form-stack">
         ${field("Name (Albanian)", input("sq", c ? nm(c, "sq") : "", 'maxlength="200"'), { req: true })}
         ${field("Name (English)", input("en", c ? nm(c, "en") : "", 'maxlength="200"'))}
+        ${field("Name (Serbian)", input("sr", c ? nm(c, "sr") : "", 'maxlength="200"'))}
         ${field("Parent", select("parentId", [["", "None (top level)"], ...rows.filter(([x]) => !c || x.id !== c.id).map(([x, dp]) => [x.id, "  ".repeat(dp) + (nm(x, "sq") || "#" + x.id)])], c ? c.parentId || "" : ""))}
         ${field("Position", input("position", c ? c.position : 0, 'type="number"'))}
         ${toggle("isActive", c ? c.isActive : true, "Active")}</div>`,
@@ -301,7 +311,7 @@
         $("[data-ok]", el).onclick = async () => {
           const d = A.formData(el);
           if (!d.sq.trim()) return $("[name=sq]", el).closest(".field").classList.add("is-error");
-          const body = { parentId: d.parentId ? +d.parentId : null, position: +d.position || 0, isActive: d.isActive, translations: { sq: { name: d.sq.trim() }, ...(d.en.trim() ? { en: { name: d.en.trim() } } : {}) } };
+          const body = { parentId: d.parentId ? +d.parentId : null, position: +d.position || 0, isActive: d.isActive, translations: { sq: { name: d.sq.trim() }, ...(d.en.trim() ? { en: { name: d.en.trim() } } : {}), ...(d.sr.trim() ? { sr: { name: d.sr.trim() } } : {}) } };
           try { await api(c ? "PUT" : "POST", c ? "/categories/" + c.id : "/categories", body); o.close(); toast("Saved"); reloadLookups(); } catch (ex) { apiFail(ex); }
         };
         const del = $("[data-del]", el); if (del) del.onclick = async () => { try { await api("DELETE", "/categories/" + c.id); o.close(); toast("Deleted"); reloadLookups(); } catch (ex) { apiFail(ex); } };
@@ -311,8 +321,10 @@
     const progForm = p => drawer({ title: p ? "Edit program" : "New program", body: `<div class="form-stack">
         ${field("Name (Albanian)", input("sq", p ? p.name.sq : "", 'maxlength="200"'), { req: true })}
         ${field("Name (English)", input("en", p ? p.name.en : "", 'maxlength="200"'))}
+        ${field("Name (Serbian)", input("sr", p ? p.name.sr : "", 'maxlength="200"'))}
         ${field("Summary (Albanian)", input("sumSq", p ? (p.summary || {}).sq || "" : "", 'maxlength="300"'), { help: "One line under the name in the menu and on About." })}
         ${field("Summary (English)", input("sumEn", p ? (p.summary || {}).en || "" : "", 'maxlength="300"'))}
+        ${field("Summary (Serbian)", input("sumSr", p ? (p.summary || {}).sr || "" : "", 'maxlength="300"'))}
         ${p ? "" : field("Key", input("key", "", 'maxlength="40" placeholder="e.g. foreign-policy"'), { help: "Lower-case letters, digits and dashes. Used in addresses and filters." })}
         ${field("Icon", select("icon", [["handshake", "Handshake"], ["globe", "Globe"], ["landmark", "Institution"], ["pin", "Map pin"], ["flask", "Research"], ["users", "People"], ["graduation-cap", "Education"]], p && p.icon ? p.icon : "globe"))}
         ${field("Position", input("position", p ? p.position : progs.length, 'type="number"'))}
@@ -322,7 +334,7 @@
         $("[data-ok]", el).onclick = async () => {
           const d = A.formData(el);
           if (!d.sq.trim()) return $("[name=sq]", el).closest(".field").classList.add("is-error");
-          const body = { position: +d.position || 0, isArea: !!d.isArea, icon: d.icon || null, name: { sq: d.sq.trim(), ...(d.en.trim() ? { en: d.en.trim() } : {}) }, summary: { sq: (d.sumSq || "").trim(), en: (d.sumEn || "").trim() }, ...(p ? {} : { key: (d.key || "").trim() || A.slugify(d.sq) }) };
+          const body = { position: +d.position || 0, isArea: !!d.isArea, icon: d.icon || null, name: { sq: d.sq.trim(), ...(d.en.trim() ? { en: d.en.trim() } : {}), ...(d.sr.trim() ? { sr: d.sr.trim() } : {}) }, summary: { sq: (d.sumSq || "").trim(), en: (d.sumEn || "").trim(), ...(d.sr.trim() ? { sr: (d.sumSr || "").trim() } : {}) }, ...(p ? {} : { key: (d.key || "").trim() || A.slugify(d.sq) }) };
           try { await api(p ? "PUT" : "POST", p ? "/programs/" + p.id : "/programs", body); o.close(); toast("Saved"); reloadLookups(); } catch (ex) { apiFail(ex); }
         };
       } });
@@ -344,7 +356,7 @@
     const pages = [...new Set(blocks.map(b => b.pageKey || "site"))].sort();
     v.innerHTML = `${pageHead("Text blocks", "The fixed texts of the site's pages (DNN HTML modules): banners, numbers, addresses, footer. Every save is kept as a version.")}
       <div class="card-a"><div class="toolbar">
-        <div class="seg">${[["", "All"], ["sq", "Shqip"], ["en", "English"]].map(([k, l]) => `<button type="button" data-lang="${k}" aria-pressed="${(q.lang || "") === k}">${l}</button>`).join("")}</div>
+        <div class="seg">${[["", "All"], ["sq", "Shqip"], ["en", "English"], ["sr", "Srpski"]].map(([k, l]) => `<button type="button" data-lang="${k}" aria-pressed="${(q.lang || "") === k}">${l}</button>`).join("")}</div>
         ${select("page", [["", "All pages"], ...pages.map(p => [p, p === "site" ? "Whole site (header, footer)" : p])], q.page || "", 'data-f="page"')}
         <label class="check" style="margin-left:auto"><input type="checkbox" id="b-all" ${q.all === "1" ? "checked" : ""}> Include blocks no longer on a page</label></div>
         ${blocks.length ? `<table class="tbl"><thead><tr><th>Block</th><th>Page</th><th>Lang</th><th>Updated</th><th class="right">Versions</th></tr></thead><tbody>${blocks.map(b => `<tr class="is-click" data-b="${b.id}"><td><span class="t-title">${esc(b.title || b.key)}</span><span class="t-sub">${esc(b.excerpt || "(empty)")}</span></td><td>${esc(b.pageKey || "site")}${b.pane ? `<span class="t-sub">${esc(b.pane)}</span>` : ""}</td><td>${b.lang.toUpperCase()}</td><td class="nowrap">${fmtD(b.updatedAt)}</td><td class="right num">${b.revisions}</td></tr>`).join("")}</tbody></table>` : `<div class="card-b">${empty("No text blocks", "Nothing matches these filters.")}</div>`}
