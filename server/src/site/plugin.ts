@@ -2,8 +2,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { Prisma } from "@prisma/client";
-import { PAGES, matchPath, pagePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
-import { siteData, articleDetail, docUrl, fmtDate, CAT, dataFor } from "./data.js";
+import { PAGES, LANGS, FALLBACK, matchPath, pagePath, routePath, prettyFromFile, articlePath, type Lang } from "./routes.js";
+import { siteData, articleDetail, docUrl, fmtDate, CAT, dataFor, inLang } from "./data.js";
 import { LISTS, listPage, type ListKey, type ListQuery } from "./lists.js";
 import { publicCsp, renderPage, template } from "./render.js";
 import { randomBytes } from "node:crypto";
@@ -33,22 +33,24 @@ export async function sitePlugin(app: FastifyInstance) {
   });
 
   const settings = async () => {
-    const rows = await db.setting.findMany({ where: { key: { in: ["site.name", "site.description", "analytics.headHtml"] } } });
+    const rows = await db.setting.findMany({ where: { key: { in: ["site.name", "site.description", "analytics.headHtml", "home.hero"] } } });
     const get = (k: string) => rows.find(r => r.key === k)?.value as unknown;
     return {
       name: (get("site.name") as Record<string, string> | undefined) ?? {},
       description: (get("site.description") as Record<string, string | null> | undefined) ?? {},
       headHtml: (get("analytics.headHtml") as string | null) ?? null,
+      hero: get("home.hero") === "carousel" ? "carousel" : "video",
     };
   };
 
-  // Templates are English; sq pages get the translated copy (cached outside development).
+  // Templates are English; sq and sr pages get the translated copy (cached outside development).
   const translated = new Map<string, string>();
   function pageTemplate(tpl: string, lang: Lang) {
     const html = template(webDir, tpl, dev);
-    if (lang !== "sq") return html;
-    if (dev || !translated.has(tpl)) translated.set(tpl, translateHtml(html, webDir, dev));
-    return translated.get(tpl)!;
+    if (lang === "en") return html;
+    const k = `${lang}:${tpl}`;
+    if (dev || !translated.has(k)) translated.set(k, translateHtml(html, webDir, dev, lang));
+    return translated.get(k)!;
   }
 
   async function sendPage(reply: FastifyReply, tpl: string, lang: Lang, opts: { title: string; description?: string | null; canonical: string; alternates: Partial<Record<Lang, string>>; ogImage?: string | null; ogType?: "website" | "article"; page: Record<string, unknown> }) {
@@ -58,7 +60,7 @@ export async function sitePlugin(app: FastifyInstance) {
     reply.header("Content-Security-Policy", publicCsp(nonce, config.PUBLIC_BASE_URL.startsWith("https:")));
     const html = renderPage(pageTemplate(tpl, lang), {
       nonce,
-      lang, bodyScript: lang === "sq" ? clientScript(webDir, dev) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
+      lang, bodyScript: lang !== "en" ? clientScript(webDir, dev, lang) : null, baseUrl: config.PUBLIC_BASE_URL, headHtml: s.headHtml, data,
       title: opts.title, description: opts.description ?? s.description[lang] ?? s.description.sq ?? null,
       canonical: opts.canonical, alternates: opts.alternates, ogImage: opts.ogImage, ogType: opts.ogType, page: { ...opts.page, alternates: opts.alternates, ...(list ? { list } : {}) },
     });
@@ -88,8 +90,8 @@ export async function sitePlugin(app: FastifyInstance) {
 
   // ─── Pages ───
   for (const p of PAGES) {
-    for (const lang of ["sq", "en"] as const) {
-      const path = lang === "en" ? p.en : p.sq;
+    for (const lang of LANGS) {
+      const path = routePath(p, lang);
       if (!path) continue;
       const handler = async (req: FastifyRequest<{ Params: { key?: string } }>, reply: FastifyReply) => {
         if (p.movedTo) {
@@ -110,25 +112,25 @@ export async function sitePlugin(app: FastifyInstance) {
         }
         const meta = await db.pageMeta.findUnique({ where: { routeKey_lang: { routeKey: p.key, lang } } });
         const s = await settings();
-        const site = s.name[lang] ?? s.name.sq ?? "PIPS";
+        const site = [lang, ...FALLBACK[lang]].map(l => s.name[l]).find(Boolean) ?? "PIPS";
         // An area page is its own page per area: its name in the title, its key in the address
         const sub = p.key === "area" && typeof query.a === "string" && /^[a-z0-9-]{2,40}$/.test(query.a) ? query.a : null;
         const area = sub ? await db.program.findFirst({ where: { key: sub, isArea: true }, include: { translations: true } }) : null;
         if (sub && !area) return reply.callNotFound();
-        const areaName = area ? (area.translations.find(t => t.lang === lang) ?? area.translations.find(t => t.lang === "sq"))?.name : null;
+        const areaName = area ? inLang(area.translations, lang)?.name : null;
         const at = (base: string) => (area ? `${base}/${area.key}` : base);
-        // Privacy and Terms: the text block "page.<key>" in this language, else Albanian, else any
+        // Privacy and Terms: the text block "page.<key>" in this language, else its fallback, else any
         let legal: { html: string; updatedAt: Date } | null = null;
         if (p.template === "legal.html") {
           const blocks = await db.htmlBlock.findMany({ where: { key: `page.${p.key}`, isLive: true } });
-          const b = blocks.find(x => x.lang === lang) ?? blocks.find(x => x.lang === "sq") ?? blocks[0];
+          const b = inLang(blocks, lang) ?? blocks[0];
           legal = b ? { html: b.html, updatedAt: b.updatedAt } : { html: "", updatedAt: new Date() };
         }
         return sendPage(reply, p.template, lang, {
-          title: (() => { const t = areaName ?? meta?.title ?? p.title?.[lang]; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
+          title: (() => { const t = areaName ?? meta?.title ?? p.title?.[lang] ?? p.title?.en; return t && p.key !== "home" ? (/PIPS/.test(t) ? t : `${t} — PIPS`) : site; })(),
           description: meta?.description, canonical: at(path),
-          alternates: { sq: at(p.sq), ...(p.en ? { en: at(p.en) } : {}) },
-          page: { key: p.key, lang, query, ...(legal ? { legal } : {}), ...(await pageForms(app, p.key, lang)) },
+          alternates: Object.fromEntries(LANGS.flatMap(l => { const x = routePath(p, l); return x ? [[l, at(x)]] : []; })),
+          page: { key: p.key, lang, query, ...(legal ? { legal } : {}), ...(p.key === "home" ? { hero: s.hero } : {}), ...(await pageForms(app, p.key, lang)) },
         });
       };
       app.get(path, handler);
@@ -151,10 +153,14 @@ export async function sitePlugin(app: FastifyInstance) {
     if (d.kind !== section || (req.params.slug && decodeURIComponent(req.params.slug) !== d.tr.slug)) return reply.redirect(canonical, 301);
     if (!isBot(req)) await db.article.update({ where: { id: a.id }, data: { viewCount: { increment: 1 } } });
 
-    const sqT = a.translations.find(t => t.lang === "sq"), enT = a.translations.find(t => t.lang === "en");
+    // Each language's address uses the slug of the text that language shows (its own, else its fallback)
     const alternates: Partial<Record<Lang, string>> = {};
-    if (sqT) alternates.sq = articlePath(d.kind, "sq", a.id, sqT.slug);
-    if (enT || !a.hideDefaultLocale) alternates.en = articlePath(d.kind, "en", a.id, (enT ?? sqT)!.slug);
+    for (const l of LANGS) {
+      const own = a.translations.find(t => t.lang === l);
+      if (l !== "sq" && !own && a.hideDefaultLocale && !a.translations.some(t => t.lang === "en")) continue;
+      const t = inLang(a.translations, l);
+      if (t) alternates[l] = articlePath(d.kind, l, a.id, t.slug);
+    }
     const cover = a.cover && a.showCover ? `/files/${a.cover.id}/v/w1600/cover.webp` : null;
     return sendPage(reply, d.kind === "activity" ? "activity.html" : "item.html", lang, {
       title: `${d.tr.metaTitle ?? d.tr.title} — PIPS`,
@@ -163,7 +169,7 @@ export async function sitePlugin(app: FastifyInstance) {
       page: { key: d.kind, lang, id: String(a.id), type: d.item.type, item: d.item },
     });
   }
-  for (const lang of ["sq", "en"] as const) {
+  for (const lang of LANGS) {
     for (const [section, key] of [["activity", "activities"], ["publication", "publications"]] as const) {
       const base = pagePath(key, lang);
       app.get<{ Params: { id: string; slug?: string } }>(`${base}/:id`, (req, reply) => detail(req, reply, lang, section));
@@ -173,13 +179,14 @@ export async function sitePlugin(app: FastifyInstance) {
 
   // ─── Prototype file names (/about.html, /en/activity.html?id=…) → pretty URLs ───
   const fileRedirect = (lang: Lang | null) => async (req: FastifyRequest<{ Params: { file: string } }>, reply: FastifyReply) => {
-    const l: Lang = lang ?? (/\/en(\/|$)/.test(new URL(req.headers.referer ?? "http://x/").pathname) ? "en" : "sq");
+    const l: Lang = lang ?? ((/^\/(en|sr)(\/|$)/.exec(new URL(req.headers.referer ?? "http://x/").pathname)?.[1] as Lang | undefined) ?? "sq");
     const q = req.url.includes("?") ? req.url.slice(req.url.indexOf("?") + 1) : "";
     const to = prettyFromFile(`${req.params.file}.html`, q, l);
     return to ? reply.redirect(to, 301) : reply.callNotFound();
   };
   app.get("/:file.html", fileRedirect(null));
   app.get("/en/:file.html", fileRedirect("en"));
+  app.get("/sr/:file.html", fileRedirect("sr"));
 
   // ─── Public files (content-addressed storage; private bucket never served here) ───
   // Development without the stored files: fetch a public file the database knows about from MEDIA_FALLBACK_URL
@@ -222,8 +229,9 @@ export async function sitePlugin(app: FastifyInstance) {
   });
 
   // ─── Search (keyword + program/year filters; documents' titles included) ───
+  const langOf = (v: unknown): Lang => (LANGS.includes(v as Lang) ? (v as Lang) : "sq");
   app.get<{ Querystring: { q?: string; lang?: string; program?: string; year?: string; page?: string } }>("/api/public/search", async req => {
-    const lang: Lang = req.query.lang === "en" ? "en" : "sq";
+    const lang = langOf(req.query.lang);
     const q = (req.query.q ?? "").trim().slice(0, 200);
     if (!q) return { q, total: 0, items: [] };
     const page = Math.max(1, Number(req.query.page) || 1), per = 20;
@@ -240,8 +248,11 @@ export async function sitePlugin(app: FastifyInstance) {
       WHERE a.status = 'PUBLISHED' AND a."deletedAt" IS NULL AND a."publishAt" <= now() AND (a."expireAt" IS NULL OR a."expireAt" > now())
         AND a."detailType" <> 'NONE'
         AND t.search @@ (CASE WHEN t.lang = 'en' THEN q.en ELSE q.sq END)
-        AND (t.lang::text = ${lang} OR (${lang} = 'en' AND t.lang = 'sq' AND NOT a."hideDefaultLocale"
-             AND NOT EXISTS (SELECT 1 FROM "ArticleTranslation" e WHERE e."articleId" = a.id AND e.lang = 'en')))
+        -- the text each language shows: its own, else (sr) the English one, else the Albanian one
+        AND (t.lang::text = ${lang}
+             OR (${lang} = 'sr' AND t.lang = 'en' AND NOT EXISTS (SELECT 1 FROM "ArticleTranslation" e WHERE e."articleId" = a.id AND e.lang = 'sr'))
+             OR (${lang} <> 'sq' AND t.lang = 'sq' AND NOT a."hideDefaultLocale"
+                 AND NOT EXISTS (SELECT 1 FROM "ArticleTranslation" e WHERE e."articleId" = a.id AND e.lang::text IN (${lang}, 'en'))))
         ${program} ${year}
       ORDER BY ts_rank(t.search, CASE WHEN t.lang = 'en' THEN q.en ELSE q.sq END) DESC, a."publishAt" DESC
       LIMIT ${per} OFFSET ${(page - 1) * per}`;
@@ -260,7 +271,7 @@ export async function sitePlugin(app: FastifyInstance) {
   app.get<{ Params: { list: string }; Querystring: Record<string, string> }>("/api/public/lists/:list", async (req, reply) => {
     const list = req.params.list as ListKey;
     if (!LISTS.includes(list)) return reply.code(404).send({ error: "not_found" });
-    const lang: Lang = req.query.lang === "en" ? "en" : "sq";
+    const lang = langOf(req.query.lang);
     const { data } = await siteData(db, lang, webDir);
     reply.header("Cache-Control", "no-cache");
     return listPage(list, (data[list] ?? []) as never, (data.policyAreas ?? []) as never, req.query);
@@ -273,30 +284,32 @@ export async function sitePlugin(app: FastifyInstance) {
     const base = config.PUBLIC_BASE_URL.replace(/\/$/, "");
     const x = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const link = (h: string | null) => (h && /^https?:/.test(h) ? h : base + (h ?? pagePath(feed, lang)));
-    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>PIPS — ${feed === "activities" ? (lang === "en" ? "Activities" : "Aktivitetet") : (lang === "en" ? "Publications" : "Publikimet")}</title><link>${base}${pagePath(feed, lang)}</link><language>${lang}</language><description>Prishtina Institute for Political Studies</description>${items.map(i => `<item><title>${x(i.title)}</title><link>${x(link(i.href))}</link><guid>${x(link(i.href))}</guid><pubDate>${new Date(i.iso).toUTCString()}</pubDate><description>${x(i.excerpt ?? i.summary ?? "")}</description></item>`).join("")}</channel></rss>`;
+    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>PIPS — ${({ activities: { sq: "Aktivitetet", en: "Activities", sr: "Aktivnosti" }, publications: { sq: "Publikimet", en: "Publications", sr: "Publikacije" } } as const)[feed][lang]}</title><link>${base}${pagePath(feed, lang)}</link><language>${lang}</language><description>Prishtina Institute for Political Studies</description>${items.map(i => `<item><title>${x(i.title)}</title><link>${x(link(i.href))}</link><guid>${x(link(i.href))}</guid><pubDate>${new Date(i.iso).toUTCString()}</pubDate><description>${x(i.excerpt ?? i.summary ?? "")}</description></item>`).join("")}</channel></rss>`;
     return reply.type("application/rss+xml; charset=utf-8").send(body);
   }
   app.get<{ Params: { feed: string } }>("/rss/:feed.xml", (req, reply) => rss(reply, req.params.feed === "publications" ? "publications" : "activities", "sq"));
   app.get<{ Params: { feed: string } }>("/en/rss/:feed.xml", (req, reply) => rss(reply, req.params.feed === "publications" ? "publications" : "activities", "en"));
+  app.get<{ Params: { feed: string } }>("/sr/rss/:feed.xml", (req, reply) => rss(reply, req.params.feed === "publications" ? "publications" : "activities", "sr"));
 
   // ─── Sitemap & robots ───
   app.get("/sitemap.xml", async (_req, reply) => {
     const base = config.PUBLIC_BASE_URL.replace(/\/$/, "");
     const urls: string[] = [];
-    const entry = (sq: string | null, en: string | null, lastmod?: Date) => {
-      for (const loc of [sq, en].filter(Boolean) as string[]) {
-        urls.push(`<url><loc>${base}${loc}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}${sq ? `<xhtml:link rel="alternate" hreflang="sq" href="${base}${sq}"/>` : ""}${en ? `<xhtml:link rel="alternate" hreflang="en" href="${base}${en}"/>` : ""}</url>`);
-      }
+    // One <url> per language address, each listing all of them as alternates
+    const entry = (alt: Partial<Record<Lang, string>>, lastmod?: Date) => {
+      const links = Object.entries(alt).map(([l, x]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}${x}"/>`).join("");
+      for (const loc of Object.values(alt)) urls.push(`<url><loc>${base}${loc}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}${links}</url>`);
     };
-    for (const p of PAGES.filter(p => !p.requiredPermission && !p.movedTo && p.key !== "search")) entry(p.sq, p.en);
-    for (const a of await db.program.findMany({ where: { isArea: true } })) entry(`${pagePath("area", "sq")}/${a.key}`, `${pagePath("area", "en")}/${a.key}`);
+    const allLangs = (path: (l: Lang) => string | null) => Object.fromEntries(LANGS.flatMap(l => { const x = path(l); return x ? [[l, x]] : []; }));
+    for (const p of PAGES.filter(p => !p.requiredPermission && !p.movedTo && p.key !== "search")) entry(allLangs(l => routePath(p, l)));
+    for (const a of await db.program.findMany({ where: { isArea: true } })) entry(allLangs(l => `${pagePath("area", l)}/${a.key}`));
     const { byId } = await siteData(db, "sq", webDir);
     for (const a of byId.values()) {
       if (a.detailType !== "TEXT") continue;
       const kind = a.categories.some(c => c.category.legacyId === CAT.activities) ? "activity" : a.categories.some(c => c.category.legacyId === CAT.publications) ? "publication" : null;
       if (!kind) continue;
-      const sq = a.translations.find(t => t.lang === "sq"), en = a.translations.find(t => t.lang === "en");
-      entry(sq ? articlePath(kind, "sq", a.id, sq.slug) : null, en ? articlePath(kind, "en", a.id, en.slug) : null, a.updatedAt);
+      // Only the languages the article is written in (a fallback page would be duplicate content)
+      entry(allLangs(l => { const t = a.translations.find(x => x.lang === l); return t ? articlePath(kind, l, a.id, t.slug) : null; }), a.updatedAt);
     }
     return reply.type("application/xml; charset=utf-8").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`);
   });
@@ -307,7 +320,7 @@ export async function sitePlugin(app: FastifyInstance) {
   app.setNotFoundHandler(async (req, reply) => {
     const url = new URL(req.url, "http://x");
     const path = url.pathname;
-    const lang: Lang = /^\/en(\/|$)/i.test(path) ? "en" : "sq";
+    const lang: Lang = (/^\/(en|sr)(\/|$)/i.exec(path)?.[1]?.toLowerCase() as Lang | undefined) ?? "sq";
     if (req.method === "GET" || req.method === "HEAD") {
       const lower = path.toLowerCase();
       // Applicant uploads were stored under the public Portals folder in DNN: never served again.
@@ -350,7 +363,7 @@ export async function sitePlugin(app: FastifyInstance) {
       if (rssMid) {
         const u = await db.legacyUrl.findFirst({ where: { linkType: 8, moduleId: Number(rssMid[1]) } });
         const pub = u && [38, 1109, 44, 1112].includes(u.tabId);
-        return reply.redirect(`${lang === "en" ? "/en" : ""}/rss/${pub ? "publications" : "activities"}.xml`, 301);
+        return reply.redirect(`${lang === "sq" ? "" : `/${lang}`}/rss/${pub ? "publications" : "activities"}.xml`, 301);
       }
       // Exact page redirects (TabUrls and old page names)
       const r = await db.redirect.findUnique({ where: { fromPath: normPath(path) } });
@@ -363,6 +376,11 @@ export async function sitePlugin(app: FastifyInstance) {
       if (m && path !== path.toLowerCase()) return reply.redirect(path.toLowerCase() + url.search, 301);
     }
     if (path.startsWith("/api/")) return reply.code(404).send({ error: "not_found" });
-    return reply.code(404).type("text/html; charset=utf-8").send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 — PIPS</title><body style="font-family:system-ui;padding:48px;max-width:640px"><h1>${lang === "en" ? "Page not found" : "Faqja nuk u gjet"}</h1><p>${lang === "en" ? "The page you are looking for does not exist or has moved." : "Faqja që kërkoni nuk ekziston ose është zhvendosur."}</p><p><a href="${lang === "en" ? "/en" : "/"}">${lang === "en" ? "Home" : "Ballina"}</a> · <a href="${pagePath("search", lang)}">${lang === "en" ? "Search" : "Kërkimi"}</a></p></body>`);
+    const T = ({
+      sq: ["Faqja nuk u gjet", "Faqja që kërkoni nuk ekziston ose është zhvendosur.", "Ballina", "Kërkimi"],
+      en: ["Page not found", "The page you are looking for does not exist or has moved.", "Home", "Search"],
+      sr: ["Stranica nije pronađena", "Stranica koju tražite ne postoji ili je premeštena.", "Početna", "Pretraga"],
+    } as const)[lang];
+    return reply.code(404).type("text/html; charset=utf-8").send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 — PIPS</title><body style="font-family:system-ui;padding:48px;max-width:640px"><h1>${T[0]}</h1><p>${T[1]}</p><p><a href="${pagePath("home", lang)}">${T[2]}</a> · <a href="${pagePath("search", lang)}">${T[3]}</a></p></body>`);
   });
 }

@@ -7,11 +7,10 @@ export const LISTS = ["activities", "publications", "research"] as const;
 export type ListKey = (typeof LISTS)[number];
 export const PER_PAGE = 12;
 
-// Activity types and publication types PIPS uses; a filter only offers the ones the content has (research kinds always show)
+// Activity, publication and research types PIPS uses, in this order; a filter only offers the ones the content has
 const ACTIVITY_TYPES = ["Seminar", "Regional Event", "Roundtable", "Conference", "Press"];
 const PUBLICATION_TYPES = ["Annual Report", "Brochure", "Strategy", "Newsletter", "Open Call"];
 const RESEARCH_KINDS = ["Policy Brief", "Research Paper", "Report"];
-const RESEARCH_TOPICS = ["Energy", "Transitional Justice", "Rule of Law", "EU Integration", "Digital Governance", "Gender & Disinformation"];
 
 interface Facet { key: string; param: string; values: (x: Item) => string[]; options: (all: Item[], areas: Area[]) => string[]; label?: (v: string, areas: Area[]) => string }
 const str = (v: unknown) => (v == null ? [] : [String(v)]);
@@ -34,9 +33,9 @@ const DEFS: Record<ListKey, { facets: Facet[]; search: boolean; sort: boolean; f
   },
   research: {
     facets: [
-      { key: "kind", param: "type", values: x => str(x.kind), options: () => RESEARCH_KINDS },
+      { key: "kind", param: "type", values: x => str(x.kind), options: all => present(RESEARCH_KINDS, all, "kind") },
       yearFacet,
-      { key: "topic", param: "topic", values: topicsOf, options: all => [...RESEARCH_TOPICS, ...new Set(all.flatMap(topicsOf))].filter((t, i, arr) => arr.indexOf(t) === i) },
+      { key: "topic", param: "topic", values: topicsOf, options: all => [...new Set(all.flatMap(topicsOf))].filter(Boolean).sort((a, b) => a.localeCompare(b)) },
       areaFacet,
     ],
     search: true, sort: false, feature: true,

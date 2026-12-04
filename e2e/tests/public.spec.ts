@@ -165,6 +165,21 @@ test("language buttons switch to the same page in the other language", async ({ 
   await expect(page).toHaveURL(/\/en\/policy-areas\/regional-cooperation$/);
 });
 
+test("Serbian site: /sr pages, the SR button, and English text where there is no Serbian yet", async ({ page, request }) => {
+  for (const path of ["/sr", "/sr/activities", "/sr/about-us/team", "/sr/policy-areas/multi-party-dialogue", "/sr/privacy"]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  await page.goto("/sr/activities");
+  await expect(page.locator("html")).toHaveAttribute("lang", "sr");
+  await expect(page.locator('[data-lang="sr"]').first()).toHaveAttribute("aria-pressed", "true");
+  expect(await page.locator('link[hreflang="sr"]').getAttribute("href")).toMatch(/\/sr\/activities$/);
+  const api = await (await request.get("/api/public/lists/activities?lang=sr")).json();
+  expect(api.items[0].href).toMatch(/^\/sr\/activities\//);
+  // On phones the buttons sit in the closed menu: press it through the page
+  await page.locator('[data-lang="en"]').first().evaluate(b => (b as HTMLElement).click());
+  await expect(page).toHaveURL(/\/en\/activities$/);
+});
+
 test("alumni page is public (it holds the generation lists)", async ({ request }) => {
   const r = await request.get("/alumni");
   expect(r.status()).toBe(200);

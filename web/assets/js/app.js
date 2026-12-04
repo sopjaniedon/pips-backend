@@ -120,8 +120,8 @@
   let lang = "en";
   if (PAGE && PAGE.lang) lang = PAGE.lang;
   else try { lang = localStorage.getItem("pips-lang") || "en"; } catch (e) {}
-  // Serbian is not a rendered language on the live site yet (Latin or Cyrillic is still open)
-  const LANGS = PAGE ? ["sq", "en"] : ["en", "sq", "sr"];
+  // Serbian pages are in Latin script, like PIPS's Serbian application form
+  const LANGS = PAGE ? ["sq", "en", "sr"] : ["en", "sq", "sr"];
   const SMALL_TABLE = matchMedia("(max-width: 900px), (pointer: coarse)");
   const HOVER_HINT = SMALL_TABLE.matches ? "Pick a year below" : "Click a ring to open its year";
   const t = (k, n) => String((I18N[lang] && I18N[lang][k]) || I18N.en[k] || k).replace("{n}", n == null ? "" : n);
@@ -481,7 +481,7 @@
     clearTimeout(searchT);
     searchT = setTimeout(async () => {
       let items = [];
-      try { items = (await (await fetch(`/api/public/search?q=${encodeURIComponent(q)}&lang=${lang === "en" ? "en" : "sq"}`)).json()).items || []; } catch (e) { items = []; }
+      try { items = (await (await fetch(`/api/public/search?q=${encodeURIComponent(q)}&lang=${lang}`)).json()).items || []; } catch (e) { items = []; }
       if (seq !== searchSeq) return; // a newer search replaced this one
       runSearch(items.map(it => ({ type: it.kind === "activity" ? "Activities" : "Publications", title: it.title, sub: it.date, href: it.href,
         ic: it.kind === "activity" ? "calendar" : "file", snippet: it.snippet })));
@@ -704,7 +704,7 @@
     }
     async function load(page = 1) {
       const n = ++seq;
-      const u = params(page); u.set("lang", lang === "en" ? "en" : "sq");
+      const u = params(page); u.set("lang", lang);
       container.setAttribute("aria-busy", "true");
       try {
         const res = await (await fetch(`/api/public/lists/${list}?${u}`)).json();
@@ -802,18 +802,6 @@
     dz.addEventListener("drop", e => e.dataTransfer.files[0] && show(e.dataTransfer.files[0]));
   };
   $$(".dropzone").forEach(window.PIPS_dropzone);
-
-  /* ---------------- Generic demo forms ---------------- */
-  $$("form[data-demo]").forEach(f => f.addEventListener("submit", e => {
-    e.preventDefault();
-    if (f.dataset.live) return; // the page sends this one to the backend itself
-    let ok = true;
-    $$("[required]", f).forEach(inp => { const fld = inp.closest(".field"); const bad = !inp.value.trim() || (inp.type === "email" && !/^\S+@\S+\.\S+$/.test(inp.value)); if (fld) fld.classList.toggle("is-error", bad); if (bad) ok = false; });
-    if (!ok) { const first = f.querySelector(".is-error input, .is-error textarea, .is-error select"); first && first.focus(); return; }
-    const btn = f.querySelector("[type=submit]"); const label = btn.innerHTML;
-    btn.disabled = true; btn.innerHTML = '<span class="loader" style="width:18px;height:18px;border-top-color:var(--ink)"></span> Sending';
-    setTimeout(() => { btn.disabled = false; btn.innerHTML = label; const ok = f.querySelector(".form-success"); if (ok) { ok.hidden = false; ok.scrollIntoView({ block: "nearest", behavior: "smooth" }); } toast(f.dataset.demo || "Sent."); f.reset(); }, 900);
-  }));
 
   /* ---------------- Reveal on scroll ---------------- */
   const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;

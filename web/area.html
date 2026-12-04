@@ -97,7 +97,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -135,8 +135,7 @@
     ? `<h2>${esc(pg.title)}</h2><p class="area-tag">${esc(pg.tagline)}</p>${pg.intro.map(p => `<p>${esc(p)}</p>`).join("")}
        ${pg.sections.map(s => `<h3>${s.since ? `<small>${esc(s.since)}</small>` : ""}${esc(s.h)}</h3>${s.p.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}`
     : `<h2>${esc(area.name)}</h2><p class="area-tag">${esc(area.short)}</p>
-       ${progs.map(p => `<p>${esc(p.summary)}</p>`).join("")}
-       <span class="proto-note">Page text for this area to come from PIPS</span>`;
+       ${progs.map(p => `<p>${esc(p.summary)}</p>`).join("")}`;
 
   document.getElementById("area-side").innerHTML = `
     <div class="area-card"><h4>In this area</h4><p class="big num">${n.activities} ${n.activities === 1 ? "activity" : "activities"}</p>${n.research ? `<p>${n.research} research ${n.research === 1 ? "paper" : "papers"}</p>` : ""}

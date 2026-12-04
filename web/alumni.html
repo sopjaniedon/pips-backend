@@ -42,7 +42,6 @@
         <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-bg"><span data-i18n="fBackground">Background</span> <span class="fg-count" aria-hidden="true"></span></button>
         <div class="fdrop-panel fdrop-panel--wide" id="dd-bg" hidden>
           <div class="chip-wrap" id="al-bg" role="group" aria-label="Background"></div>
-          <p class="small mt-4 mb-0"><span class="proto-note">Proposed taxonomy</span> Tags are inferred from published bios; PIPS confirms the final list.</p>
         </div>
       </div>
       <button class="fdrop-clear" type="button" id="al-clear" data-i18n="fClear">Clear</button>
@@ -139,7 +138,7 @@
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -152,7 +151,7 @@
     return `<figure class="quote reveal"><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(t.name)}</b>${esc(t.bio || "")}</figcaption></figure>`;
   }).join("");
 
-  // Background inference (prototype only — PIPS confirms taxonomy)
+  // Background tags, inferred from each participant's role and bio
   const BG = {
     Politics: /party|assembly|municipal|deput|minister|political|youth forum|councillor|council|aak|ldk|pdk|vetëvendosje|vetevendosje|nisma|akr|srpska/i,
     Journalism: /journalis|reporter|editor/i,

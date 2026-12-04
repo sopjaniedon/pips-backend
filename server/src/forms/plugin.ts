@@ -10,6 +10,7 @@ import { safeName, spool } from "../lib/storage.js";
 import { HONEYPOT, checkToken, issueToken, looksLikeSpam } from "../lib/antispam.js";
 import { APPLY_FORM, CAREERS_FORM, currentNotice, formDto, loadForm } from "./definition.js";
 import { careerJobs } from "../site/data.js";
+import type { Lang } from "../site/routes.js";
 import { discardAll, sendActions, store, validate, type Incoming } from "./submit.js";
 
 const MAX_FILE = 10 * 1024 * 1024;
@@ -25,7 +26,7 @@ async function contactSettings(db: PrismaClient, lang: string): Promise<ContactS
 }
 
 /** Extra page data for pages that carry a form (embedded by the site renderer). */
-export async function pageForms(app: FastifyInstance, pageKey: string, lang: "sq" | "en") {
+export async function pageForms(app: FastifyInstance, pageKey: string, lang: Lang) {
   const { db, config } = app;
   if (pageKey === "apply") {
     const form = await loadForm(db, APPLY_FORM[lang]);
@@ -102,7 +103,7 @@ export async function formsPlugin(app: FastifyInstance) {
   });
 
   const Contact = z.object({
-    lang: z.enum(["sq", "en"]).default("sq"),
+    lang: z.enum(["sq", "en", "sr"]).default("sq"),
     name: z.string().max(200).default(""), email: z.string().max(254).default(""),
     telephone: z.string().max(50).default(""), street: z.string().max(200).default(""),
     subject: z.string().max(200).default(""), message: z.string().max(20000).default(""),
@@ -139,7 +140,7 @@ export async function formsPlugin(app: FastifyInstance) {
         .filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#555">${k}</td><td>${esc(v)}</td></tr>`).join("");
       void mailer.send({
         to: s.sendTo.split(/[,;]/).map(x => x.trim()).filter(Boolean), replyTo: val.email,
-        subject: `PIPS: ${val.subject || (b.lang === "en" ? "Message from the website" : "Mesazh nga faqja")}`,
+        subject: `PIPS: ${val.subject || { sq: "Mesazh nga faqja", en: "Message from the website", sr: "Poruka sa sajta" }[b.lang]}`,
         html: `<table cellpadding="6" style="font:14px/1.4 sans-serif">${rows}</table><p style="white-space:pre-wrap;font:14px/1.5 sans-serif">${esc(val.message)}</p>`,
       }).catch(e => req.log.error({ err: e, contact: msg.id }, "contact email failed"));
     }

@@ -76,7 +76,7 @@ The replacement sets three globals:
 | Global | What it is |
 |---|---|
 | `window.PIPS_DATA` | Lists and static copy for that page |
-| `window.PIPS_PAGE` | The current page: `key`, `lang` (`sq` or `en`), `query`, and any form payload |
+| `window.PIPS_PAGE` | The current page: `key`, `lang` (`sq`, `en` or `sr`), `query`, and any form payload |
 | `window.PIPS_ROUTES` | `{ lang, files, paths }`. `files` maps `about.html` to a page key. `paths` maps that key to the pretty URL for the current language |
 
 `assets/js/data.js` must still exist and must assign `window.PIPS_DATA`. The server executes it once at startup and keeps four keys that have no database table: `generations`, `sop`, `about`, `contact`. Those values are copied into `PIPS_DATA` on every page. Everything else in that file (articles, people, publications) is ignored. The database is the source for those.
@@ -85,7 +85,7 @@ The replacement sets three globals:
 
 | Key | Source |
 |---|---|
-| `lang` | `sq` or `en` |
+| `lang` | `sq`, `en` or `sr` |
 | `activities`, `publications`, `research` | Published articles. `research` is the publications flagged analytical. Each item has `areas` (its Policy Area keys) and `legacyId` (old-site article number) |
 | `staff`, `board` | People articles |
 | `donors` | Donors and partners, de-duplicated by name |
@@ -124,7 +124,9 @@ The server rewrites `href="about.html"` (and `activity.html?id=`) to the pretty 
 
 ### Public paths
 
-Albanian path, then English. Article URLs add `/{id}` or `/{id}/{slug}`.
+Albanian path, then English. Serbian (Latin script) is the English path under `/sr` instead of `/en` (`/sr/about-us`, `/sr/activities/{id}`). Article URLs add `/{id}` or `/{id}/{slug}`.
+
+Text a language does not have yet falls back: English to Albanian, Serbian to English and then Albanian (articles, programme names, text blocks). The interface wording comes from `web/i18n/sq.json` and `web/i18n/sr.json`; a string missing there stays in English. On an sq or sr page, `PIPS_I18N.missing` in the browser console lists what is still untranslated. The admin has a Serbian tab for articles, categories, programs and settings, and the page text blocks (`area.*`, `page.*`) have Serbian versions to edit.
 
 | Page key | Template | Albanian | English |
 |---|---|---|---|
@@ -142,12 +144,14 @@ Albanian path, then English. Article URLs add `/{id}` or `/{id}/{slug}`.
 | alumni | `alumni.html` | `/alumni` | `/en/alumni` |
 | contact | `contact.html` | `/kontakti` | `/en/contact` |
 | search | `search.html` | `/kerkimi` | `/en/search` |
+| privacy | `legal.html` | `/privatesia` | `/en/privacy` |
+| terms | `legal.html` | `/kushtet-e-perdorimit` | `/en/terms` |
 
-Pages the new design merged answer with a 301: board and staff go to Team (`#board`, `#staff`), strategy to About (`#strategy`), generation to Alumni (`?gen=`), news to Activities (`#newsletter`), programs to the Policy Areas.
+Pages the new design merged answer with a 301: board and staff go to Team (`#board`, `#staff`), strategy to About (`#strategy`), generation to Alumni (`?gen=`), news to Activities, programs to the Policy Areas.
 
 Detail templates are `activity.html` and `item.html`. A link-only article redirects to its external URL. `/alumni` is public in the new design: it is also the generations page.
 
-Also served: `/sitemap.xml`, `/robots.txt`, `/rss/activities.xml`, `/rss/publications.xml`, and the same feeds under `/en/rss/`. Old DNN URLs answer with 301. `/Portals/0/DigForm/…` answers 410. Those applicant files are never public.
+Also served: `/sitemap.xml`, `/robots.txt`, `/rss/activities.xml`, `/rss/publications.xml`, and the same feeds under `/en/rss/` and `/sr/rss/`. Old DNN URLs answer with 301. `/Portals/0/DigForm/…` answers 410. Those applicant files are never public.
 
 ### Files the pages can request
 
@@ -166,7 +170,7 @@ The private bucket is not on these routes. Applicant uploads are only available 
 GET /api/public/search?q=democracy&lang=sq&program=school-of-politics&year=2024&page=1
 ```
 
-`q` is required (max 200 characters). `lang` is `sq` or `en` (anything else is treated as `sq`). `program` is a program key. `year` is a number. Page size is 20.
+`q` is required (max 200 characters). `lang` is `sq`, `en` or `sr` (anything else is treated as `sq`). `program` is a program key. `year` is a number. Page size is 20.
 
 ```json
 {

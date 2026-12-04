@@ -99,18 +99,9 @@
     </div>
   </section>
 
-  <!-- Founder -->
-  <section class="section" aria-labelledby="fd-title">
-    <div class="container">
-      <div class="founder">
-        <div class="founder-photo"><div class="monogram"><span>?</span></div></div>
-        <div>
-          <span class="proto-note">Founder story pending from PIPS</span>
-          <h2 id="fd-title" class="mt-4">About the founder</h2>
-          <p class="text-slate">Why the School was created, and by whom. This section will carry the founder's photo and story once PIPS provides them.</p>
-        </div>
-      </div>
-    </div>
+  <!-- Founder: the admin's text block "text.sop.founder" (its own heading, photo and story); hidden while it is empty -->
+  <section class="section" id="founder" aria-label="About the founder" hidden>
+    <div class="container"><div class="prose founder-text" id="founder-text" data-no-i18n></div></div>
   </section>
 
   <!-- Supported by -->
@@ -187,8 +178,7 @@
   .tm-grid .quote figcaption { color: var(--on-ink-muted); }
   .tm-grid .quote figcaption b { color: var(--on-ink); }
 
-  .founder { display: grid; grid-template-columns: 160px 1fr; gap: 28px; align-items: start; }
-  .founder-photo { position: relative; aspect-ratio: 1; border-radius: var(--r-m); overflow: hidden; }
+  .founder-text img { max-width: 220px; border-radius: var(--r-m); float: left; margin: 0 28px 16px 0; }
   /* Light theme: no dark blocks. The Strasbourg card and the listed generations turn light; dark keeps its zinc */
   :root:not([data-theme="dark"]) .wfd { --on-ink: var(--ink); --on-ink-muted: var(--text); background: var(--white); border: 1px solid var(--hairline); max-width: 760px; }
   :root:not([data-theme="dark"]) .wfd .link-arrow { color: var(--ink); }
@@ -197,15 +187,17 @@
   :root:not([data-theme="dark"]) .gx.has-list .gx-n, :root:not([data-theme="dark"]) .gx.has-list .gx-status { color: var(--text); }
   :root:not([data-theme="dark"]) .gx.has-list::after { border-color: #F0DC8C; box-shadow: 0 0 0 10px var(--gold-wash), 0 0 0 11px #F0DC8C; }
   :root:not([data-theme="dark"]) .lg-on { background: var(--gold-wash); }
-  @media (max-width: 640px) { .founder { grid-template-columns: 1fr; } .founder-photo { width: 120px; } }
+  @media (max-width: 640px) { .founder-text img { float: none; max-width: 160px; margin: 0 0 16px; } }
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
   const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS, esc = P.esc;
+  const founder = (D.text || {})["sop.founder"];
+  if (founder) { document.getElementById("founder-text").innerHTML = founder; document.getElementById("founder").hidden = false; }
   const sop = D.sop || {};
   const gens = (D.generations || []).slice().sort((a, b) => b.year - a.year);
   const cur = gens[0] || { n: 24, year: 2026, seminars: [] };

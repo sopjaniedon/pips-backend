@@ -53,7 +53,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -68,8 +68,9 @@
   if (legal.updatedAt) {
     const d = new Date(legal.updatedAt);
     const SQ = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
-    document.getElementById("lg-updated").textContent = PAGE.lang === "sq"
-      ? `Përditësuar më ${d.getDate()} ${SQ[d.getMonth()]} ${d.getFullYear()}`
+    const SR = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"];
+    document.getElementById("lg-updated").textContent = PAGE.lang === "sq" ? `Përditësuar më ${d.getDate()} ${SQ[d.getMonth()]} ${d.getFullYear()}`
+      : PAGE.lang === "sr" ? `Ažurirano ${d.getDate()}. ${SR[d.getMonth()]} ${d.getFullYear()}.`
       : "Last updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   }
   document.querySelectorAll(".legal-aside [data-key]").forEach(a => { if (a.dataset.key === PAGE.key) a.setAttribute("aria-current", "page"); });

@@ -38,9 +38,11 @@ export function routeTable(lang: Lang) {
 }
 
 // Rewrites prototype links added later by page scripts (cards, header, search…). Mirrors prettyFromFile().
+// The page's <base href="/"> would also send in-page links ("#apply-form") to the home page: those stay on the page.
 const LINK_REWRITER = `(function(){var R=window.PIPS_ROUTES;function fix(a){var h=a.getAttribute("href");if(!h)return;var m=/^([a-z-]+\\.html)(?:\\?([^#]*))?(#.*)?$/.exec(h);if(!m)return;var k=R.files[m[1]];if(!k)return;var q=new URLSearchParams(m[2]||""),p;if(k==="activity"||k==="item"){var id=q.get("id");p=(k==="activity"?R.paths.activities:R.paths.publications)+(id&&/^\\d+$/.test(id)?"/"+id:"");}else if(k==="area"){var ak=q.get("a");p=R.paths.area+(ak&&/^[a-z0-9-]{2,40}$/.test(ak)?"/"+ak:"");}else{p=R.paths[k];var s=q.toString();if(s)p+="?"+s;}a.setAttribute("href",p+(m[3]||""));}
 function scan(n){if(!n||n.nodeType!==1)return;if(n.tagName==="A")fix(n);if(n.querySelectorAll)n.querySelectorAll('a[href*=".html"]').forEach(fix);}
-new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fix(m.target);else m.addedNodes.forEach(scan);});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});})();`;
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fix(m.target);else m.addedNodes.forEach(scan);});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});
+document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href^='#']");if(!a||a.target)return;e.preventDefault();var h=a.getAttribute("href");if(h.length>1)location.hash=h;});})();`;
 
 export function renderPage(html: string, o: RenderOptions): string {
   const abs = (p: string) => (/^https?:/i.test(p) ? p : o.baseUrl.replace(/\/$/, "") + p);
@@ -54,7 +56,7 @@ export function renderPage(html: string, o: RenderOptions): string {
     `<meta property="og:title" content="${esc(o.title)}">`,
     o.description ? `<meta property="og:description" content="${esc(o.description)}">` : "",
     `<meta property="og:url" content="${esc(abs(o.canonical))}">`,
-    `<meta property="og:locale" content="${o.lang === "en" ? "en_GB" : "sq_AL"}">`,
+    `<meta property="og:locale" content="${({ sq: "sq_AL", en: "en_GB", sr: "sr_RS" } as const)[o.lang]}">`,
     o.ogImage ? `<meta property="og:image" content="${esc(abs(o.ogImage))}">` : "",
     `<meta name="twitter:card" content="${o.ogImage ? "summary_large_image" : "summary"}">`,
   ].filter(Boolean).join("\n");

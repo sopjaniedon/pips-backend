@@ -1,0 +1,86 @@
+{
+  "_note": "Serbian (Latin) interface text: \"English text\": \"Serbian text\" under strings. Anything missing stays in English; on an sr page, PIPS_I18N.missing in the browser console lists what is still untranslated.",
+  "strings": {},
+  "patterns": [
+    [
+      "^Showing (\\d+) of (\\d+)$",
+      "Prikazano $1 od $2"
+    ],
+    [
+      "^(\\d+) activities$",
+      "Aktivnosti: $1"
+    ],
+    [
+      "^(\\d+) more papers, newest first$",
+      "Još $1 radova, najnoviji prvi"
+    ],
+    [
+      "^(\\d+) publications?$",
+      "Publikacije: $1"
+    ],
+    [
+      "^(\\d+) research papers?$",
+      "Istraživački radovi: $1"
+    ],
+    [
+      "^(\\d+) results$",
+      "Rezultati: $1"
+    ],
+    [
+      "^(\\d+) participants$",
+      "Učesnici: $1"
+    ],
+    [
+      "^(\\d+)\\+ participants$",
+      "$1+ učesnika"
+    ],
+    [
+      "^(\\d+) open positions?$",
+      "Otvorene pozicije: $1"
+    ],
+    [
+      "^Open photo (\\d+)$",
+      "Otvori fotografiju $1"
+    ],
+    [
+      "^Gen (\\d+)$",
+      "Gen. $1"
+    ],
+    [
+      "^Generation (\\d+)$",
+      "Generacija $1"
+    ],
+    [
+      "^Generation (\\d+) · now$",
+      "Generacija $1 · sada"
+    ],
+    [
+      "^(.+) \\(opens in a new tab\\)$",
+      "$1 (otvara se u novoj kartici)"
+    ],
+    [
+      "^(\\d+) of (\\d+)$",
+      "$1 od $2"
+    ],
+    [
+      "^Step (\\d+) of (\\d+)$",
+      "Korak $1 od $2"
+    ],
+    [
+      "^Step (\\d+): (.+)$",
+      "Korak $1: $2"
+    ],
+    [
+      "^(\\d+) people$",
+      "Osobe: $1"
+    ],
+    [
+      "^(\\d+)% filled in$",
+      "Popunjeno $1%"
+    ],
+    [
+      "^(.+), photo (\\d+)$",
+      "$1, fotografija $2"
+    ]
+  ]
+}

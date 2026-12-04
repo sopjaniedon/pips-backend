@@ -86,7 +86,7 @@
 </style>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
@@ -96,7 +96,8 @@
   const JOBS = PAGE.jobs || [];
   const OPEN_CALL = "General / Open Call";
   const sel = $("#c-role");
-  sel.innerHTML = `<option value="">Select…</option>` + JOBS.map(j => `<option>${esc(j.title)}</option>`).join("") + `<option>${OPEN_CALL}</option>`;
+  // Fixed values: the Albanian page translates the option text, not what is sent
+  sel.innerHTML = `<option value="">Select…</option>` + JOBS.map(j => `<option value="${esc(j.title)}">${esc(j.title)}</option>`).join("") + `<option value="${OPEN_CALL}">${OPEN_CALL}</option>`;
 
   const box = $("#roles");
   $("#open-count").textContent = JOBS.length ? `${JOBS.length} open ${JOBS.length === 1 ? "position" : "positions"}` : "";

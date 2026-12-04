@@ -78,8 +78,8 @@ export async function formDto(db: PrismaClient, form: FormWithFields): Promise<F
   };
 }
 
-/** Which form each language of the apply page shows (as on the DNN site: Albanian, and Serbian under /en). */
-export const APPLY_FORM: Record<string, string> = { sq: "sop-application-sq", en: "sop-application-sr" };
+/** Which form each language of the apply page shows (as on the DNN site: Albanian, and Serbian under /en and /sr). */
+export const APPLY_FORM: Record<string, string> = { sq: "sop-application-sq", en: "sop-application-sr", sr: "sop-application-sr" };
 
 /** The Careers page's form (applications and CVs; Admin › Forms). */
 export const CAREERS_FORM = "careers";

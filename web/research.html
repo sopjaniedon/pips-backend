@@ -27,7 +27,6 @@
   @media (max-width: 760px) { #res-list { grid-template-columns: 1fr; } }
   .doc-card mark { background: var(--gold-tint); color: inherit; border-radius: 2px; padding: 0 1px; }
   .doc-card .card-excerpt { -webkit-line-clamp: 3; }
-  .taxonomy-note { font-size: .78rem; color: var(--slate); margin-top: 8px; }
 </style>
 </head>
 <body data-page="research" data-section="research">
@@ -61,7 +60,7 @@
       </div>
       <div class="fdrop">
         <button class="fdrop-btn" type="button" aria-expanded="false" aria-controls="dd-topic"><span data-i18n="fTopic">Topic</span> <span class="fg-count" aria-hidden="true"></span></button>
-        <div class="fdrop-panel fdrop-panel--wide" id="dd-topic" hidden><div id="f-topic"></div><p class="taxonomy-note">Topics are an editable CMS list — PIPS can add new ones without a developer.</p></div>
+        <div class="fdrop-panel fdrop-panel--wide" id="dd-topic" hidden><div id="f-topic"></div></div>
       </div>
       <button class="fdrop-clear" type="button" id="clear-all" data-i18n="fClear">Clear</button>
       <button class="btn btn-sm btn-secondary page-bar-end" type="button" id="search-all" data-open-search><span data-i18n="fSearchAll">Search everything</span> <span data-icon="arrow" class="i-arrow"></span></button>
@@ -96,7 +95,7 @@
 <div id="site-footer-mount"></div>
 
 <script src="assets/js/data.js?v=23"></script>
-<script src="assets/js/app.js?v=55"></script>
+<script src="assets/js/app.js?v=57"></script>
 <script src="assets/js/render.js?v=20"></script>
 <script>
 (function () {
