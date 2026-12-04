@@ -408,6 +408,8 @@
         ${sec.fields.length ? `<div class="field-row">${sec.fields.map(fieldHtml).join("")}</div>` : ""}`).join("")}
     </fieldset>`).join(""));
   review.dataset.step = String(F.steps.length + 1);
+  // The upload boxes are new: wire them up like the page's own (file name pill, drag and drop)
+  $$(".wstep .dropzone", form).forEach(dz => window.PIPS_dropzone && window.PIPS_dropzone(dz));
   // The consent text is the notice stored with the form (versioned), not the prototype's wording
   if (F.consent) { const n = $(".notice p", review); if (n) n.textContent = F.consent.text; }
   else { const c = $("#consent", review); if (c) c.closest(".consent").hidden = true; }
