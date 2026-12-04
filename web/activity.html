@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity — PIPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+<style>
+  .act-head { padding: clamp(32px, 5vw, 64px) 0 32px; }
+  .act-head h1 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem); font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.08; max-width: 24ch; margin: 18px 0 20px; }
+  .crumbs-light { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .78rem; color: var(--slate); }
+  .crumbs-light a { color: var(--slate); text-decoration: none; }
+  .crumbs-light a:hover { color: var(--ink); }
+  .crumbs-light .sep { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .act-hero { aspect-ratio: 16 / 9; border-radius: var(--r-l); overflow: hidden; background: var(--paper-2); }
+  .act-hero img { width: 100%; height: 100%; object-fit: cover; }
+  .act-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s-8); margin-top: var(--s-7); align-items: start; }
+  .act-aside { position: sticky; top: calc(var(--nav-h-compact) + 24px); display: grid; gap: 24px; }
+  .aside-block { border-top: 2px solid var(--ink); padding-top: 16px; }
+  .aside-block > h4 { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin-bottom: 12px; }
+  .aside-block dl { margin: 0; display: grid; gap: 12px; font-size: .9rem; }
+  .aside-block dt { color: var(--slate); font-size: .78rem; }
+  .aside-block dd { margin: 0; color: var(--ink); font-weight: 600; }
+  .supported { display: flex; flex-direction: column; gap: 8px; }
+  .supported a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--r-m); background: var(--paper); text-decoration: none; color: var(--ink); font-weight: 600; font-size: .9rem; }
+  .supported a:hover { background: var(--gold-wash); }
+  .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .share-row .icon-btn { border: 1px solid var(--hairline); border-radius: 50%; }
+  .share-row .icon-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--white); }
+  .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+  .prevnext a { padding: 24px 0; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 6px; }
+  .prevnext a + a { text-align: right; align-items: flex-end; border-left: 1px solid var(--hairline); padding-left: 24px; }
+  .prevnext a:first-child { padding-right: 24px; }
+  .prevnext small { color: var(--slate); font-size: .78rem; display: inline-flex; gap: 6px; align-items: center; }
+  .prevnext b { font-family: var(--font-display); font-weight: 700; line-height: 1.3; }
+  .prevnext a:hover b { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .not-found { padding: 96px 0; text-align: center; }
+  @media (max-width: 960px) { .act-layout { grid-template-columns: 1fr; gap: var(--s-6); } .act-aside { position: static; } }
+  @media (max-width: 560px) { .prevnext { grid-template-columns: 1fr; } .prevnext a + a { border-left: 0; border-top: 1px solid var(--hairline); padding-left: 0; text-align: left; align-items: flex-start; } }
+</style>
+</head>
+<body data-page="activity" data-section="programs">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div id="activity"></div>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  const D = window.PIPS_DATA || {}, R = window.PIPS_R, P = window.PIPS;
+  const esc = P.esc, icon = P.icon;
+  const all = (D.activities || []).slice().sort((a, b) => (b.iso || "").localeCompare(a.iso || ""));
+  const PG = window.PIPS_PAGE || {};
+  const id = PG.id || new URLSearchParams(location.search).get("id");
+  const found = all.findIndex(a => a.id === id);
+  const i = Math.max(0, found);
+  // Server pages add the article's body, gallery and videos (PG.item) to the list entry.
+  const a = found >= 0 ? Object.assign({}, all[found], PG.item || {}) : PG.item ? Object.assign({ category: "", date: "" }, PG.item) : all[0];
+  const root = document.getElementById("activity");
+  if (!a) {
+    root.innerHTML = `<div class="container not-found"><h1>Activity not found</h1><p class="text-slate">It may have moved. Browse the full archive instead.</p><a class="btn btn-primary" href="activities.html">All activities</a></div>`;
+    return;
+  }
+  document.title = a.title + " — PIPS";
+  const progs = D.programs || [];
+  const prog = progs.find(p => p.key === a.program);
+  const donors = (a.donors || []).map(n => (D.donors || []).find(d => d.name === n || (d.short && d.short === n) || d.name.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes((d.short || "~~").toLowerCase())) || { name: n });
+  const prev = all[i + 1], next = all[i - 1];
+  const rel0 = all.filter(x => x !== a && (x.program === a.program || x.category === a.category));
+  const related = [...rel0, ...all.filter(x => x !== a && !rel0.includes(x))].slice(0, 3);
+  const gallery = (a.gallery || []).filter(Boolean);
+
+  root.innerHTML = `
+  <article>
+    <div class="container act-head">
+      <nav class="crumbs-light" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep"></span><a href="activities.html">Activities</a><span class="sep"></span><span>${esc(a.category)}</span></nav>
+      <div class="tag-row" style="margin-top:22px">
+        <a class="tag tag-gold" href="activities.html?category=${encodeURIComponent(a.category)}">${esc(a.category)}</a>
+        ${prog ? `<a class="tag tag-outline" href="activities.html?program=${prog.key}">${esc(prog.name)}</a>` : ""}
+      </div>
+      <h1>${esc(a.title)}</h1>
+      <div class="meta-row">
+        <span>${icon("calendar")}<span class="num">${esc(a.date)}</span></span>
+        ${a.location ? `<span>${icon("pin")}${esc(a.location)}</span>` : ""}
+        ${donors.length ? `<span>${icon("star")}Supported by ${esc(donors.map(d => d.short || d.name).join(", "))}</span>` : ""}
+      </div>
+    </div>
+    <div class="container">
+      ${a.image ? `<figure class="act-hero" style="margin:0"><img src="${esc(a.image)}" alt="${esc(a.title)}"></figure>` : ""}
+      <div class="act-layout">
+        <div class="prose">
+          ${a.bodyHtml ? `<div data-no-i18n>${a.bodyHtml}</div>` : (a.body || [a.excerpt]).map((p, k) => k === 0 ? `<p class="lede" style="max-width:none">${esc(p)}</p>` : `<p>${esc(p)}</p>`).join("")}
+          ${(a.videos || []).map(v => `<div class="video-embed" style="position:relative;aspect-ratio:16/9;margin:24px 0"><iframe src="${esc(v)}" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px"></iframe></div>`).join("")}
+          ${gallery.length ? `<h2>Photos</h2><div class="gallery" data-lightbox>${gallery.map((g, k) => `<button type="button" aria-label="Open photo ${k + 1}"><img src="${esc(g)}" alt="${esc(a.title)}, photo ${k + 1}" loading="lazy"></button>`).join("")}</div>` :
+            a.image && !PG.item ? `<div class="gallery mt-6" data-lightbox style="grid-template-columns:repeat(4,1fr)"><button type="button" aria-label="Open photo"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></button></div><p class="media-caption">Gallery strip — additional event photos appear here when PIPS uploads them.</p>` : ""}
+          ${a.url ? `<p class="small mt-6">Source: <a href="${esc(a.url)}" target="_blank" rel="noopener">original article on pips-ks.org</a></p>` : ""}
+        </div>
+        <aside class="act-aside" aria-label="Event details">
+          <div class="aside-block">
+            <h4>Details</h4>
+            <dl>
+              <div><dt>Date</dt><dd class="num">${esc(a.date)}</dd></div>
+              ${a.location ? `<div><dt>Location</dt><dd>${esc(a.location)}</dd></div>` : ""}
+              <div><dt>Category</dt><dd>${esc(a.category)}</dd></div>
+              ${prog ? `<div><dt>Program</dt><dd><a href="activities.html?program=${prog.key}">${esc(prog.name)}</a></dd></div>` : ""}
+            </dl>
+          </div>
+          ${donors.length ? `<div class="aside-block"><h4>Supported by</h4><div class="supported">${donors.map(d => `<a href="donors.html">${esc(d.name)} ${icon("arrow", "i-sm")}</a>`).join("")}</div></div>` : ""}
+          <div class="aside-block">
+            <h4>Share</h4>
+            <div class="share-row">
+              <button class="icon-btn" type="button" data-copy aria-label="Copy link">${icon("copy")}</button>
+              <a class="icon-btn" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}" target="_blank" rel="noopener" aria-label="Share on Facebook">${icon("facebook")}</a>
+              <a class="icon-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(location.href)}" target="_blank" rel="noopener" aria-label="Share on LinkedIn">${icon("linkedin")}</a>
+              <a class="icon-btn" href="mailto:?subject=${encodeURIComponent(a.title)}&body=${encodeURIComponent(location.href)}" aria-label="Share by email">${icon("mail")}</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div class="container mt-7">
+      <nav class="prevnext" aria-label="More activities">
+        ${prev ? `<a href="activity.html?id=${encodeURIComponent(prev.id)}"><small>${icon("arrow-left", "i-sm")} Previous</small><b>${esc(prev.title)}</b></a>` : "<span></span>"}
+        ${next ? `<a href="activity.html?id=${encodeURIComponent(next.id)}"><small>Next ${icon("arrow", "i-sm")}</small><b>${esc(next.title)}</b></a>` : "<span></span>"}
+      </nav>
+    </div>
+  </article>
+  ${related.length ? `<section class="section" aria-labelledby="rel-title">
+    <div class="container">
+      <div class="section-head"><h2 id="rel-title">Related activities</h2><a class="link-arrow" href="activities.html${prog ? "?program=" + prog.key : ""}">See all ${icon("arrow")}</a></div>
+      <div class="grid grid-3">${related.map(x => R.activityCard(x)).join("")}</div>
+    </div>
+  </section>` : ""}`;
+
+  root.querySelector("[data-copy]").addEventListener("click", () => {
+    (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => P.toast("Link copied to clipboard."), () => P.toast("Copy this page's address from the browser bar."));
+  });
+  P.hydrateIcons(); window.PIPS_observe(); P.initLightbox();
+})();
+</script>
+</body>
+</html>

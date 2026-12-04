@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programs — PIPS</title>
+<meta name="description" content="PIPS programs: School of Politics, European Integration, Foreign Policy, Energy and Environment, Quality Governance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/pips.css?v=22">
+</head>
+<body data-page="programs" data-section="programs">
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <header class="page-header page-header--paper">
+    <span data-arcs="9"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html" data-t="home">Home</a><span class="sep"></span><span aria-current="page" data-t="programs">Programs</span></nav>
+      <h1 data-t="programs">Programs</h1>
+      <p class="lede" data-t="lede">Our work, grouped by program. Each program lists its latest activities and publications.</p>
+    </div>
+  </header>
+  <div id="programs"></div>
+</main>
+
+<div id="site-footer-mount"></div>
+
+<script src="assets/js/data.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/render.js?v=18"></script>
+<script>
+(function () {
+  // DNN "Programet" page: one block per program with its intro text, then activities and publications filtered by the program.
+  const D = window.PIPS_DATA || {}, P = window.PIPS, R = window.PIPS_R, esc = P.esc, icon = P.icon;
+  const sq = (D.lang || (window.PIPS_PAGE || {}).lang) === "sq";
+  const T = sq
+    ? { home: "Ballina", programs: "Programet", lede: "Puna jonë sipas programeve. Secili program tregon aktivitetet dhe publikimet më të fundit.", acts: "Aktivitetet", pubs: "Publikimet", all: "Të gjitha", none: "Ende nuk ka përmbajtje për këtë program." }
+    : { home: "Home", programs: "Programs", lede: "Our work, grouped by program. Each program lists its latest activities and publications.", acts: "Activities", pubs: "Publications", all: "See all", none: "Nothing published for this program yet." };
+  document.querySelectorAll("[data-t]").forEach(el => { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
+  const acts = D.activities || [], pubs = D.publications || [];
+  document.getElementById("programs").innerHTML = (D.programs || []).map((p, k) => {
+    const a = acts.filter(x => (x.programs || [x.program]).includes(p.key)).slice(0, 3);
+    const b = pubs.filter(x => (x.programs || []).includes(p.key)).slice(0, 3);
+    return `<section class="section${k % 2 ? " section--paper" : ""}" id="${esc(p.key)}" aria-labelledby="h-${esc(p.key)}">
+      <div class="container">
+        <div class="section-head"><div><h2 id="h-${esc(p.key)}">${esc(p.name)}</h2>${p.summary ? `<p class="lede" style="max-width:70ch">${esc(p.summary)}</p>` : ""}</div></div>
+        ${a.length ? `<div class="section-head mt-6"><h3>${T.acts}</h3><a class="link-arrow" href="activities.html?program=${encodeURIComponent(p.key)}">${T.all} ${icon("arrow")}</a></div><div class="grid grid-3">${a.map(x => R.activityCard(x)).join("")}</div>` : ""}
+        ${b.length ? `<div class="section-head mt-6"><h3>${T.pubs}</h3><a class="link-arrow" href="publications.html?program=${encodeURIComponent(p.key)}">${T.all} ${icon("arrow")}</a></div><div class="grid grid-3">${b.map(x => R.docCard(x, "publication")).join("")}</div>` : ""}
+        ${!a.length && !b.length ? `<p class="text-slate">${T.none}</p>` : ""}
+      </div>
+    </section>`;
+  }).join("");
+  P.hydrateIcons(); window.PIPS_observe();
+})();
+</script>
+</body>
+</html>
